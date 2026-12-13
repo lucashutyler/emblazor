@@ -15,6 +15,7 @@
     <Project Path="tests/KindlingUI.BrowserTests/KindlingUI.BrowserTests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/KindlingUI.StaticSite/KindlingUI.StaticSite.csproj" />
     <Project Path="tools/KindlingUI.ThemeManifest/KindlingUI.ThemeManifest.csproj" />
   </Folder>
 </Solution>

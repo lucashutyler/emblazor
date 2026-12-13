@@ -1,4 +1,5 @@
 @inject GalleryPreferences Preferences
+@inject IConfiguration Configuration
 
 <!DOCTYPE html>
 <html lang="en" data-gallery-theme="@Preferences.Theme.Name" data-k-mode="@ModeAttribute" data-bs-theme="@ModeAttribute" class="@ModeAttribute">
@@ -21,7 +22,8 @@
     <ImportMap />
     <HeadOutlet />
 </head>
-<body>
+@* Blazor only swaps in pages from responses that carry a blazor-enhanced-nav header, which a static host can't send. *@
+<body data-enhance-nav="@(Configuration.GetValue<bool>("Gallery:StaticPreview") ? "false" : null)">
     <KThemeProvider Theme="Preferences.Theme">
         <Routes />
     </KThemeProvider>

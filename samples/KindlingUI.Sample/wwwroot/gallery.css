@@ -156,6 +156,10 @@ html.dark[data-gallery-theme="tailwind"] {
 
 /* ── Header ── */
 
+.gallery-preview-notice {
+    margin-bottom: 1.5rem;
+}
+
 .gallery-header {
     position: sticky;
     top: 0;
@@ -328,6 +332,8 @@ html.dark[data-gallery-theme="tailwind"] {
 
 .gallery-main--wide {
     grid-column: 1 / -1;
+    /* The hero's glow bleeds past the content to the window edges; clip keeps it from widening the page. */
+    overflow-x: clip;
     padding-top: 0;
 }
 
@@ -471,6 +477,10 @@ html.dark[data-gallery-theme="tailwind"] {
     border: 1px solid var(--g-border);
     border-radius: var(--g-radius) var(--g-radius) 0 0;
     background: var(--g-surface);
+}
+
+.demo-section__preview > pre {
+    overflow-x: auto;
 }
 
 .demo-section__preview:last-child {

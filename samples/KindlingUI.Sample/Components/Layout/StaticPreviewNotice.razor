@@ -1,0 +1,14 @@
+@inject IConfiguration Configuration
+
+@if (Configuration.GetValue<bool>("Gallery:StaticPreview"))
+{
+    <div class="gallery-preview-notice">
+        <KAlert>
+            <p>
+                <strong>Static preview.</strong> GitHub Pages has no server, so saving, searching, uploading and submitting
+                show an error here. <a href="@GalleryLinks.Repository#run-the-gallery-locally">Run the gallery locally</a>
+                to try those too.
+            </p>
+        </KAlert>
+    </div>
+}

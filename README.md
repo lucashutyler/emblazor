@@ -2,7 +2,17 @@
 
 **Interactive-feeling Blazor components for static server-side rendering. No SignalR circuit, no WebAssembly payload, no endpoints to wire up.**
 
-Install the package, put a component on a static SSR page, and it works.
+[![CI](https://github.com/lucashutyler/kindling-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashutyler/kindling-ui/actions/workflows/ci.yml)
+
+**[Try the live gallery →](https://lucashutyler.github.io/kindling-ui/)** in the [Default](https://lucashutyler.github.io/kindling-ui/), [Bootstrap](https://lucashutyler.github.io/kindling-ui/bootstrap/),
+[Tailwind](https://lucashutyler.github.io/kindling-ui/tailwind/) or [shadcn](https://lucashutyler.github.io/kindling-ui/shadcn/) theme, light or dark.
+
+[![The same KindlingUI grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](docs/images/themes.png)](https://lucashutyler.github.io/kindling-ui/)
+
+The live gallery is a static copy on GitHub Pages, so everything that runs in the browser works there, but saving,
+searching, uploading and submitting need a server. [Run the gallery locally](#run-the-gallery-locally) to try those too.
+
+Install the package, put a component on a static SSR page, and it works:
 
 ```razor
 @page "/people"
@@ -27,7 +37,17 @@ Install the package, put a component on a static SSR page, and it works.
 
 No `@rendermode`. No circuit. No API controller. No JavaScript to write.
 
----
+## What's in the box
+
+| | |
+|---|---|
+| **Data** | [Grid](https://lucashutyler.github.io/kindling-ui/components/grid) with inline editing, sorting, filtering, paging, row actions and export · [Chart](https://lucashutyler.github.io/kindling-ui/components/chart) · [Tree view](https://lucashutyler.github.io/kindling-ui/components/tree-view) · [Chip](https://lucashutyler.github.io/kindling-ui/components/chip) |
+| **Forms** | [Form](https://lucashutyler.github.io/kindling-ui/components/form) · [Text field](https://lucashutyler.github.io/kindling-ui/components/text-field) · [Number field](https://lucashutyler.github.io/kindling-ui/components/number-field) · [Date and time fields](https://lucashutyler.github.io/kindling-ui/components/date-and-time-fields) · [Select](https://lucashutyler.github.io/kindling-ui/components/select) · [Autocomplete](https://lucashutyler.github.io/kindling-ui/components/autocomplete) · [Checkbox and switch](https://lucashutyler.github.io/kindling-ui/components/checkbox-and-switch) · [Radio group](https://lucashutyler.github.io/kindling-ui/components/radio-group) · [File upload](https://lucashutyler.github.io/kindling-ui/components/file-upload) · [Button](https://lucashutyler.github.io/kindling-ui/components/button) |
+| **Overlays and feedback** | [Dialog](https://lucashutyler.github.io/kindling-ui/components/dialog) · [Menu](https://lucashutyler.github.io/kindling-ui/components/menu) · [Tooltip](https://lucashutyler.github.io/kindling-ui/components/tooltip) · [Toast](https://lucashutyler.github.io/kindling-ui/components/toast) · [Alert](https://lucashutyler.github.io/kindling-ui/components/alert) · [Badge](https://lucashutyler.github.io/kindling-ui/components/badge) · [Progress](https://lucashutyler.github.io/kindling-ui/components/progress) · [Spinner](https://lucashutyler.github.io/kindling-ui/components/spinner) |
+| **Layout and navigation** | [App shell](https://lucashutyler.github.io/kindling-ui/components/app-shell) · [Nav menu](https://lucashutyler.github.io/kindling-ui/components/nav-menu) · [Tabs](https://lucashutyler.github.io/kindling-ui/components/tabs) · [Accordion](https://lucashutyler.github.io/kindling-ui/components/accordion) · [Card](https://lucashutyler.github.io/kindling-ui/components/card) · [Breadcrumbs](https://lucashutyler.github.io/kindling-ui/components/breadcrumbs) · [Pagination](https://lucashutyler.github.io/kindling-ui/components/pagination) · [Stepper](https://lucashutyler.github.io/kindling-ui/components/stepper) |
+
+Every component renders accessible HTML that works before JavaScript loads, and ships with four themes (Default,
+Bootstrap, Tailwind and shadcn), each in light and dark.
 
 ## Why
 
@@ -40,45 +60,6 @@ Blazor Interactive Server is productive, but every user holds a live SignalR cir
 Static SSR solves all of that: every request stands alone, and a deploy is just a load balancer switch. But the major component libraries require an interactive render mode, so static SSR pages get plain HTML forms.
 
 KindlingUI fills that gap. The components feel interactive (inline editing, sorting, filtering, autocomplete, dialogs) and every server interaction is an ordinary HTTP request.
-
-## How it works
-
-You don't need to know this to use KindlingUI. It's here for contributors and the curious.
-
-1. **Rendering:** Components render complete, accessible HTML on the server. Without JavaScript, they degrade to working HTML (tables, links, forms).
-2. **The client does the UI work.** A small, dependency-free ES module (shipped as a static web asset and loaded automatically) handles sorting, filtering, inline editors, popovers and dialogs in the browser. Most interactions never touch the server.
-3. **The server only persists.** When a component needs the server (saving an edit, fetching autocomplete options), its JS posts to the **same page URL** using Blazor's built-in named form handling (`@formname`). Blazor routes the POST to the page and the component invokes your `EventCallback`, such as `OnRowUpdated`. The page is the endpoint, so there's nothing to map.
-4. **The response is tiny.** During an action request, data components don't run their queries (`IQueryable` and providers are never enumerated), and KindlingUI discards the page HTML and returns a small JSON result instead: success, validation errors, or updated values. The client applies it directly to the DOM.
-5. **Server HTML only when needed.** If a cell's display depends on a server-side `RenderFragment` template, the response includes just that region's HTML, never the whole page.
-
-This is deliberately different from Blazor's enhanced navigation, which updates the DOM in place but renders and transfers the entire page. KindlingUI uses enhanced navigation for moving *between* pages, and its own htmx-style partial updates *within* a page. The ideas come from htmx; the runtime doesn't depend on it.
-
-The result is a SPA-like feel without SignalR or WebAssembly, and your code stays in ordinary `.razor` and `.razor.cs` files.
-
-Because every interaction is a standalone request, there's no circuit to lose, persist or drain.
-
-### The one rule consumers need to know
-
-> **Event handlers run on a fresh request.** Your component is constructed again for every interaction. Load what you need from the request (a key, route values, the query string), not from fields set during an earlier render.
-
-```csharp
-// ✅ Works: everything comes from the request
-private async Task SaveAsync(RowUpdate<Person> update)
-{
-    var person = await db.People.FindAsync(update.Key);
-    update.ApplyTo(person!);
-    await db.SaveChangesAsync();
-}
-
-// ❌ Doesn't work: selectedPerson was set during a previous render, which no longer exists
-private async Task SaveAsync(RowUpdate<Person> update)
-{
-    update.ApplyTo(selectedPerson);
-    await db.SaveChangesAsync();
-}
-```
-
-A bundled Roslyn analyzer (KUI0001) warns when a handler reads state that isn't rebuilt per request, like `selectedPerson` above.
 
 ## Getting started
 
@@ -131,6 +112,29 @@ again, and your handler can add its own errors:
 > **Generic components and method-group handlers.** Razor can't infer a generic component's type through a
 > method group such as `OnRowUpdated="SaveAsync"`, so set it explicitly: `<KGrid TItem="Person" ...>`.
 
+### The one rule consumers need to know
+
+> **Event handlers run on a fresh request.** Your component is constructed again for every interaction. Load what you need from the request (a key, route values, the query string), not from fields set during an earlier render.
+
+```csharp
+// ✅ Works: everything comes from the request
+private async Task SaveAsync(RowUpdate<Person> update)
+{
+    var person = await db.People.FindAsync(update.Key);
+    update.ApplyTo(person!);
+    await db.SaveChangesAsync();
+}
+
+// ❌ Doesn't work: selectedPerson was set during a previous render, which no longer exists
+private async Task SaveAsync(RowUpdate<Person> update)
+{
+    update.ApplyTo(selectedPerson);
+    await db.SaveChangesAsync();
+}
+```
+
+A bundled Roslyn analyzer (KUI0001) warns when a handler reads state that isn't rebuilt per request, like `selectedPerson` above.
+
 ### Requirements
 
 - .NET 10 or later
@@ -138,15 +142,6 @@ again, and your handler can add its own errors:
 - Antiforgery middleware (`app.UseAntiforgery()`), which is in the default template
 
 KindlingUI components also render inside interactive pages, but that isn't their purpose. Use your existing component library there.
-
-## Design principles
-
-1. **The component is the whole API.** Consumers never map endpoints, write JavaScript or add script tags.
-2. **Stateless by construction.** No server-side per-user state between requests. Ever.
-3. **HTML first.** Everything renders meaningful, accessible HTML without JavaScript, then gets enhanced.
-4. **Zero client dependencies.** No htmx, no jQuery, no npm packages shipped to the browser, and no bundler required for consumers.
-5. **Feels like Blazor.** Parameters, `EventCallback`s, `RenderFragment`s and generic components follow the conventions Blazor developers already know.
-6. **Bring your own CSS framework.** Components don't hardcode any framework's classes. They ship with a built-in default theme and work equally well with Bootstrap, Tailwind or shadcn-style design systems.
 
 ## Styling and UI library integration
 
@@ -189,10 +184,11 @@ How the pieces fit:
 
 Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing KindlingUI components with the framework's own markup on the same page. The [theming guide](docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
 
-## Component gallery
+## Run the gallery locally
 
-`samples/KindlingUI.Sample` is a gallery of every component with live demos, code and API tables. Switch between
-the Default, Bootstrap, Tailwind and shadcn themes and light or dark mode from the header.
+`samples/KindlingUI.Sample` is the gallery behind the live demo: every component with live demos, code and API
+tables. Run it to try the parts that need a server too: saving edits, search, uploads and form submits. Switch
+between the Default, Bootstrap, Tailwind and shadcn themes and light or dark mode from the header.
 
 ```bash
 dotnet run --project samples/KindlingUI.Sample
@@ -201,20 +197,30 @@ dotnet run --project samples/KindlingUI.Sample
 Then open http://localhost:5180. The framework samples run on ports 5181 (Bootstrap), 5182 (Tailwind) and 5183
 (shadcn).
 
-## Building and testing
+## How it works
 
-```bash
-dotnet build KindlingUI.slnx -warnaserror
-dotnet test --project tests/KindlingUI.Tests
-dotnet test --project tests/KindlingUI.IntegrationTests
-pwsh tests/KindlingUI.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium
-dotnet test --project tests/KindlingUI.BrowserTests
-```
+You don't need to know this to use KindlingUI. It's here for contributors and the curious.
 
-The test projects use Microsoft.Testing.Platform, hence `--project`. With a .NET 11 SDK installed, everything also
-builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](docs/decisions).
+1. **Rendering:** Components render complete, accessible HTML on the server. Without JavaScript, they degrade to working HTML (tables, links, forms).
+2. **The client does the UI work.** A small, dependency-free ES module (shipped as a static web asset and loaded automatically) handles sorting, filtering, inline editors, popovers and dialogs in the browser. Most interactions never touch the server.
+3. **The server only persists.** When a component needs the server (saving an edit, fetching autocomplete options), its JS posts to the **same page URL** using Blazor's built-in named form handling (`@formname`). Blazor routes the POST to the page and the component invokes your `EventCallback`, such as `OnRowUpdated`. The page is the endpoint, so there's nothing to map.
+4. **The response is tiny.** During an action request, data components don't run their queries (`IQueryable` and providers are never enumerated), and KindlingUI discards the page HTML and returns a small JSON result instead: success, validation errors, or updated values. The client applies it directly to the DOM.
+5. **Server HTML only when needed.** If a cell's display depends on a server-side `RenderFragment` template, the response includes just that region's HTML, never the whole page.
 
----
+This is deliberately different from Blazor's enhanced navigation, which updates the DOM in place but renders and transfers the entire page. KindlingUI uses enhanced navigation for moving *between* pages, and its own htmx-style partial updates *within* a page. The ideas come from htmx; the runtime doesn't depend on it.
+
+The result is a SPA-like feel without SignalR or WebAssembly, and your code stays in ordinary `.razor` and `.razor.cs` files.
+
+Because every interaction is a standalone request, there's no circuit to lose, persist or drain.
+
+## Design principles
+
+1. **The component is the whole API.** Consumers never map endpoints, write JavaScript or add script tags.
+2. **Stateless by construction.** No server-side per-user state between requests. Ever.
+3. **HTML first.** Everything renders meaningful, accessible HTML without JavaScript, then gets enhanced.
+4. **Zero client dependencies.** No htmx, no jQuery, no npm packages shipped to the browser, and no bundler required for consumers.
+5. **Feels like Blazor.** Parameters, `EventCallback`s, `RenderFragment`s and generic components follow the conventions Blazor developers already know.
+6. **Bring your own CSS framework.** Components don't hardcode any framework's classes. They ship with a built-in default theme and work equally well with Bootstrap, Tailwind or shadcn-style design systems.
 
 ## Roadmap
 
@@ -305,6 +311,19 @@ Prove the slot and theme design against real frameworks before building out the 
 ## Contributing
 
 See [CLAUDE.md](CLAUDE.md) for architecture rules, coding conventions and testing expectations. They apply to human contributors too.
+
+### Building and testing
+
+```bash
+dotnet build KindlingUI.slnx -warnaserror
+dotnet test --project tests/KindlingUI.Tests
+dotnet test --project tests/KindlingUI.IntegrationTests
+pwsh tests/KindlingUI.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium
+dotnet test --project tests/KindlingUI.BrowserTests
+```
+
+The test projects use Microsoft.Testing.Platform, hence `--project`. With a .NET 11 SDK installed, everything also
+builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](docs/decisions).
 
 ## License
 
