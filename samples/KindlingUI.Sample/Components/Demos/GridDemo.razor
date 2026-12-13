@@ -1,0 +1,222 @@
+@page "/components/grid"
+@attribute [Demo("Grid", DemoCategory.Data, Order = 0, Description = "Sort, filter, page, edit cells inline, run row actions and select rows, on a static page. Without JavaScript it's still a table with working links and forms.")]
+@inject PeopleStore People
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Sorting and filtering" Snippet="client"
+                 Description="With Items and no PageSize, every row is rendered once and sorting and filtering happen in the browser, with the state kept in the URL. Without JavaScript the same links and filter fields work through the query string.">
+        @* snippet:client *@
+        <KGrid TItem="Person" Name="client" Items="People.Query().Take(20)" Key="p => p.Id" Caption="The first 20 people">
+            <KColumn Field="p => p.Name" Sortable Filterable InitialSort="SortDirection.Ascending" />
+            <KColumn Field="p => p.Department" Sortable Filterable />
+            <KColumn Field="p => p.HiredOn" Format="MMM d, yyyy" Sortable />
+            <KColumn Field="p => p.Salary" Format="C0" Sortable />
+        </KGrid>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Inline editing" Snippet="editing"
+                 Description="Double-click a cell, press Enter or start typing. The new value shows at once and is saved in the background; the server's validation messages appear on the cell. Try a name containing “bad”, or a salary over 400,000.">
+        @* snippet:editing *@
+        <KGrid TItem="Person" Name="editing" Items="People.Query().Take(8)" Key="p => p.Id" OnRowUpdated="SaveAsync">
+            <KColumn Field="p => p.Name" Editable />
+            <KColumn Field="p => p.Email" Editable />
+            <KColumn Field="p => p.Department" Editable />
+            <KColumn Field="p => p.Salary" Format="C0" Editable />
+            <KColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Editable />
+            <KColumn Field="p => p.Active" Header="Status" Editable>
+                @(context.Active ? "● Active" : "○ Away")
+            </KColumn>
+        </KGrid>
+        @* /snippet *@
+        <p class="demo-note">The Status column has a template, so after a save the server re-renders just that row and the browser morphs it into place.</p>
+    </DemoSection>
+
+    <DemoSection Title="Server paging" Snippet="paged"
+                 Description="Set PageSize and the grid sorts, filters and pages in the query you pass it, so a database only returns one page. Filters apply as you type.">
+        @* snippet:paged *@
+        <KGrid TItem="Person" Name="paged" Items="People.Query()" Key="p => p.Id" PageSize="8">
+            <KColumn Field="p => p.Name" Sortable Filterable />
+            <KColumn Field="p => p.Email" Filterable />
+            <KColumn Field="p => p.Department" Sortable Filterable />
+            <KColumn Field="p => p.Active" Sortable Filterable />
+        </KGrid>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Items provider" Snippet="provider"
+                 Description="For data that isn't an IQueryable, such as a remote API, supply ItemsProvider. It receives the page, sort and filters and returns one page plus the total count.">
+        @* snippet:provider *@
+        <KGrid TItem="Person" Name="provider" ItemsProvider="LoadPageAsync" Key="p => p.Id" PageSize="5">
+            <KColumn Field="p => p.Name" Sortable Filterable />
+            <KColumn Field="p => p.Salary" Format="C0" Sortable />
+        </KGrid>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Row actions and selection" Snippet="actions"
+                 Description="Row actions run on the server and can remove or refresh their row. Selection posts the selected keys; here it decides who is on call.">
+        @* snippet:actions *@
+        <KGrid TItem="Person" Name="actions" Items="People.Query().Take(10)" Key="p => p.Id" OnRowAction="RunActionAsync"
+               SelectionMode="GridSelectionMode.Multiple" IsRowSelected="p => p.OnCall" OnSelectionChanged="SetOnCall">
+            <KColumn Field="p => p.Name" />
+            <KColumn Field="p => p.Salary" Format="C0" />
+            <KColumn Field="p => p.OnCall" />
+            <KRowAction Name="raise" Text="Give a raise" />
+            <KRowAction Name="profile" Text="Profile" Href="/components/grid?person={0}#row-actions-and-selection" />
+            <KRowAction Name="remove" Text="Remove" Danger Confirm="Remove this person from the team?" />
+        </KGrid>
+        @* /snippet *@
+        @if (SelectedPerson is { } person)
+        {
+            <p class="demo-output">Profile link for @person.Name (id @person.Id) was followed.</p>
+        }
+    </DemoSection>
+
+    <DemoSection Title="Toolbar, export and column tools" Snippet="tools"
+                 Description="Export downloads the visible rows as CSV. The column picker, drag-to-reorder and resizing are remembered in this browser. Columns can start hidden, have a width, alignment and their own classes.">
+        @* snippet:tools *@
+        <KGrid TItem="Person" Name="tools" Items="People.Query().Take(12)" Key="p => p.Id" Exportable ColumnPicker ResizableColumns ReorderableColumns
+               RowClass="@(p => p.Active ? null : "demo-row-away")">
+            <Toolbar>
+                <KButton Size="ButtonSize.Small" Variant="ButtonVariant.Outline" Href="/components/grid#toolbar-export-and-column-tools">Reload</KButton>
+            </Toolbar>
+            <ChildContent>
+                <KColumn Field="p => p.Name" Width="14rem" Sortable />
+                <KColumn Field="p => p.Email" Visible="false" />
+                <KColumn Field="p => p.Department" Sortable />
+                <KColumn Field="p => p.HiredOn" Header="Start date" Format="d" Align="ColumnAlign.Center" Sortable />
+                <KTemplateColumn Name="Tenure" SortBy="p => p.HiredOn" Sortable Class="demo-muted" HeaderClass="demo-muted">
+                    @Tenure(context)
+                </KTemplateColumn>
+            </ChildContent>
+        </KGrid>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Empty and error states" Snippet="states">
+        @* snippet:states *@
+        <div class="demo-stack demo-stack--wide">
+            <KGrid TItem="Person" Name="empty" Items="Enumerable.Empty<Person>().AsQueryable()" Key="p => p.Id">
+                <EmptyContent>No one has joined yet.</EmptyContent>
+                <ChildContent>
+                    <KColumn Field="p => p.Name" />
+                </ChildContent>
+            </KGrid>
+            <KGrid TItem="Person" Name="broken" ItemsProvider="FailAsync" Key="p => p.Id" PageSize="5">
+                <ErrorContent>The people service is down. Try again in a minute.</ErrorContent>
+                <ChildContent>
+                    <KColumn Field="p => p.Name" />
+                </ChildContent>
+            </KGrid>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Custom classes" Snippet="classes"
+                 Description="Every element is a slot on GridClasses. Instance classes are added to the theme's, never replacing them.">
+        @* snippet:classes *@
+        <KGrid TItem="Person" Name="classes" Items="People.Query().Take(3)" Key="p => p.Id"
+               Classes="@(new GridClasses { Root = "demo-grid-framed", HeaderCell = "demo-grid-heading" })">
+            <KColumn Field="p => p.Name" />
+            <KColumn Field="p => p.Department" />
+        </KGrid>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KGrid<Person>)" />
+    <DemoApi For="typeof(KColumn<Person, string>)" />
+    <DemoApi For="typeof(KTemplateColumn<Person>)" />
+    <DemoApi For="typeof(KRowAction)" />
+</DemoPage>
+
+@code {
+    [SupplyParameterFromQuery(Name = "person")] private int? PersonId { get; set; }
+
+    private Person? SelectedPerson => PersonId is { } id ? People.Find(id) : null;
+
+    private Task SaveAsync(RowUpdate<Person> update)
+    {
+        if (People.Find((int)update.Key) is not { } person)
+        {
+            update.AddError("That person no longer exists.");
+            return Task.CompletedTask;
+        }
+
+        if (update.TryGetValue(p => p.Name, out var name) && name!.Contains("bad", StringComparison.OrdinalIgnoreCase))
+        {
+            update.AddError(p => p.Name, "Names can't contain \"bad\".");
+            return Task.CompletedTask;
+        }
+
+        update.ApplyTo(person);
+        People.Save(person);
+        return Task.CompletedTask;
+    }
+
+    private async ValueTask<KGridItemsResult<Person>> LoadPageAsync(KGridItemsRequest<Person> request)
+    {
+        await Task.Delay(150, request.CancellationToken);
+        var query = People.Query();
+        if (request.Filters.TryGetValue("Name", out var name))
+        {
+            query = query.Where(p => p.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var descending = request.SortDirection == SortDirection.Descending;
+        query = request.SortBy switch
+        {
+            "Salary" => descending ? query.OrderByDescending(p => p.Salary) : query.OrderBy(p => p.Salary),
+            "Name" => descending ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name),
+            _ => query.OrderBy(p => p.Id),
+        };
+
+        var page = query.Skip(request.StartIndex).Take(request.Count ?? 5).ToList();
+        return new KGridItemsResult<Person>(page, query.Count());
+    }
+
+    private static ValueTask<KGridItemsResult<Person>> FailAsync(KGridItemsRequest<Person> request) =>
+        throw new HttpRequestException("The people service returned 503.");
+
+    private Task RunActionAsync(RowAction<Person> action)
+    {
+        var id = (int)action.Key;
+        switch (action.Name)
+        {
+            case "raise" when People.Find(id) is { } person:
+                person.Salary = Math.Min(person.Salary + 5000, 400000);
+                People.Save(person);
+                action.RefreshRow(person);
+                Toasts.Success($"{person.Name} now earns {person.Salary:C0}.");
+                break;
+            case "remove" when People.Delete(id):
+                action.RemoveRow();
+                Toasts.Info("Removed from the team.");
+                break;
+            default:
+                action.Fail("That person was already removed.");
+                break;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void SetOnCall(GridSelection<Person> selection)
+    {
+        var selected = selection.Keys.Cast<int>().ToHashSet();
+        foreach (var person in People.Query().Take(10))
+        {
+            person.OnCall = selected.Contains(person.Id);
+            People.Save(person);
+        }
+
+        Toasts.Info(selected.Count == 1 ? "1 person is on call." : $"{selected.Count} people are on call.");
+    }
+
+    private static string Tenure(Person person)
+    {
+        var years = (DateOnly.FromDateTime(DateTime.Today).DayNumber - person.HiredOn.DayNumber) / 365;
+        return years == 1 ? "1 year" : $"{years} years";
+    }
+}

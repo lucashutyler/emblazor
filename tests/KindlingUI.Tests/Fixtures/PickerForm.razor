@@ -1,0 +1,33 @@
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Http
+
+<KForm Model="Model" Name="picker" OnValidSubmit="Submitted">
+    <KAutocomplete @bind-Value="Model.OwnerId" OnSearch="Search" OptionText="OwnerName" />
+    <KFileUpload @bind-Value="Model.Contract" Accept=".pdf" MaxFileSize="2048" />
+    <KFileUpload @bind-Value="Model.Scans" Multiple MaxFiles="4" />
+</KForm>
+
+@code {
+    public sealed class Picker
+    {
+        [Required, Display(Name = "Owner")]
+        public int? OwnerId { get; set; }
+
+        [Required, Display(Name = "Signed contract")]
+        public IFormFile? Contract { get; set; }
+
+        public IReadOnlyList<IFormFile>? Scans { get; set; }
+    }
+
+    [Parameter] public Picker Model { get; set; } = new();
+
+    private static void Search(AutocompleteSearch search)
+    {
+    }
+
+    private static string? OwnerName(int? id) => id is 7 ? "Grace Hopper" : null;
+
+    private static void Submitted(FormSubmission submission)
+    {
+    }
+}

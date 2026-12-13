@@ -1,0 +1,165 @@
+@inherits KindlingTestContext
+@using Microsoft.AspNetCore.Components.Routing
+
+@code {
+    private void NavigateTo(string uri) => Services.GetRequiredService<NavigationManager>().NavigateTo(uri);
+
+    private static string? CurrentOf<T>(IRenderedComponent<T> menu, string text) where T : IComponent =>
+        menu.FindAll("a").Single(a => a.TextContent.Trim() == text).GetAttribute("aria-current");
+
+    [Fact]
+    public void Renders_a_labelled_nav_with_a_list_of_links()
+    {
+        var menu = Render(@<KNavMenu AriaLabel="Main">
+                              <KNavLink Href="/docs">Docs</KNavLink>
+                          </KNavMenu>);
+
+        Assert.Equal("Main", menu.Find("nav").GetAttribute("aria-label"));
+        Assert.Equal("/docs", menu.Find("nav > ul > li > a").GetAttribute("href"));
+    }
+
+    [Theory]
+    [InlineData("/docs", true)]
+    [InlineData("/docs/", true)]
+    [InlineData("/DOCS", true)]
+    [InlineData("/docs/getting-started", true)]
+    [InlineData("/docs?page=2#top", true)]
+    [InlineData("/documents", false)]
+    [InlineData("/", false)]
+    public void Prefix_matching_marks_the_page_and_the_pages_below_it(string current, bool isCurrent)
+    {
+        NavigateTo(current);
+
+        var menu = Render(@<KNavMenu><KNavLink Href="/docs">Docs</KNavLink></KNavMenu>);
+
+        Assert.Equal(isCurrent ? "page" : null, CurrentOf(menu, "Docs"));
+    }
+
+    [Theory]
+    [InlineData("/docs", true)]
+    [InlineData("/docs/", true)]
+    [InlineData("/docs?page=2", true)]
+    [InlineData("/docs/getting-started", false)]
+    public void All_matching_marks_only_the_page_itself(string current, bool isCurrent)
+    {
+        NavigateTo(current);
+
+        var menu = Render(@<KNavMenu><KNavLink Href="docs" Match="NavLinkMatch.All">Docs</KNavLink></KNavMenu>);
+
+        Assert.Equal(isCurrent ? "page" : null, CurrentOf(menu, "Docs"));
+    }
+
+    [Fact]
+    public void A_root_link_with_All_matching_is_current_only_on_the_home_page()
+    {
+        NavigateTo("/settings");
+
+        var menu = Render(@<KNavMenu>
+                              <KNavLink Href="/" Match="NavLinkMatch.All">Home</KNavLink>
+                              <KNavLink Href="/settings">Settings</KNavLink>
+                          </KNavMenu>);
+
+        Assert.Null(CurrentOf(menu, "Home"));
+        Assert.Equal("page", CurrentOf(menu, "Settings"));
+    }
+
+    [Fact]
+    public void Icon_and_badge_render_around_the_link_text_and_the_icon_is_hidden_from_assistive_technology()
+    {
+        var menu = Render(@<KNavMenu>
+                              <KNavLink Href="/inbox" Badge="12">
+                                  <Icon><svg data-icon></svg></Icon>
+                                  <ChildContent>Inbox</ChildContent>
+                              </KNavLink>
+                          </KNavMenu>);
+
+        var spans = menu.FindAll("a > span");
+        Assert.Equal(3, spans.Count);
+        Assert.Equal("true", spans[0].GetAttribute("aria-hidden"));
+        Assert.NotNull(spans[0].QuerySelector("svg[data-icon]"));
+        Assert.Equal("Inbox", spans[1].TextContent);
+        Assert.Equal("12", spans[2].TextContent);
+    }
+
+    [Fact]
+    public void A_group_containing_the_current_page_is_expanded_and_marked_active()
+    {
+        NavigateTo("/reports/sales");
+
+        var menu = Render(@<KNavMenu>
+                              <KNavGroup Title="Reports">
+                                  <KNavLink Href="/reports/sales">Sales</KNavLink>
+                              </KNavGroup>
+                              <KNavGroup Title="Admin">
+                                  <KNavLink Href="/admin/users">Users</KNavLink>
+                              </KNavGroup>
+                          </KNavMenu>);
+
+        var groups = menu.FindAll("details");
+        Assert.True(groups[0].HasAttribute("open"));
+        Assert.True(groups[0].HasAttribute("data-active"));
+        Assert.False(groups[1].HasAttribute("open"));
+        Assert.False(groups[1].HasAttribute("data-active"));
+        Assert.Equal("Reports", groups[0].QuerySelector("summary")!.TextContent.Trim());
+    }
+
+    [Fact]
+    public void A_nested_group_expands_every_group_around_the_current_page()
+    {
+        NavigateTo("/a/b/c");
+
+        var menu = Render(@<KNavMenu>
+                              <KNavGroup Title="Outer">
+                                  <KNavGroup Title="Inner">
+                                      <KNavLink Href="/a/b/c">Deep</KNavLink>
+                                  </KNavGroup>
+                              </KNavGroup>
+                          </KNavMenu>);
+
+        Assert.All(menu.FindAll("details"), group => Assert.True(group.HasAttribute("open")));
+        Assert.Equal("page", CurrentOf(menu, "Deep"));
+    }
+
+    [Fact]
+    public void Open_expands_a_group_that_does_not_contain_the_current_page()
+    {
+        NavigateTo("/elsewhere");
+
+        var menu = Render(@<KNavMenu>
+                              <KNavGroup Title="Reports" Open>
+                                  <KNavLink Href="/reports">All reports</KNavLink>
+                              </KNavGroup>
+                          </KNavMenu>);
+
+        var group = menu.Find("details");
+        Assert.True(group.HasAttribute("open"));
+        Assert.False(group.HasAttribute("data-active"));
+    }
+
+    [Fact]
+    public void Instance_classes_from_the_menu_reach_its_links_and_groups()
+    {
+        var classes = new NavMenuClasses { Link = "extra-link", GroupSummary = "extra-summary" };
+
+        var menu = Render(@<KNavMenu Classes="classes">
+                              <KNavLink Href="/a" class="mine">A</KNavLink>
+                              <KNavGroup Title="G"><KNavLink Href="/b">B</KNavLink></KNavGroup>
+                          </KNavMenu>);
+
+        var link = menu.FindAll("a")[0];
+        Assert.Contains("k-nav__link", link.ClassList);
+        Assert.Contains("extra-link", link.ClassList);
+        Assert.Contains("mine", link.ClassList);
+        Assert.Contains("extra-summary", menu.Find("summary").ClassList);
+    }
+
+    [Fact]
+    public void Links_and_groups_outside_a_menu_are_rejected()
+    {
+        RenderFragment link = @<KNavLink Href="/a">A</KNavLink>;
+        RenderFragment group = @<KNavGroup Title="G"></KNavGroup>;
+
+        Assert.Throws<InvalidOperationException>(() => Render(link));
+        Assert.Throws<InvalidOperationException>(() => Render(group));
+    }
+}

@@ -1,0 +1,88 @@
+@page "/components/menu"
+@attribute [Demo("Menu", DemoCategory.Overlays, Description = "A dropdown menu of links and server actions on the Popover API, with full keyboard support. Without JavaScript it still opens, and its items are plain links and form posts.")]
+@inject KindlingToasts Toasts
+@inject PeopleStore People
+
+<DemoPage>
+    <DemoSection Title="Links" Description="Items with an Href are links. Labels and dividers group them." Snippet="links">
+        @* snippet:links *@
+        <KMenu Text="Go to">
+            <KMenuLabel>Components</KMenuLabel>
+            <KMenuItem Href="/components/button">Button</KMenuItem>
+            <KMenuItem Href="/components/tooltip">Tooltip</KMenuItem>
+            <KMenuItem Href="/components/alert">Alert</KMenuItem>
+            <KMenuDivider />
+            <KMenuItem Href="/components/card" Disabled>Card (coming soon)</KMenuItem>
+        </KMenu>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Server actions" Description="Items with an OnClick run on the server through the menu's single form. Confirm asks first, Danger marks destructive items and Disabled items can't be chosen, not even by a crafted post." Snippet="actions">
+        @* snippet:actions *@
+        <KMenu Name="document" Text="Document" Variant="ButtonVariant.Primary">
+            <KMenuItem Name="publish" OnClick="Publish">Publish</KMenuItem>
+            <KMenuItem Name="duplicate" OnClick="Duplicate">Duplicate</KMenuItem>
+            <KMenuItem Name="lock" OnClick="Lock" Disabled>Lock (needs admin)</KMenuItem>
+            <KMenuDivider />
+            <KMenuItem Name="delete" OnClick="Delete" Danger Confirm="Delete this document? This can't be undone.">Delete</KMenuItem>
+        </KMenu>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Custom trigger" Description="Trigger replaces the button's content, here with an icon. Give it an AriaLabel; Variant and Size style the button." Snippet="trigger">
+        @* snippet:trigger *@
+        <div class="demo-row">
+            <KMenu AriaLabel="More options" Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">
+                <Trigger>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
+                </Trigger>
+                <ChildContent>
+                    <KMenuItem Href="/components/menu#links">Jump to links</KMenuItem>
+                    <KMenuItem Href="/components/menu#server-actions">Jump to actions</KMenuItem>
+                </ChildContent>
+            </KMenu>
+            <KMenu Text="Small secondary" Variant="ButtonVariant.Secondary" Size="ButtonSize.Small">
+                <KMenuItem Href="/components/button">Buttons</KMenuItem>
+            </KMenu>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="One menu per row" Description="Each menu needs a stable Name. The handler's closure gets the row it was rendered for, because the page renders the same rows again for the post." Snippet="rows">
+        @* snippet:rows *@
+        <div class="demo-stack">
+            @foreach (var person in People.Query().Take(3))
+            {
+                <div class="demo-row">
+                    <span>@person.Name</span>
+                    <KMenu Name="@($"person-{person.Id}")" Text="Actions" Size="ButtonSize.Small">
+                        <KMenuItem Href="@($"/components/card?person={person.Id}")">View</KMenuItem>
+                        <KMenuItem Name="email" OnClick="() => Email(person.Id)">Send a welcome email</KMenuItem>
+                    </KMenu>
+                </div>
+            }
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KMenu)" />
+    <DemoApi For="typeof(KMenuItem)" />
+    <DemoApi For="typeof(KMenuLabel)" />
+    <DemoApi For="typeof(KMenuDivider)" />
+</DemoPage>
+
+@code {
+    private async Task Publish()
+    {
+        await Task.Delay(400);
+        Toasts.Success("Published.");
+    }
+
+    private void Duplicate() => Toasts.Info("Duplicated.");
+
+    private void Lock() => Toasts.Warning("Locked.");
+
+    private void Delete() => Toasts.Success("Deleted.", "Done");
+
+    private void Email(int id) => Toasts.Success($"Sent a welcome email to {People.Find(id)?.Name ?? "nobody"}.");
+}

@@ -1,0 +1,113 @@
+@page "/components/form"
+@attribute [Demo("Form", DemoCategory.Forms, Order = 0, Description = "Data-annotation validation in the browser and on the server, server-side errors on the right field, and toasts, from one OnValidSubmit handler.")]
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Validation and server errors" Snippet="signup"
+                 Description="Constraints from [Required], [StringLength] and [EmailAddress] become native validation attributes. The server validates again and the handler can add its own errors. Try taken@example.com.">
+        @* snippet:signup *@
+        <KForm Model="Signup" Name="signup" OnValidSubmit="SignUpAsync">
+            <div class="demo-stack">
+                <KTextField @bind-Value="Signup.Name" />
+                <KTextField @bind-Value="Signup.Email" Type="TextFieldType.Email" />
+                <KTextField @bind-Value="Signup.Password" Type="TextFieldType.Password" Hint="At least 8 characters." />
+                <div class="demo-row">
+                    <KButton Type="ButtonType.Submit">Create account</KButton>
+                </div>
+            </div>
+        </KForm>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Reset on success" Snippet="feedback"
+                 Description="ResetOnSuccess clears the fields after a successful submit, ready for the next entry.">
+        @* snippet:feedback *@
+        <KForm Model="Feedback" Name="feedback" OnValidSubmit="SendFeedback" ResetOnSuccess>
+            <div class="demo-stack">
+                <KTextField @bind-Value="Feedback.Message" Multiline Rows="4" Placeholder="What should we build next?" />
+                <div class="demo-row">
+                    <KButton Type="ButtonType.Submit">Send feedback</KButton>
+                </div>
+            </div>
+        </KForm>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Form-level errors" Snippet="transfer"
+                 Description="AddError without a field shows a message for the whole form.">
+        @* snippet:transfer *@
+        <KForm Model="Transfer" Name="transfer" OnValidSubmit="Move"
+               Classes="@(new FormClasses { Root = "demo-form-boxed" })">
+            <div class="demo-stack">
+                <KTextField @bind-Value="Transfer.From" />
+                <KTextField @bind-Value="Transfer.To" />
+                <div class="demo-row">
+                    <KButton Type="ButtonType.Submit">Move project</KButton>
+                </div>
+            </div>
+        </KForm>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KForm)" />
+</DemoPage>
+
+@code {
+    private SignupInput Signup { get; } = new();
+
+    private FeedbackInput Feedback { get; } = new();
+
+    private TransferInput Transfer { get; } = new();
+
+    private async Task SignUpAsync(FormSubmission submission)
+    {
+        await Task.Delay(400);
+        if (Signup.Email?.Equals("taken@example.com", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            submission.AddError(() => Signup.Email, "That email is already registered.");
+            return;
+        }
+
+        Toasts.Success($"Welcome aboard, {Signup.Name}!", "Account created");
+    }
+
+    private void SendFeedback(FormSubmission submission) => Toasts.Success("Thanks for the feedback.");
+
+    private void Move(FormSubmission submission)
+    {
+        if (string.Equals(Transfer.From, Transfer.To, StringComparison.OrdinalIgnoreCase))
+        {
+            submission.AddError("Pick two different teams.");
+            return;
+        }
+
+        Toasts.Info($"Moved the project from {Transfer.From} to {Transfer.To}.");
+    }
+
+    private sealed class SignupInput
+    {
+        [Required, StringLength(40, MinimumLength = 2)]
+        public string? Name { get; set; }
+
+        [Required, EmailAddress]
+        public string? Email { get; set; }
+
+        [Required, StringLength(100, MinimumLength = 8)]
+        public string? Password { get; set; }
+    }
+
+    private sealed class FeedbackInput
+    {
+        [Required, StringLength(500)]
+        public string? Message { get; set; }
+    }
+
+    private sealed class TransferInput
+    {
+        [Required, Display(Name = "From team")]
+        public string? From { get; set; }
+
+        [Required, Display(Name = "To team")]
+        public string? To { get; set; }
+    }
+}

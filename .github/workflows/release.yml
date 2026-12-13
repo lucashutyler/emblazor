@@ -1,0 +1,54 @@
+name: Release
+
+# Push a tag such as v0.1.0 or v0.2.0-preview.1 to build, test and publish that version to NuGet.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: nuget
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Version from tag
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: dotnet build KindlingUI.slnx -c Release -warnaserror -p:Version=$VERSION
+
+      - name: Unit tests
+        run: dotnet test --project tests/KindlingUI.Tests -c Release --no-build
+
+      - name: Integration tests
+        run: dotnet test --project tests/KindlingUI.IntegrationTests -c Release --no-build
+
+      - name: Install Playwright Chromium
+        run: pwsh tests/KindlingUI.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Browser tests
+        run: dotnet test --project tests/KindlingUI.BrowserTests -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack src/KindlingUI -c Release --no-build -p:Version=$VERSION -o artifacts
+
+      - name: Publish to NuGet
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg --generate-notes $([[ "$VERSION" == *-* ]] && echo --prerelease)

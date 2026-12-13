@@ -1,0 +1,57 @@
+@namespace KindlingUI
+@using Microsoft.Extensions.Primitives
+@inherits KindlingFieldBase<bool>
+
+@KindlingAssetsFragment
+@StandaloneActionForm
+<div class="@FieldRootClass(Theme.Switch.Root, Classes?.Root)" data-k="@(HasStandaloneAction ? "field" : null)" data-k-field
+     data-k-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@MustBeOn">
+    <div class="@Slot(Theme.Switch.Control, Classes?.Control)">
+        <span class="@Slot(Theme.Switch.Track, Classes?.Track)">
+            <input @attributes="CheckboxInput.Attributes(AdditionalAttributes, MustBeOn)" type="checkbox" role="switch" id="@InputId" name="@InputName"
+                   value="true" checked="@(CurrentInputValue == "true")" form="@StandaloneFormId" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+                   aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.Switch.Input, Classes?.Input), InputExtraClass)" />
+            <span class="@Slot(Theme.Switch.Thumb, Classes?.Thumb)" aria-hidden="true"></span>
+        </span>
+        @if (EffectiveLabel is not null)
+        {
+            <label for="@InputId" class="@Slot(Theme.Switch.Label, Classes?.Label)">
+                @EffectiveLabel@if (MustBeOn)
+                {
+                    <span class="@Slot(Theme.Switch.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                }
+            </label>
+        }
+        @if (InputName is not null)
+        {
+            <input type="hidden" name="@InputName" value="false" form="@StandaloneFormId" disabled="@Disabled" />
+        }
+    </div>
+    @if (Hint is not null)
+    {
+        <p id="@HintId" class="@Slot(Theme.Switch.Hint, Classes?.Hint)">@Hint</p>
+    }
+    <p id="@ErrorId" class="@Slot(Theme.Switch.Error, Classes?.Error)" data-k-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    @if (HasStandaloneAction)
+    {
+        <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
+    }
+</div>
+
+@code {
+    /// <summary>Extra classes per slot, added to the theme's.</summary>
+    [Parameter] public SwitchClasses? Classes { get; set; }
+
+    private protected override string ComponentName => "KSwitch";
+
+    /// <summary>Only <c>Required="true"</c> makes a switch required (it must be on). [Required] on a bool is always met.</summary>
+    private bool MustBeOn => Required == true;
+
+    private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
+
+    protected override bool TryParse(StringValues posted, out bool value, out string? error)
+    {
+        error = CheckboxInput.TryParse(posted, out value) ? null : Strings.InvalidValue;
+        return error is null;
+    }
+}

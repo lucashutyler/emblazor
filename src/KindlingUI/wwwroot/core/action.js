@@ -1,0 +1,125 @@
+import { strings } from './dom.js';
+import { showToast, showToasts } from './toast.js';
+
+export const ACTION_HEADER = 'Kindling-Action';
+
+export function actionForm(root) {
+    const id = root.dataset.kActionForm;
+    return id ? document.getElementById(id) : null;
+}
+
+/**
+ * Posts a component's hidden action form to the current page and returns the parsed action result.
+ * Toasts and redirects in the result are applied here; validation errors are left to the component.
+ * Unless `quiet`, failures without field errors are reported with an error toast. `onProgress` receives
+ * the uploaded fraction (0 to 1) of the request body.
+ */
+export async function sendAction(form, fields = {}, { quiet = false, signal, files, onProgress } = {}) {
+    const body = new FormData(form);
+    for (const [name, value] of Object.entries(fields)) {
+        if (value === undefined || value === null) {
+            continue;
+        }
+        body.delete(name);
+        for (const item of Array.isArray(value) ? value : [value]) {
+            body.append(name, item);
+        }
+    }
+    for (const [name, file] of files ?? []) {
+        body.append(name, file);
+    }
+
+    const url = form.getAttribute('action') || location.href;
+    let response;
+    try {
+        response = onProgress
+            ? await postWithProgress(url, body, signal, onProgress)
+            : await fetch(url, {
+                method: 'POST',
+                body,
+                signal,
+                credentials: 'same-origin',
+                headers: { [ACTION_HEADER]: '1', Accept: 'application/json' },
+            });
+    } catch (error) {
+        if (error?.name === 'AbortError') {
+            return { ok: false, aborted: true };
+        }
+        return fail(strings().networkError, 0, quiet);
+    }
+
+    let result = null;
+    try {
+        result = await response.json();
+    } catch {
+        result = null;
+    }
+    if (!result || typeof result !== 'object') {
+        return fail(strings().serverError, response.status, quiet);
+    }
+
+    result.status = response.status;
+    if (result.toasts?.length) {
+        showToasts(result.toasts);
+    }
+    if (!result.ok && !result.errors && !quiet) {
+        showToast({ message: result.error || strings().serverError, level: 'error' });
+    }
+    if (result.redirect) {
+        navigate(result.redirect);
+    }
+    return result;
+}
+
+// fetch can't report upload progress, so requests that need it go through XMLHttpRequest.
+function postWithProgress(url, body, signal, onProgress) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        const abort = () => xhr.abort();
+        xhr.open('POST', url);
+        xhr.setRequestHeader(ACTION_HEADER, '1');
+        xhr.setRequestHeader('Accept', 'application/json');
+        xhr.upload.addEventListener('progress', event => {
+            if (event.lengthComputable) {
+                onProgress(event.loaded / event.total);
+            }
+        });
+        xhr.upload.addEventListener('load', () => onProgress(1));
+        xhr.addEventListener('load', () => {
+            signal?.removeEventListener('abort', abort);
+            resolve(new Response(xhr.response, { status: xhr.status }));
+        });
+        xhr.addEventListener('error', () => reject(new TypeError('The request failed.')));
+        xhr.addEventListener('abort', () => reject(new DOMException('The request was aborted.', 'AbortError')));
+        signal?.addEventListener('abort', abort, { once: true });
+        xhr.send(body);
+    });
+}
+
+function fail(message, status, quiet) {
+    if (!quiet) {
+        showToast({ message, level: 'error' });
+    }
+    return { ok: false, error: message, status, failed: true };
+}
+
+export function navigate(url) {
+    const target = new URL(url, location.href);
+    if (target.origin === location.origin && globalThis.Blazor?.navigateTo) {
+        globalThis.Blazor.navigateTo(target.href);
+    } else {
+        location.assign(target.href);
+    }
+}
+
+/** Marks an element busy for the duration of a promise. */
+export async function pending(element, promise) {
+    element.setAttribute('data-pending', '');
+    element.setAttribute('aria-busy', 'true');
+    try {
+        return await promise;
+    } finally {
+        element.removeAttribute('data-pending');
+        element.removeAttribute('aria-busy');
+    }
+}

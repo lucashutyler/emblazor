@@ -1,0 +1,585 @@
+/*
+ * Bootstrap theme adapter. Bootstrap can only style KindlingUI's state through classes like .is-invalid,
+ * which components never toggle, so this file maps KindlingUI's data- attributes onto Bootstrap's own
+ * variables and looks. It defines no colors of its own.
+ */
+
+.k-bs-dialog {
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 4rem);
+    color: var(--bs-body-color);
+}
+
+.k-bs-dialog::backdrop {
+    background: rgb(0 0 0 / var(--bs-backdrop-opacity, 0.5));
+}
+
+.k-bs-dialog .modal-content {
+    position: relative;
+    max-height: inherit;
+    overflow: auto;
+}
+
+.k-bs-dialog .modal-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding-right: 3rem;
+}
+
+.k-bs-dialog > .modal-content > .btn-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+}
+
+.btn-close > [data-k-glyph] {
+    display: none;
+}
+
+.toast[data-level] .btn-close {
+    filter: var(--bs-btn-close-white-filter);
+}
+
+.toast[data-level="warning"] .btn-close {
+    filter: none;
+}
+
+.form-control[aria-invalid="true"],
+.form-select[aria-invalid="true"] {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+.form-control[aria-invalid="true"]:focus,
+.form-select[aria-invalid="true"]:focus {
+    border-color: var(--bs-form-invalid-border-color);
+    box-shadow: 0 0 0 0.25rem rgba(var(--bs-danger-rgb), 0.25);
+}
+
+.form-check-input[aria-invalid="true"] {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+.invalid-feedback[data-k-error-for]:not([hidden]) {
+    display: block;
+}
+
+[data-k-field][data-state="saved"] .form-control,
+[data-k-field][data-state="saved"] .form-select {
+    border-color: var(--bs-form-valid-border-color);
+}
+
+.k-bs-grid {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.k-bs-grid .table > :not(caption) > tr[data-selected] > * {
+    --bs-table-bg-state: var(--bs-primary-bg-subtle);
+}
+
+.k-bs-grid th[aria-sort] [data-k-sort-icon] {
+    color: var(--bs-primary);
+    opacity: 1;
+}
+
+.k-bs-grid td[data-k-editable] {
+    cursor: text;
+}
+
+.k-bs-grid td[data-k-editable]:hover {
+    outline: 1px solid var(--bs-border-color);
+    outline-offset: -1px;
+}
+
+.k-bs-grid td[data-k-col]:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: -2px;
+}
+
+.k-bs-grid .table > :not(caption) > tr > td[data-invalid] {
+    --bs-table-bg-state: var(--bs-danger-bg-subtle);
+}
+
+.k-bs-grid .table > :not(caption) > tr > td[data-state="saved"] {
+    --bs-table-bg-state: var(--bs-success-bg-subtle);
+}
+
+.k-bs-grid [data-k-row-action][data-variant="danger"] {
+    color: var(--bs-danger);
+}
+
+.k-bs-grid [data-k-resize]::after {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-end: 0.125rem;
+    width: 2px;
+    background: var(--bs-border-color);
+}
+
+.k-bs-grid [data-k-resize]:hover::after {
+    background: var(--bs-primary);
+}
+
+.k-bs-grid .dropdown-menu:popover-open {
+    display: block;
+}
+
+.k-bs-pagination .page-link[aria-current="page"] {
+    z-index: 3;
+    color: var(--bs-pagination-active-color);
+    background-color: var(--bs-pagination-active-bg);
+    border-color: var(--bs-pagination-active-border-color);
+}
+
+.k-bs-pagination .page-link[aria-disabled="true"] {
+    color: var(--bs-pagination-disabled-color);
+    background-color: var(--bs-pagination-disabled-bg);
+    border-color: var(--bs-pagination-disabled-border-color);
+    pointer-events: none;
+}
+
+[data-k="menu"] .dropdown-menu:popover-open {
+    display: block;
+}
+
+[data-k="menu"] .dropdown-item[data-variant="danger"] {
+    color: var(--bs-danger);
+}
+
+[data-k="menu"] .dropdown-item[aria-disabled="true"] {
+    color: var(--bs-dropdown-link-disabled-color);
+    background-color: transparent;
+    pointer-events: none;
+}
+
+.k-bs-tooltip {
+    max-width: 200px;
+    background-color: var(--bs-emphasis-color);
+    color: var(--bs-body-bg);
+}
+
+progress.progress {
+    appearance: none;
+    display: block;
+}
+
+progress.progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+progress.progress::-webkit-progress-value {
+    background-color: var(--bs-progress-bar-bg);
+    transition: var(--bs-progress-bar-transition);
+}
+
+progress.progress::-moz-progress-bar {
+    background-color: var(--bs-progress-bar-bg);
+}
+
+progress.progress:indeterminate {
+    background-color: var(--bs-progress-bar-bg);
+    background-image: linear-gradient(45deg, rgba(var(--bs-white-rgb), 0.15) 25%, transparent 25%, transparent 50%, rgba(var(--bs-white-rgb), 0.15) 50%, rgba(var(--bs-white-rgb), 0.15) 75%, transparent 75%, transparent);
+    background-size: var(--bs-progress-height) var(--bs-progress-height);
+    animation: progress-bar-stripes 1s linear infinite;
+}
+
+progress.progress:indeterminate::-moz-progress-bar {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    progress.progress:indeterminate {
+        animation: none;
+    }
+}
+
+.spinner-border.k-bs-spinner-lg {
+    --bs-spinner-width: 3rem;
+    --bs-spinner-height: 3rem;
+    --bs-spinner-border-width: 0.3em;
+}
+
+.k-bs-card-header {
+    display: grid;
+    grid-auto-rows: min-content;
+    align-items: start;
+    justify-items: start;
+    row-gap: 0.25rem;
+}
+
+.k-bs-card-header:has(> [data-k-card-actions]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+}
+
+.k-bs-card-header > [data-k-card-actions] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.card[data-interactive] {
+    transition: box-shadow 0.15s ease-in-out;
+}
+
+.card[data-interactive]:hover {
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+.card[data-interactive]:has(.stretched-link:focus-visible) {
+    box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
+}
+
+.card[data-interactive] .stretched-link:focus-visible {
+    outline: 0;
+}
+
+[data-k-chip] > .btn-close {
+    width: 0.75em;
+    height: 0.75em;
+    padding: 0.125em;
+    background-size: 0.625em;
+}
+
+.k-bs-app-shell__sidebar:modal {
+    box-shadow: var(--bs-box-shadow-lg);
+}
+
+.k-bs-app-shell__sidebar::backdrop {
+    background: rgb(0 0 0 / var(--bs-backdrop-opacity, 0.5));
+}
+
+.k-bs-nav .nav-link {
+    color: var(--bs-body-color);
+}
+
+.k-bs-nav .nav-link:hover,
+.k-bs-nav .nav-link:focus-visible {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+
+.k-bs-nav .nav-link[aria-current="page"] {
+    color: var(--bs-nav-pills-link-active-color);
+    background-color: var(--bs-nav-pills-link-active-bg);
+}
+
+.k-bs-nav summary.nav-link {
+    cursor: pointer;
+    user-select: none;
+}
+
+.k-bs-nav [data-active] > summary.nav-link {
+    color: var(--bs-emphasis-color);
+    font-weight: 500;
+}
+
+.k-bs-nav__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+}
+
+.k-bs-nav__icon > svg {
+    width: 100%;
+    height: 100%;
+}
+
+.k-bs-nav__chevron {
+    margin-inline-start: auto;
+    rotate: -90deg;
+    transition: rotate 0.15s ease-in-out;
+}
+
+[open] > summary > .k-bs-nav__chevron {
+    rotate: 0deg;
+}
+
+.k-bs-tabs .nav-link[aria-selected="true"] {
+    color: var(--bs-nav-tabs-link-active-color);
+    background-color: var(--bs-nav-tabs-link-active-bg);
+    border-color: var(--bs-nav-tabs-link-active-border-color);
+}
+
+.k-bs-tabs .nav-link[aria-disabled="true"] {
+    color: var(--bs-nav-link-disabled-color);
+    pointer-events: none;
+    cursor: default;
+}
+
+.k-bs-accordion > .accordion-item > .accordion-button {
+    cursor: pointer;
+}
+
+.k-bs-accordion > .accordion-item:not([open]) > .accordion-button {
+    color: var(--bs-accordion-btn-color);
+    background-color: var(--bs-accordion-btn-bg);
+    box-shadow: none;
+}
+
+.k-bs-accordion > .accordion-item:not([open]) > .accordion-button::after {
+    background-image: var(--bs-accordion-btn-icon);
+    transform: none;
+}
+
+.k-bs-accordion > .accordion-item > .accordion-button:focus-visible {
+    z-index: 3;
+    outline: 0;
+    box-shadow: var(--bs-accordion-btn-focus-box-shadow);
+}
+
+.k-bs-accordion > .accordion-item:first-of-type > .accordion-button {
+    border-top-left-radius: var(--bs-accordion-inner-border-radius);
+    border-top-right-radius: var(--bs-accordion-inner-border-radius);
+}
+
+.k-bs-accordion > .accordion-item:last-of-type:not([open]) > .accordion-button {
+    border-bottom-left-radius: var(--bs-accordion-inner-border-radius);
+    border-bottom-right-radius: var(--bs-accordion-inner-border-radius);
+}
+
+.k-bs-breadcrumbs .breadcrumb-item > [aria-current="page"] {
+    color: var(--bs-breadcrumb-item-active-color);
+    text-decoration: none;
+}
+
+[data-k-field][data-invalid] .form-check-label {
+    color: var(--bs-form-invalid-color);
+}
+
+[data-k-field][data-disabled] .form-switch > .form-check-label {
+    opacity: 0.5;
+}
+
+[data-k="autocomplete"] .dropdown-menu:popover-open {
+    display: block;
+}
+
+[data-k="autocomplete"] .dropdown-item[aria-selected="true"] {
+    color: var(--bs-dropdown-link-hover-color);
+    background-color: var(--bs-dropdown-link-hover-bg);
+}
+
+[data-k="autocomplete"] .dropdown-item[data-selected] {
+    font-weight: 600;
+}
+
+[data-k="autocomplete"] [data-state="error"] > .dropdown-item-text {
+    color: var(--bs-danger-text-emphasis) !important;
+}
+
+.k-bs-dropzone {
+    border: var(--bs-border-width) dashed var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.k-bs-dropzone:has(input:focus-visible) {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.k-bs-dropzone[data-state="dragover"] {
+    border-color: var(--bs-primary);
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+[data-k="file-upload"][data-invalid] .k-bs-dropzone {
+    border-color: var(--bs-form-invalid-border-color);
+}
+
+[data-k="file-upload"] .list-group-item[data-state="uploaded"] {
+    border-color: var(--bs-success-border-subtle);
+}
+
+[data-k="file-upload"] .list-group-item[data-state="failed"] {
+    border-color: var(--bs-danger-border-subtle);
+}
+
+.k-bs-progress {
+    appearance: none;
+    height: 0.5rem;
+    border: 0;
+    border-radius: var(--bs-border-radius-pill);
+    background-color: var(--bs-secondary-bg);
+    overflow: hidden;
+}
+
+.k-bs-progress::-webkit-progress-bar {
+    background-color: var(--bs-secondary-bg);
+}
+
+.k-bs-progress::-webkit-progress-value {
+    background-color: var(--bs-primary);
+}
+
+.k-bs-progress::-moz-progress-bar {
+    background-color: var(--bs-primary);
+}
+
+.k-bs-tree [data-k-row] {
+    cursor: pointer;
+    user-select: none;
+}
+
+.k-bs-tree [data-k-row]:hover {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.k-bs-tree [data-k-row][data-selected] {
+    background-color: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+}
+
+.k-bs-tree [role="treeitem"]:focus {
+    outline: 0;
+}
+
+.k-bs-tree [data-k-row]:focus-visible,
+.k-bs-tree [data-k-row][data-focus-visible] {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: -2px;
+}
+
+.k-bs-tree__toggle {
+    display: inline-flex;
+    justify-content: center;
+    width: 1rem;
+    transition: transform 0.15s;
+}
+
+.k-bs-tree [open] > summary > .k-bs-tree__toggle {
+    transform: rotate(90deg);
+}
+
+.k-bs-stepper__link {
+    color: var(--bs-body-color);
+}
+
+a.k-bs-stepper__link:hover {
+    color: var(--bs-link-hover-color);
+}
+
+.k-bs-stepper__link:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.k-bs-stepper [data-state="upcoming"] .k-bs-stepper__link {
+    color: var(--bs-secondary-color);
+}
+
+.k-bs-stepper__indicator {
+    width: 2rem;
+    height: 2rem;
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+
+.k-bs-stepper [data-state="complete"] .k-bs-stepper__indicator {
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+}
+
+.k-bs-stepper [data-state="current"] .k-bs-stepper__indicator {
+    border-color: var(--bs-primary);
+    background-color: var(--bs-primary);
+    color: var(--bs-white);
+}
+
+.k-bs-stepper [data-k-step-panel]:focus {
+    outline: 0;
+}
+
+/* Bootstrap's base palette, in an order that keeps neighbors apart for color-blind readers; light hues are darkened where they'd wash out. */
+.k-bs-chart {
+    --k-chart-1: var(--bs-primary);
+    --k-chart-2: var(--bs-teal);
+    --k-chart-3: var(--bs-orange);
+    --k-chart-4: var(--bs-pink);
+    --k-chart-5: color-mix(in oklab, var(--bs-yellow) 85%, black);
+    --k-chart-6: var(--bs-green);
+    display: grid;
+    gap: 0.5rem;
+}
+
+[data-bs-theme="dark"] .k-bs-chart,
+.k-bs-chart[data-bs-theme="dark"] {
+    --k-chart-2: color-mix(in oklab, var(--bs-teal) 85%, black);
+    --k-chart-3: color-mix(in oklab, var(--bs-orange) 85%, black);
+    --k-chart-5: color-mix(in oklab, var(--bs-yellow) 80%, black);
+}
+
+.k-bs-chart__grid {
+    color: var(--bs-border-color-translucent);
+}
+
+.k-bs-chart__axis {
+    color: var(--bs-border-color);
+}
+
+.k-bs-chart__label {
+    color: var(--bs-secondary-color);
+}
+
+.k-bs-chart__mark {
+    outline: 0;
+}
+
+.k-bs-chart__mark[data-active] {
+    opacity: 0.8;
+}
+
+.k-bs-chart__point,
+.k-bs-chart__slice {
+    stroke: var(--bs-body-bg);
+    stroke-width: 2;
+}
+
+.k-bs-chart__mark:focus-visible {
+    stroke: var(--bs-emphasis-color);
+    stroke-width: 2;
+}
+
+.k-bs-chart__center {
+    color: var(--bs-emphasis-color);
+}
+
+.k-bs-chart__legend-item {
+    color: var(--bs-body-color);
+}
+
+.k-bs-chart__legend-item[aria-pressed] {
+    cursor: pointer;
+}
+
+.k-bs-chart__legend-item[aria-pressed="false"] {
+    opacity: 0.5;
+}
+
+.k-bs-chart__legend-item:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.k-bs-chart__swatch,
+.k-bs-chart__key {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    background: currentColor;
+}
+
+.k-bs-chart__swatch[data-shape="line"],
+.k-bs-chart__key {
+    width: 1rem;
+    height: 2px;
+}
+
+.k-bs-chart [data-k-tooltip] {
+    z-index: 10;
+    min-width: 8rem;
+}

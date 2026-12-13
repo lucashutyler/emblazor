@@ -1,0 +1,122 @@
+@page "/probe/inputs"
+@using System.Globalization
+@inject PeopleStore People
+@inject KindlingToasts Toasts
+
+<PageTitle>Inputs probe</PageTitle>
+
+<KForm Model="Input" Name="inputs" OnValidSubmit="Submit">
+    <KNumericField @bind-Value="Input.Seats" Label="Seats" />
+    <KNumericField @bind-Value="Input.Budget" Label="Budget" />
+    <KDateField @bind-Value="Input.Start" Label="Start" />
+    <KDateTimeField @bind-Value="Input.Kickoff" Label="Kickoff" />
+    <KTimeField @bind-Value="Input.Standup" Label="Standup" />
+    <KSelect @bind-Value="Input.Department" Label="Department" />
+    <KSelect @bind-Value="Input.Size" Label="Size" Placeholder="Pick a size">
+        <KOption Value="@("S")">Small</KOption>
+        <KOption Value="@("M")">Medium</KOption>
+        <KOption Value="@("XL")" Disabled>Extra large (sold out)</KOption>
+    </KSelect>
+    <KCheckbox @bind-Value="Input.Newsletter" Label="Newsletter" />
+    <KCheckbox @bind-Value="Input.Terms" Label="I accept the terms" Required="true" />
+    <KCheckbox @bind-Value="Input.Mentor" Label="Mentor" />
+    <KSwitch @bind-Value="Input.Public" Label="Public" />
+    <KRadioGroup @bind-Value="Input.Plan" Label="Plan" />
+    <KRadioGroup @bind-Value="Input.Floor" Label="Floor">
+        @foreach (var floor in Floors)
+        {
+            <KOption Value="floor">Floor @floor</KOption>
+        }
+    </KRadioGroup>
+    <KButton Type="ButtonType.Submit">Save</KButton>
+</KForm>
+
+<KSwitch Name="active" Label="Active" Value="Person.Active" OnChange="SaveActive" />
+<KCheckbox TValue="bool" Name="remote" Label="Remote" Value="false" OnChange="Acknowledge" />
+<KSelect TValue="Department" Name="department" Label="Department" Value="Person.Department" OnChange="SaveDepartment" />
+<KRadioGroup TValue="Department" Name="team" Label="Team" Value="Person.Department" OnChange="SaveDepartment" Orientation="Orientation.Horizontal" />
+<KNumericField TValue="decimal" @bind-Value="Person.Salary" Label="Salary" OnChange="SaveSalary" />
+<KDateField TValue="DateOnly" Name="hired" Label="Hired" Value="Person.HiredOn" OnChange="SaveHired" />
+
+@code {
+    public const int PersonId = 50;
+
+    private static readonly int[] Floors = [1, 2, 3];
+
+    private InputsModel Input { get; } = new();
+
+    private Person Person { get; set; } = default!;
+
+    protected override void OnInitialized() => Person = People.Find(PersonId)!;
+
+    private void Submit(FormSubmission submission) => Toasts.Success(string.Create(CultureInfo.InvariantCulture,
+        $"Saved {Input.Seats} seats, budget {Input.Budget}, start {Input.Start:yyyy-MM-dd}, kickoff {Input.Kickoff:yyyy-MM-ddTHH:mm}, standup {Input.Standup:HH:mm}, {Input.Department}, size {Input.Size}, newsletter {Input.Newsletter}, terms {Input.Terms}, mentor {Input.Mentor?.ToString() ?? "unset"}, public {Input.Public}, plan {Input.Plan}, floor {Input.Floor?.ToString() ?? "unset"}."));
+
+    private void SaveActive(ValueChange<bool> change) => Save(change, p => p.Active = change.Value);
+
+    private void SaveDepartment(ValueChange<Department> change)
+    {
+        if (change.Value == Department.PeopleOps)
+        {
+            change.Reject("People Ops is full.");
+            return;
+        }
+
+        Save(change, p => p.Department = change.Value);
+    }
+
+    private void SaveSalary(ValueChange<decimal> change) => Save(change, p => p.Salary = change.Value);
+
+    private void SaveHired(ValueChange<DateOnly> change) => Save(change, p => p.HiredOn = change.Value);
+
+    private void Acknowledge(ValueChange<bool> change) => Toasts.Info($"{change.Name} is {change.Value}.");
+
+    private void Save<TValue>(ValueChange<TValue> change, Action<Person> apply)
+    {
+        var person = People.Find(PersonId)!;
+        apply(person);
+        People.Save(person);
+        Toasts.Success($"Saved {change.Name}: {change.Value}.");
+    }
+
+    public enum Plan
+    {
+        Free,
+        Team,
+        Enterprise,
+    }
+
+    public sealed class InputsModel
+    {
+        [Range(1, 50)]
+        public int Seats { get; set; } = 1;
+
+        [Range(typeof(decimal), "0", "10000")]
+        public decimal? Budget { get; set; }
+
+        [Required]
+        public DateOnly? Start { get; set; }
+
+        public DateTime? Kickoff { get; set; }
+
+        public TimeOnly Standup { get; set; } = new(9, 30);
+
+        public Department Department { get; set; }
+
+        [Required(ErrorMessage = "Pick a size.")]
+        public string? Size { get; set; }
+
+        public bool Newsletter { get; set; } = true;
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Accept the terms to continue.")]
+        public bool Terms { get; set; }
+
+        public bool? Mentor { get; set; }
+
+        public bool Public { get; set; } = true;
+
+        public Plan Plan { get; set; } = Plan.Free;
+
+        public int? Floor { get; set; }
+    }
+}

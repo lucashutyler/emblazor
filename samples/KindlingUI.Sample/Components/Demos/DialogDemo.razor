@@ -1,0 +1,92 @@
+@page "/components/dialog"
+@attribute [Demo("Dialog", DemoCategory.Overlays, Description = "Native <dialog> modals opened by buttons with no script of your own. Forms inside close the dialog when they succeed and keep it open on errors.")]
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Basic dialog" Snippet="basic"
+                 Description="OpenDialog on a KButton opens the dialog with an invoker command. Escape, the close button or a click on the backdrop closes it.">
+        @* snippet:basic *@
+        <KButton OpenDialog="terms" Variant="ButtonVariant.Outline">Read the terms</KButton>
+        <KDialog Name="terms" Title="Terms of service" Description="Last updated December 2026.">
+            <p>Be kind, ship small changes, and write tests for them.</p>
+        </KDialog>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="With a form" Snippet="form"
+                 Description="A KForm inside closes the dialog after a successful submit (CloseOnSubmit). Server-side errors keep it open with the messages in place.">
+        @* snippet:form *@
+        <KButton OpenDialog="invite">Invite a teammate</KButton>
+        <KDialog Name="invite" Title="Invite a teammate">
+            <ChildContent>
+                <KForm Model="Invite" Name="invite-form" OnValidSubmit="SendInvite" ResetOnSuccess>
+                    <div class="demo-stack">
+                        <KTextField @bind-Value="Invite.Email" Type="TextFieldType.Email" Hint="Try someone@blocked.example." />
+                        <div class="demo-row">
+                            <KButton Type="ButtonType.Submit">Send invite</KButton>
+                        </div>
+                    </div>
+                </KForm>
+            </ChildContent>
+        </KDialog>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Footer, custom title and no dismiss" Snippet="footer"
+                 Description="Setting Dismissible to false hides the close button and ignores Escape and backdrop clicks, so the footer buttons are the only way out.">
+        @* snippet:footer *@
+        <KButton OpenDialog="publish" Variant="ButtonVariant.Danger">Publish release</KButton>
+        <KDialog Name="publish" Dismissible="false" CloseOnSubmit="false" Classes="@(new DialogClasses { Content = "demo-dialog-narrow" })">
+            <TitleContent>Publish <code>v1.0.0</code>?</TitleContent>
+            <ChildContent>
+                <p>Everyone watching the repository will be notified.</p>
+            </ChildContent>
+            <Footer>
+                <KButton Variant="ButtonVariant.Outline" Name="publish-cancel" OnClick="CancelPublish">Not yet</KButton>
+                <KButton Variant="ButtonVariant.Danger" Name="publish-confirm" OnClick="Publish">Publish</KButton>
+            </Footer>
+        </KDialog>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Open on load" Snippet="open"
+                 Description="Open renders the dialog already open, for example to show the result of a plain form post.">
+        @* snippet:open *@
+        <KButton Href="/components/dialog?welcome=1#open-on-load" Variant="ButtonVariant.Outline">Reload with the dialog open</KButton>
+        <KDialog Name="welcome" Title="Welcome back" Open="ShowWelcome">
+            <p>This dialog was open in the HTML the server sent.</p>
+        </KDialog>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KDialog)" />
+</DemoPage>
+
+@code {
+    [SupplyParameterFromQuery(Name = "welcome")] private int? Welcome { get; set; }
+
+    private bool ShowWelcome => Welcome == 1;
+
+    private InviteInput Invite { get; } = new();
+
+    private void SendInvite(FormSubmission submission)
+    {
+        if (Invite.Email?.EndsWith("@blocked.example", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            submission.AddError(() => Invite.Email, "That domain can't receive invites.");
+            return;
+        }
+
+        Toasts.Success($"Invite sent to {Invite.Email}.");
+    }
+
+    private void CancelPublish() => Toasts.Info("Publishing cancelled.");
+
+    private void Publish() => Toasts.Success("v1.0.0 is live.", "Published");
+
+    private sealed class InviteInput
+    {
+        [Required, EmailAddress]
+        public string? Email { get; set; }
+    }
+}

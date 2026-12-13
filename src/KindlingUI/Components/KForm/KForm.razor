@@ -1,0 +1,24 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+@implements IDisposable
+
+@KindlingAssetsFragment
+<form @attributes="AdditionalAttributes" method="post" enctype="multipart/form-data" @formname="@FormName" @onsubmit="SubmitAsync"
+      id="@FormId" class="@RootClass(Theme.Form.Root, Classes?.Root)" data-k="form" data-k-reset-on-success="@ResetOnSuccess"
+      data-state="@State">
+    <AntiforgeryToken />
+    <CascadingValue Value="Context" IsFixed="true">
+        <CascadingValue Value="Context.EditContext">
+            @{ var formErrors = Context.FormErrors(); }
+            <div class="@Slot(Theme.Form.Errors, Classes?.Errors)" data-k-form-errors role="alert" hidden="@(formErrors.Count == 0)">
+                <ul class="@Slot(Theme.Form.ErrorList, Classes?.ErrorList)">
+                    @foreach (var error in formErrors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </div>
+            @ChildContent
+        </CascadingValue>
+    </CascadingValue>
+</form>

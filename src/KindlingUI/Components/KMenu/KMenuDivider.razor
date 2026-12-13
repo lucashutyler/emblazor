@@ -1,0 +1,8 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+
+<div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Divider, Menu?.Classes?.Divider)" role="separator"></div>
+
+@code {
+    [CascadingParameter] private KMenu? Menu { get; set; }
+}

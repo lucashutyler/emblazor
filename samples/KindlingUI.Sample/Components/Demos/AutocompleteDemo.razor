@@ -1,0 +1,106 @@
+@page "/components/autocomplete"
+@attribute [Demo("Autocomplete", DemoCategory.Forms, Description = "A combobox that suggests options as you type: a static list filtered in the browser, or a debounced search on the server that returns compact JSON.")]
+@inject PeopleStore People
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Static options" Description="Filtered in the browser as you type, with no requests. Without JavaScript it's a native select." Snippet="static">
+        @* snippet:static *@
+        <div class="demo-stack">
+            <KAutocomplete Name="country" Label="Country" Options="Countries" Placeholder="Start typing a country"
+                           Hint="Arrow keys move, Enter picks, Escape closes." />
+            <KAutocomplete Name="department" Label="Department" Options="Enum.GetValues<Department>()" Value="Department.Design" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Server search" Description="OnSearch runs on the server after a short pause in typing; a newer search cancels the one in flight. Without JavaScript it's a text input that posts what was typed." Snippet="server">
+        @* snippet:server *@
+        <div class="demo-stack">
+            <KAutocomplete TValue="int?" Name="person" Label="Person" OnSearch="SearchPeople" OptionText="PersonName" MinSearchLength="2"
+                           Placeholder="Type two letters of a name" />
+            <KAutocomplete TValue="string" Name="broken" Label="A search that fails" OnSearch="FailSearch"
+                           Hint="The error is shown in the list; the field keeps working." />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="In a form" Description="The chosen value posts under the field's name and binds like any other field. AllowCustomValue keeps text that matches no option." Snippet="form">
+        @* snippet:form *@
+        <KForm Model="Assignment" Name="assignment" OnValidSubmit="Assign">
+            <KAutocomplete @bind-Value="Assignment.PersonId" OnSearch="SearchPeople" OptionText="PersonName" />
+            <KAutocomplete @bind-Value="Assignment.Department" Options="Enum.GetValues<Department>()" Label="Department" />
+            <KAutocomplete @bind-Value="Assignment.City" Options="Cities" AllowCustomValue Label="City" Hint="Pick one or type your own." />
+            <KButton Type="ButtonType.Submit">Assign</KButton>
+        </KForm>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Saves on change" Description="Outside a form, OnChange saves the choice as soon as it's made." Snippet="autosave">
+        @* snippet:autosave *@
+        <KAutocomplete TValue="Department" Name="team" Label="Team" Options="Enum.GetValues<Department>()" Value="Department.Sales"
+                       OnChange="SaveTeam" Hint="People Ops is full, so picking it is refused." />
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Disabled" Snippet="disabled">
+        @* snippet:disabled *@
+        <KAutocomplete Name="locked" Label="Locked" Options="Countries" Value="@("Norway")" Disabled />
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KAutocomplete<string>)" />
+</DemoPage>
+
+@code {
+    private static readonly string[] Countries =
+    [
+        "Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Chile", "Denmark", "Finland", "France", "Germany",
+        "Iceland", "India", "Ireland", "Italy", "Japan", "Mexico", "Netherlands", "New Zealand", "Norway", "Portugal", "Spain",
+        "Sweden", "Switzerland", "United Kingdom", "United States",
+    ];
+
+    private static readonly string[] Cities = ["Amsterdam", "Berlin", "Lisbon", "Paris", "São Paulo", "Zürich"];
+
+    private AssignmentInput Assignment { get; } = new();
+
+    private void SearchPeople(AutocompleteSearch search)
+    {
+        var matches = People.Query()
+            .Where(p => p.Name.Contains(search.Query, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Name)
+            .Take(10);
+        foreach (var person in matches)
+        {
+            search.Add(person.Id, person.Name);
+        }
+    }
+
+    private string? PersonName(int? id) => id is { } value ? People.Find(value)?.Name : null;
+
+    private static void FailSearch(AutocompleteSearch search) => throw new InvalidOperationException("The directory is offline.");
+
+    private void SaveTeam(ValueChange<Department> change)
+    {
+        if (change.Value == Department.PeopleOps)
+        {
+            change.Reject("People Ops is full.");
+            return;
+        }
+
+        Toasts.Success($"Team set to {change.Value}.");
+    }
+
+    private void Assign(FormSubmission submission) =>
+        Toasts.Success($"{PersonName(Assignment.PersonId)} joins {Assignment.Department} in {(string.IsNullOrEmpty(Assignment.City) ? "an undecided city" : Assignment.City)}.");
+
+    public sealed class AssignmentInput
+    {
+        [Required, Display(Name = "Person")]
+        public int? PersonId { get; set; }
+
+        public Department Department { get; set; }
+
+        public string? City { get; set; }
+    }
+}

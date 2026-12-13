@@ -1,0 +1,78 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+
+@KindlingAssetsFragment
+@if (Href is not null)
+{
+    <a @attributes="AdditionalAttributes" href="@(Disabled ? null : Href)" class="@ButtonClass" role="@(Disabled ? "link" : null)"
+       aria-disabled="@(Disabled ? "true" : null)" data-variant="@VariantName" data-disabled="@Disabled">
+        @ChildContent
+    </a>
+}
+else
+{
+    @if (HasAction)
+    {
+        @ActionFormFragment(FormName, HandleActionAsync, "KButton", Name is not null, refreshAfterPlainPost: true)
+    }
+    <button @attributes="AdditionalAttributes" type="@(HasAction ? "submit" : TypeName)" class="@ButtonClass"
+            form="@(HasAction ? ActionForm.IdFor(FormName) : null)" disabled="@Disabled"
+            commandfor="@(OpenDialog is null ? null : KDialog.IdFor(OpenDialog))" command="@(OpenDialog is null ? null : "show-modal")"
+            data-k="@(HasAction || Confirm is not null ? "button" : null)" data-k-confirm="@Confirm" data-k-confirm-title="@ConfirmTitle"
+            data-k-confirm-danger="@(Variant == ButtonVariant.Danger)" data-variant="@VariantName">
+        <span class="@Theme.Button.Spinner" data-k-spinner aria-hidden="true"></span>
+        @ChildContent
+    </button>
+}
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
+
+    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
+
+    /// <summary>The native button type. Ignored when <see cref="OnClick"/> is set, because the button then submits its action.</summary>
+    [Parameter] public ButtonType Type { get; set; } = ButtonType.Button;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Renders a link styled as a button.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>Runs on the server when the button is clicked. Works without JavaScript as a plain form post.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>Asks for confirmation first. Needs JavaScript; without it the action runs directly.</summary>
+    [Parameter] public string? Confirm { get; set; }
+
+    [Parameter] public string? ConfirmTitle { get; set; }
+
+    /// <summary>Opens the <see cref="KDialog"/> with this Name. Uses invoker commands, so it needs no JavaScript in current browsers.</summary>
+    [Parameter] public string? OpenDialog { get; set; }
+
+    /// <summary>Identifies this button's action on the page. Required when several buttons on one page have an <see cref="OnClick"/>.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    [Parameter] public ButtonClasses? Classes { get; set; }
+
+    private bool HasAction => OnClick.HasDelegate;
+
+    private string FormName => FormNameFor("kbutton", Name);
+
+    private string VariantName => Variant.ToString().ToLowerInvariant();
+
+    private string TypeName => Type switch
+    {
+        ButtonType.Submit => "submit",
+        ButtonType.Reset => "reset",
+        _ => "button",
+    };
+
+    private string? ButtonClass => Css.Join(
+        RootClass(Theme.Button.Root, Classes?.Root),
+        Slot(Theme.Button.Variant(Variant), Classes?.Variant(Variant)),
+        Slot(Theme.Button.Size(Size), Classes?.Size(Size)));
+
+    private Task HandleActionAsync(KindlingAction action) => OnClick.InvokeAsync();
+}

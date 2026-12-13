@@ -1,0 +1,119 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+
+@KindlingAssetsFragment
+<div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Root, Classes?.Root)" data-k="menu">
+    <button type="button" id="@_triggerId" class="@TriggerClass" popovertarget="@_contentId" aria-haspopup="menu" aria-controls="@_contentId"
+            aria-label="@AriaLabel" data-variant="@Variant.ToString().ToLowerInvariant()" data-k-menu-trigger>
+        <span class="@Theme.Button.Spinner" data-k-spinner aria-hidden="true"></span>
+        @if (Trigger is not null)
+        {
+            @Trigger
+        }
+        else
+        {
+            @Text
+            <svg class="@Slot(Theme.Menu.Caret, Classes?.Caret)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+        }
+    </button>
+    <div id="@_contentId" popover class="@Slot(Theme.Menu.Content, Classes?.Content)" role="menu" aria-labelledby="@_triggerId"
+         data-k-popover data-k-menu-content>
+        <CascadingValue Value="this" IsFixed="true">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</div>
+@DeferredFragment(() => Task.CompletedTask, RenderActionForm)
+
+@code {
+    internal const string ItemField = "k.item";
+
+    private readonly Dictionary<string, KMenuItem> _actionItems = new(StringComparer.Ordinal);
+    private string _triggerId = "";
+    private string _contentId = "";
+
+    /// <summary>The text of the default trigger button, which is followed by a chevron.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Custom content for the trigger button, such as an icon. Give a trigger without text an <see cref="AriaLabel"/>.</summary>
+    [Parameter] public RenderFragment? Trigger { get; set; }
+
+    /// <summary>Names the trigger button for assistive technology when its content isn't text.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    /// <summary>The menu's <see cref="KMenuItem"/>, <see cref="KMenuDivider"/> and <see cref="KMenuLabel"/> children.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The trigger button's look.</summary>
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Outline;
+
+    /// <summary>The trigger button's size.</summary>
+    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
+
+    /// <summary>Identifies the menu's actions on the page. Required when several menus on one page have items with an <c>OnClick</c>.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    [Parameter] public MenuClasses? Classes { get; set; }
+
+    internal string ActionFormId => ActionForm.IdFor(FormName);
+
+    private string FormName => FormNameFor("kmenu", Name);
+
+    private string? TriggerClass => Css.Join(
+        Theme.Button.Root,
+        Theme.Button.Variant(Variant),
+        Theme.Button.Size(Size),
+        Slot(Theme.Menu.Trigger, Classes?.Trigger));
+
+    protected override void OnInitialized()
+    {
+        _triggerId = NewId("kmenu-trigger");
+        _contentId = NewId("kmenu");
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Text is null && Trigger is null)
+        {
+            throw new InvalidOperationException("KMenu needs a Text or a Trigger for its button.");
+        }
+    }
+
+    internal void AddItem(KMenuItem item)
+    {
+        if (!_actionItems.TryAdd(item.Name!, item))
+        {
+            throw new InvalidOperationException($"This KMenu has more than one item named '{item.Name}'. Give each item with an OnClick a unique Name.");
+        }
+    }
+
+    internal void RemoveItem(KMenuItem item)
+    {
+        if (_actionItems.GetValueOrDefault(item.Name!) == item)
+        {
+            _actionItems.Remove(item.Name!);
+        }
+    }
+
+    // Rendered after the items have registered, so a menu of links only claims no form name.
+    private void RenderActionForm(RenderTreeBuilder builder)
+    {
+        if (_actionItems.Count > 0)
+        {
+            builder.AddContent(0, ActionFormFragment(FormName, HandleActionAsync, "KMenu", Name is not null, refreshAfterPlainPost: true));
+        }
+    }
+
+    private Task HandleActionAsync(KindlingAction action)
+    {
+        var name = action.Single(ItemField);
+        if (name is null || !_actionItems.TryGetValue(name, out var item) || item.Disabled)
+        {
+            Kindling.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "Unknown menu item."));
+            return Task.CompletedTask;
+        }
+
+        return item.OnClick.InvokeAsync();
+    }
+}

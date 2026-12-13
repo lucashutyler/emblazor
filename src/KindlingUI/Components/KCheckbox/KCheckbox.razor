@@ -1,0 +1,75 @@
+@namespace KindlingUI
+@using Microsoft.Extensions.Primitives
+@typeparam TValue
+@inherits KindlingFieldBase<TValue>
+
+@KindlingAssetsFragment
+@StandaloneActionForm
+<div class="@FieldRootClass(Theme.Checkbox.Root, Classes?.Root)" data-k="@(HasStandaloneAction ? "field" : null)" data-k-field
+     data-k-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@MustBeChecked">
+    <div class="@Slot(Theme.Checkbox.Control, Classes?.Control)">
+        <input @attributes="CheckboxInput.Attributes(AdditionalAttributes, MustBeChecked)" type="checkbox" id="@InputId" name="@InputName"
+               value="true" checked="@IsChecked" form="@StandaloneFormId" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+               aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.Checkbox.Input, Classes?.Input), InputExtraClass)" />
+        @if (EffectiveLabel is not null)
+        {
+            <label for="@InputId" class="@Slot(Theme.Checkbox.Label, Classes?.Label)">
+                @EffectiveLabel@if (MustBeChecked)
+                {
+                    <span class="@Slot(Theme.Checkbox.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                }
+            </label>
+        }
+        @if (InputName is not null)
+        {
+            <input type="hidden" name="@InputName" value="false" form="@StandaloneFormId" disabled="@Disabled" />
+        }
+    </div>
+    @if (Hint is not null)
+    {
+        <p id="@HintId" class="@Slot(Theme.Checkbox.Hint, Classes?.Hint)">@Hint</p>
+    }
+    <p id="@ErrorId" class="@Slot(Theme.Checkbox.Error, Classes?.Error)" data-k-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    @if (HasStandaloneAction)
+    {
+        <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
+    }
+</div>
+
+@code {
+    /// <summary>Extra classes per slot, added to the theme's.</summary>
+    [Parameter] public CheckboxClasses? Classes { get; set; }
+
+    private protected override string ComponentName => "KCheckbox";
+
+    /// <summary>Only <c>Required="true"</c> makes a checkbox required (it must be checked). [Required] on a bool is always met.</summary>
+    private bool MustBeChecked => Required == true;
+
+    private bool IsChecked => CurrentInputValue == "true";
+
+    private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
+
+    protected override void OnInitialized()
+    {
+        if (typeof(TValue) != typeof(bool) && typeof(TValue) != typeof(bool?))
+        {
+            throw new InvalidOperationException($"KCheckbox binds bool or bool?, not {typeof(TValue).Name}.");
+        }
+
+        base.OnInitialized();
+    }
+
+    protected override bool TryParse(StringValues posted, out TValue? value, out string? error)
+    {
+        if (CheckboxInput.TryParse(posted, out var isChecked))
+        {
+            value = (TValue)(object)isChecked;
+            error = null;
+            return true;
+        }
+
+        value = default;
+        error = Strings.InvalidValue;
+        return false;
+    }
+}

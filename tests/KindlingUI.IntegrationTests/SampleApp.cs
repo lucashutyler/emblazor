@@ -1,0 +1,99 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace KindlingUI.IntegrationTests;
+
+public sealed class SampleApp : WebApplicationFactory<Program>
+{
+    /// <summary>A client that keeps cookies (antiforgery, toasts) and doesn't follow redirects.</summary>
+    public PageSession Open() => new(CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true }));
+}
+
+[CollectionDefinition(nameof(SampleApp))]
+public sealed class SampleAppCollection : ICollectionFixture<SampleApp>;
+
+/// <summary>Loads a page, then posts actions to it the way the client runtime does.</summary>
+public sealed partial class PageSession(HttpClient client)
+{
+    private string _html = "";
+    private string _path = "/";
+
+    public HttpClient Client => client;
+
+    public string Html => _html;
+
+    public async Task<string> GetAsync(string path)
+    {
+        _path = path;
+        var response = await client.GetAsync(path);
+        response.EnsureSuccessStatusCode();
+        _html = await response.Content.ReadAsStringAsync();
+        return _html;
+    }
+
+    public string TokenFor(string formName)
+    {
+        var form = FormPattern().Matches(_html).FirstOrDefault(m => m.Groups["name"].Value == formName)
+            ?? throw new InvalidOperationException($"The page has no form named '{formName}'.");
+        return TokenPattern().Match(form.Value).Groups["token"].Value;
+    }
+
+    /// <summary>Posts as the client runtime does: with the Kindling-Action header, expecting JSON.</summary>
+    public async Task<ActionResult> ActionAsync(string formName, params (string Name, string Value)[] fields)
+    {
+        var response = await PostAsync(formName, fields, action: true);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal("application/json; charset=utf-8", response.Content.Headers.ContentType?.ToString());
+        return new ActionResult(response.StatusCode, JsonDocument.Parse(body).RootElement, body);
+    }
+
+    /// <summary>Posts as a plain form would without JavaScript.</summary>
+    public Task<HttpResponseMessage> PlainPostAsync(string formName, params (string Name, string Value)[] fields) =>
+        PostAsync(formName, fields, action: false);
+
+    public async Task<HttpResponseMessage> PostAsync(string formName, (string Name, string Value)[] fields, bool action, bool includeToken = true)
+    {
+        var content = new MultipartFormDataContent { { new StringContent(formName), "_handler" } };
+        if (includeToken)
+        {
+            content.Add(new StringContent(TokenFor(formName)), "__RequestVerificationToken");
+        }
+
+        foreach (var (name, value) in fields)
+        {
+            content.Add(new StringContent(value), name);
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, _path) { Content = content };
+        if (action)
+        {
+            request.Headers.Add("Kindling-Action", "1");
+        }
+
+        return await client.SendAsync(request);
+    }
+
+    [GeneratedRegex("""<form[^>]*data-k-form="(?<name>[^"]+)".*?</form>|<form[^>]*id="(?<name>[^"]+)-form".*?</form>""", RegexOptions.Singleline)]
+    private static partial Regex FormPattern();
+
+    [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]
+    private static partial Regex TokenPattern();
+}
+
+public sealed record ActionResult(HttpStatusCode Status, JsonElement Json, string Body)
+{
+    public bool Ok => Json.GetProperty("ok").GetBoolean();
+
+    public string? Error => Json.TryGetProperty("error", out var error) ? error.GetString() : null;
+
+    public string? Region => Json.TryGetProperty("region", out var region) ? region.GetString() : null;
+
+    public JsonElement Data => Json.GetProperty("data");
+
+    public string[] ErrorsFor(string field) =>
+        Json.TryGetProperty("errors", out var errors) && errors.TryGetProperty(field, out var messages)
+            ? messages.EnumerateArray().Select(m => m.GetString()!).ToArray()
+            : [];
+}

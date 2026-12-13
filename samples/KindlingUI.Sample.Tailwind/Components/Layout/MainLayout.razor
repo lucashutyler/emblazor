@@ -1,0 +1,14 @@
+@inherits LayoutComponentBase
+
+<header class="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+        <a class="font-semibold" href="/">Acme People</a>
+        <nav class="flex gap-4 text-sm">
+            <NavLink class="text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white" ActiveClass="!text-zinc-900 dark:!text-white font-medium" href="/" Match="NavLinkMatch.All">Team</NavLink>
+            <NavLink class="text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white" ActiveClass="!text-zinc-900 dark:!text-white font-medium" href="onboarding">Onboarding</NavLink>
+        </nav>
+    </div>
+</header>
+<main class="mx-auto max-w-6xl px-4 py-8">
+    @Body
+</main>

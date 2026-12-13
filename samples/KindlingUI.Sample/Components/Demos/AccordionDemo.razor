@@ -1,0 +1,35 @@
+@page "/components/accordion"
+@attribute [Demo("Accordion", DemoCategory.Layout, Description = "Collapsible sections built on details and summary, so they work without JavaScript and the browser's find-in-page can open them.")]
+
+<DemoPage>
+    <DemoSection Title="Accordion" Snippet="accordion" Description="Any number of items can be open. Open starts an item expanded.">
+        @* snippet:accordion *@
+        <KAccordion>
+            <KAccordionItem Title="What is static server-side rendering?" Open>
+                Every request renders HTML on the server and the connection ends there. No circuit stays open.
+            </KAccordionItem>
+            <KAccordionItem Title="Does it need JavaScript?">
+                No. The browser opens and closes each item by itself.
+            </KAccordionItem>
+            <KAccordionItem Title="Can I put components inside?">
+                <div class="demo-row">
+                    <KButton Variant="ButtonVariant.Outline" Href="/components/tabs">Try the tabs</KButton>
+                </div>
+            </KAccordionItem>
+        </KAccordion>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Exclusive" Snippet="exclusive" Description="Only one item is open at a time. The items share a details name, so the browser closes the others.">
+        @* snippet:exclusive *@
+        <KAccordion Exclusive>
+            <KAccordionItem Title="Shipping" Open>Orders ship within two business days.</KAccordionItem>
+            <KAccordionItem Title="Returns">Return anything within 30 days, no questions asked.</KAccordionItem>
+            <KAccordionItem Title="Warranty">Every product carries a two-year warranty.</KAccordionItem>
+        </KAccordion>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KAccordion)" />
+    <DemoApi For="typeof(KAccordionItem)" />
+</DemoPage>

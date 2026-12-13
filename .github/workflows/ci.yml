@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Build
+        run: dotnet build KindlingUI.slnx -c Release -warnaserror
+
+      - name: Tailwind class manifest is up to date
+        run: git diff --exit-code -- src/KindlingUI/wwwroot/kindling-tailwind.txt
+
+      - name: Unit tests
+        run: dotnet test --project tests/KindlingUI.Tests -c Release --no-build
+
+      - name: Integration tests
+        run: dotnet test --project tests/KindlingUI.IntegrationTests -c Release --no-build
+
+      - name: Install Playwright Chromium
+        run: pwsh tests/KindlingUI.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Browser tests
+        run: dotnet test --project tests/KindlingUI.BrowserTests -c Release --no-build
+
+      - name: Pack
+        run: dotnet pack src/KindlingUI -c Release --no-build -o artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: artifacts/*.nupkg

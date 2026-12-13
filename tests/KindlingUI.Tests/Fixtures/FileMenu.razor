@@ -1,0 +1,17 @@
+<KMenu Name="file" Text="File" Classes="Classes">
+    <KMenuLabel>Document</KMenuLabel>
+    <KMenuItem Href="/open">Open</KMenuItem>
+    <KMenuItem Href="/share" Disabled>Share</KMenuItem>
+    <KMenuItem Name="archive" OnClick="Run">Archive</KMenuItem>
+    <KMenuItem Name="lock" OnClick="Run" Disabled>Lock</KMenuItem>
+    <KMenuDivider />
+    <KMenuItem Name="delete" OnClick="Run" Danger Confirm="Delete the file?">Delete</KMenuItem>
+</KMenu>
+
+@code {
+    [Parameter] public MenuClasses? Classes { get; set; }
+
+    private static void Run()
+    {
+    }
+}

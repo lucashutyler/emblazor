@@ -1,0 +1,46 @@
+@page "/components/nav-menu"
+@attribute [Demo("Nav menu", DemoCategory.Navigation, Description = "Sidebar navigation whose current link is worked out on the server from the URL, with icons, badges and collapsible groups built on details and summary.")]
+
+<DemoPage>
+    <DemoSection Title="Navigation" Snippet="menu"
+                 Description="The link for this page has aria-current=&quot;page&quot;, and its group is expanded because it contains it. Other groups start collapsed unless they're Open.">
+        @* snippet:menu *@
+        <div style="width: 16rem">
+            <KNavMenu AriaLabel="Components">
+                <KNavLink Href="/components/app-shell" Icon="DemoIcons.Layers">App shell</KNavLink>
+                <KNavLink Href="/components/breadcrumbs" Icon="DemoIcons.Home" Badge="New">Breadcrumbs</KNavLink>
+                <KNavGroup Title="Navigation" Icon="DemoIcons.Compass">
+                    <KNavLink Href="/components/nav-menu">Nav menu</KNavLink>
+                    <KNavLink Href="/components/tabs">Tabs</KNavLink>
+                </KNavGroup>
+                <KNavGroup Title="Layout" Icon="DemoIcons.Inbox">
+                    <KNavLink Href="/components/accordion">Accordion</KNavLink>
+                    <KNavGroup Title="More">
+                        <KNavLink Href="/components/app-shell/preview">Shell preview</KNavLink>
+                    </KNavGroup>
+                </KNavGroup>
+                <KNavGroup Title="Actions" Icon="DemoIcons.Settings" Open>
+                    <KNavLink Href="/components/button" Badge="3">Button</KNavLink>
+                </KNavGroup>
+            </KNavMenu>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Matching" Snippet="matching"
+                 Description="By default (Prefix) a link is also current on the pages below it, segment by segment, as Projects is for projects/new in the app shell preview. Match=&quot;NavLinkMatch.All&quot; needs the exact page. Query strings and fragments never matter.">
+        @* snippet:matching *@
+        <div style="width: 16rem">
+            <KNavMenu AriaLabel="Matching examples">
+                <KNavLink Href="/components/nav-menu">This page, Prefix</KNavLink>
+                <KNavLink Href="/components/nav-menu?view=compact" Match="NavLinkMatch.All">This page with a query, All</KNavLink>
+                <KNavLink Href="/components/app-shell" Match="NavLinkMatch.All">Another page, All</KNavLink>
+            </KNavMenu>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KNavMenu)" />
+    <DemoApi For="typeof(KNavLink)" />
+    <DemoApi For="typeof(KNavGroup)" />
+</DemoPage>

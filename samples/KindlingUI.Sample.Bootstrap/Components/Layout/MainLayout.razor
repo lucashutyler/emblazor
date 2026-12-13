@@ -1,0 +1,14 @@
+@inherits LayoutComponentBase
+
+<nav class="navbar navbar-expand bg-body-tertiary border-bottom">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" href="/">Acme People</a>
+        <ul class="navbar-nav me-auto">
+            <li class="nav-item"><NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Team</NavLink></li>
+            <li class="nav-item"><NavLink class="nav-link" href="onboarding">Onboarding</NavLink></li>
+        </ul>
+    </div>
+</nav>
+<main class="container py-4">
+    @Body
+</main>

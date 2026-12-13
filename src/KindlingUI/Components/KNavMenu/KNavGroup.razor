@@ -1,0 +1,65 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+
+@{ var theme = Theme.NavMenu; var instance = Menu?.Classes; }
+<li class="@Slot(theme.Item, instance?.Item)">
+    <details @attributes="AdditionalAttributes" class="@RootClass(theme.Group, instance?.Group)" open="@(Open || _containsCurrentPage)"
+             data-active="@_containsCurrentPage" data-k-nav-group>
+        <summary class="@Slot(theme.GroupSummary, instance?.GroupSummary)">
+            @if (Icon is not null)
+            {
+                <span class="@Slot(theme.Icon, instance?.Icon)" aria-hidden="true">@Icon</span>
+            }
+            <span class="@Slot(theme.Text, instance?.Text)">@Title</span>
+            <svg class="@Slot(theme.GroupChevron, instance?.GroupChevron)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+            </svg>
+        </summary>
+        <ul class="@Slot(theme.GroupList, instance?.GroupList)">
+            <CascadingValue Value="this" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
+        </ul>
+    </details>
+</li>
+
+@code {
+    private bool _containsCurrentPage;
+
+    [CascadingParameter] private KNavMenu? Menu { get; set; }
+
+    [CascadingParameter] private KNavGroup? Parent { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>An icon before the title. It's hidden from assistive technology.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>Starts expanded. A group that contains the current page is always expanded.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>The group's <see cref="KNavLink"/> and nested <see cref="KNavGroup"/> items.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Menu is null)
+        {
+            throw new InvalidOperationException("KNavGroup must be placed inside a KNavMenu.");
+        }
+    }
+
+    /// <summary>Called by a descendant link that matches the current URL; the group renders again, expanded.</summary>
+    internal void ContainsCurrentPage()
+    {
+        if (_containsCurrentPage)
+        {
+            return;
+        }
+
+        _containsCurrentPage = true;
+        Parent?.ContainsCurrentPage();
+        StateHasChanged();
+    }
+}

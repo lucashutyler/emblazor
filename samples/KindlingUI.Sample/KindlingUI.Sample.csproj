@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(KindlingTargetFrameworks)</TargetFrameworks>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/KindlingUI/KindlingUI.csproj" />
+    <ProjectReference Include="../../src/KindlingUI.Analyzers/KindlingUI.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Components/Demos/**/*.razor" LogicalName="demo:%(Filename)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="KindlingUI.IntegrationTests" />
+    <InternalsVisibleTo Include="KindlingUI.BrowserTests" />
+  </ItemGroup>
+
+</Project>

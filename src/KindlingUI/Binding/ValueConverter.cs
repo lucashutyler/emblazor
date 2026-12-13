@@ -1,0 +1,169 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+
+namespace KindlingUI.Binding;
+
+/// <summary>
+/// Converts posted strings to a declared field type and back. Posted values are untrusted, so anything that
+/// doesn't convert cleanly is rejected. Inputs post invariant formats (ISO dates, '.' decimals), so parsing
+/// is culture-invariant; display formatting uses the current culture.
+/// </summary>
+internal static class ValueConverter
+{
+    public static bool TryConvert(string? input, Type targetType, out object? value)
+    {
+        value = null;
+        var underlying = Nullable.GetUnderlyingType(targetType);
+        var isNullable = underlying is not null || !targetType.IsValueType;
+        var type = underlying ?? targetType;
+
+        if (type == typeof(string))
+        {
+            value = input ?? "";
+            return true;
+        }
+
+        if (string.IsNullOrEmpty(input))
+        {
+            if (type == typeof(bool))
+            {
+                value = isNullable && underlying is not null ? null : false;
+                return true;
+            }
+
+            return isNullable;
+        }
+
+        var invariant = CultureInfo.InvariantCulture;
+        if (type.IsEnum)
+        {
+            if (Enum.TryParse(type, input, ignoreCase: true, out var parsed) && Enum.IsDefined(type, parsed))
+            {
+                value = parsed;
+                return true;
+            }
+
+            return false;
+        }
+
+        switch (Type.GetTypeCode(type))
+        {
+            case TypeCode.Boolean:
+                return TryParseBool(input, out value);
+            case TypeCode.Char:
+                return Assign(input.Length == 1, input.Length == 1 ? input[0] : default, out value);
+            case TypeCode.Int32:
+                return Assign(int.TryParse(input, NumberStyles.Integer, invariant, out var i32), i32, out value);
+            case TypeCode.Int64:
+                return Assign(long.TryParse(input, NumberStyles.Integer, invariant, out var i64), i64, out value);
+            case TypeCode.Int16:
+                return Assign(short.TryParse(input, NumberStyles.Integer, invariant, out var i16), i16, out value);
+            case TypeCode.Byte:
+                return Assign(byte.TryParse(input, NumberStyles.Integer, invariant, out var u8), u8, out value);
+            case TypeCode.SByte:
+                return Assign(sbyte.TryParse(input, NumberStyles.Integer, invariant, out var i8), i8, out value);
+            case TypeCode.UInt16:
+                return Assign(ushort.TryParse(input, NumberStyles.Integer, invariant, out var u16), u16, out value);
+            case TypeCode.UInt32:
+                return Assign(uint.TryParse(input, NumberStyles.Integer, invariant, out var u32), u32, out value);
+            case TypeCode.UInt64:
+                return Assign(ulong.TryParse(input, NumberStyles.Integer, invariant, out var u64), u64, out value);
+            case TypeCode.Decimal:
+                return Assign(decimal.TryParse(input, NumberStyles.Number & ~NumberStyles.AllowThousands, invariant, out var dec), dec, out value);
+            case TypeCode.Double:
+                return Assign(double.TryParse(input, NumberStyles.Float, invariant, out var dbl) && double.IsFinite(dbl), dbl, out value);
+            case TypeCode.Single:
+                return Assign(float.TryParse(input, NumberStyles.Float, invariant, out var flt) && float.IsFinite(flt), flt, out value);
+            case TypeCode.DateTime:
+                return Assign(DateTime.TryParse(input, invariant, DateTimeStyles.None, out var dateTime), dateTime, out value);
+        }
+
+        if (type == typeof(DateOnly))
+        {
+            return Assign(DateOnly.TryParse(input, invariant, out var date), date, out value);
+        }
+
+        if (type == typeof(TimeOnly))
+        {
+            return Assign(TimeOnly.TryParse(input, invariant, out var time), time, out value);
+        }
+
+        if (type == typeof(DateTimeOffset))
+        {
+            return Assign(DateTimeOffset.TryParse(input, invariant, DateTimeStyles.AssumeLocal, out var offset), offset, out value);
+        }
+
+        if (type == typeof(TimeSpan))
+        {
+            return Assign(TimeSpan.TryParse(input, invariant, out var span), span, out value);
+        }
+
+        if (type == typeof(Guid))
+        {
+            return Assign(Guid.TryParse(input, out var guid), guid, out value);
+        }
+
+        return false;
+    }
+
+    public static bool TryConvert<T>(string? input, [MaybeNullWhen(false)] out T value)
+    {
+        if (TryConvert(input, typeof(T), out var boxed))
+        {
+            value = (T)boxed!;
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
+    /// <summary>The value as an HTML input expects it (ISO dates, invariant numbers).</summary>
+    public static string? ToInputValue(object? value) => value switch
+    {
+        null => null,
+        string s => s,
+        bool b => b ? "true" : "false",
+        DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        TimeOnly t => t.ToString(t.Second == 0 ? "HH:mm" : "HH:mm:ss", CultureInfo.InvariantCulture),
+        DateTime dt => dt.TimeOfDay == TimeSpan.Zero && dt.Kind == DateTimeKind.Unspecified
+            ? dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : dt.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
+        DateTimeOffset dto => dto.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
+        Enum e => e.ToString(),
+        IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString(),
+    };
+
+    /// <summary>The value as it's shown to people, honoring an optional format string and the current culture.</summary>
+    public static string ToDisplay(object? value, string? format, KindlingStrings strings) => value switch
+    {
+        null => "",
+        bool b => b ? strings.Yes : strings.No,
+        Enum e => EnumText.Display(e),
+        IFormattable f => f.ToString(format, CultureInfo.CurrentCulture),
+        _ => value.ToString() ?? "",
+    };
+
+    private static bool TryParseBool(string input, out object? value)
+    {
+        switch (input.ToLowerInvariant())
+        {
+            case "true" or "on" or "1" or "yes":
+                value = true;
+                return true;
+            case "false" or "off" or "0" or "no":
+                value = false;
+                return true;
+            default:
+                value = null;
+                return false;
+        }
+    }
+
+    private static bool Assign<T>(bool success, T parsed, out object? value)
+    {
+        value = success ? parsed : null;
+        return success;
+    }
+}

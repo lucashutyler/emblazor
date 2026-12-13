@@ -1,0 +1,32 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+
+<GalleryHeader HasSidebar />
+<div class="gallery-shell">
+    <aside class="gallery-sidebar" id="gallery-nav" popover>
+        <nav aria-label="Components">
+            @foreach (var group in DemoCatalog.All.GroupBy(e => e.Demo.Category))
+            {
+                <div class="gallery-nav__group">
+                    <h2 class="gallery-nav__heading">@group.Key</h2>
+                    <ul class="gallery-nav__list">
+                        @foreach (var entry in group)
+                        {
+                            <li>
+                                <a class="gallery-nav__link" href="@entry.Route" aria-current="@(entry.Route == CurrentPath ? "page" : null)">@entry.Demo.Title</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </nav>
+    </aside>
+    <main class="gallery-main" id="main">
+        @Body
+        <GalleryFooter />
+    </main>
+</div>
+
+@code {
+    private string CurrentPath => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0].Split('?')[0];
+}

@@ -1,0 +1,114 @@
+@namespace KindlingUI
+@using KindlingUI.Binding
+@typeparam TValue
+@inherits KindlingFieldBase<TValue>
+
+@KindlingAssetsFragment
+@StandaloneActionForm
+<div class="@FieldRootClass(Theme.NumericField.Root, Classes?.Root)" data-k="@(HasStandaloneAction ? "field" : null)" data-k-field
+     data-k-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
+    @if (EffectiveLabel is not null)
+    {
+        <label for="@InputId" class="@Slot(Theme.NumericField.Label, Classes?.Label)">
+            @EffectiveLabel@if (IsRequired)
+            {
+                <span class="@Slot(Theme.NumericField.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+            }
+        </label>
+    }
+    @if (Prefix is not null || Suffix is not null)
+    {
+        <div class="@Slot(Theme.NumericField.Group, Classes?.Group)">
+            @if (Prefix is not null)
+            {
+                <span class="@Slot(Theme.NumericField.Adornment, Classes?.Adornment)">@Prefix</span>
+            }
+            @Control
+            @if (Suffix is not null)
+            {
+                <span class="@Slot(Theme.NumericField.Adornment, Classes?.Adornment)">@Suffix</span>
+            }
+        </div>
+    }
+    else
+    {
+        @Control
+    }
+    @if (Hint is not null)
+    {
+        <p id="@HintId" class="@Slot(Theme.NumericField.Hint, Classes?.Hint)">@Hint</p>
+    }
+    <p id="@ErrorId" class="@Slot(Theme.NumericField.Error, Classes?.Error)" data-k-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    @if (HasStandaloneAction)
+    {
+        <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
+    }
+</div>
+
+@code {
+    private static readonly bool IsWholeNumber = FieldMetadata.StepFor(typeof(TValue)) is null;
+
+    /// <summary>The granularity people can enter. Defaults to 1 for whole-number types and to any for decimals.</summary>
+    [Parameter] public double? Step { get; set; }
+
+    /// <summary>The smallest value the browser accepts. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    [Parameter] public double? Min { get; set; }
+
+    /// <summary>The largest value the browser accepts. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    [Parameter] public double? Max { get; set; }
+
+    /// <summary>Text shown while the field is empty.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Content before the input, such as a currency symbol.</summary>
+    [Parameter] public RenderFragment? Prefix { get; set; }
+
+    /// <summary>Content after the input, such as a unit.</summary>
+    [Parameter] public RenderFragment? Suffix { get; set; }
+
+    /// <summary>Extra classes per slot, added to the theme's.</summary>
+    [Parameter] public NumericFieldClasses? Classes { get; set; }
+
+    private protected override string ComponentName => "KNumericField";
+
+    private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
+
+    private IReadOnlyDictionary<string, object> NumberAttributes
+    {
+        get
+        {
+            var attributes = new Dictionary<string, object>(InputAttributes, StringComparer.OrdinalIgnoreCase)
+            {
+                ["step"] = Step is { } step ? Format(step) : IsWholeNumber ? "1" : "any",
+            };
+            if (Min is { } min)
+            {
+                attributes["min"] = Format(min);
+            }
+
+            if (Max is { } max)
+            {
+                attributes["max"] = Format(max);
+            }
+
+            return attributes;
+        }
+    }
+
+    private RenderFragment Control =>
+        @<input @attributes="NumberAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="number"
+                value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+                aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.NumericField.Input, Classes?.Input), InputExtraClass)" />;
+
+    protected override void OnInitialized()
+    {
+        if (FieldMetadata.InputTypeFor(typeof(TValue)) != "number")
+        {
+            throw new InvalidOperationException($"KNumericField can't edit {typeof(TValue).Name}. Bind a numeric type such as int, decimal or double, or its nullable form.");
+        }
+
+        base.OnInitialized();
+    }
+
+    private static string Format(double number) => number.ToString(CultureInfo.InvariantCulture);
+}

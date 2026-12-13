@@ -1,0 +1,17 @@
+# Architecture decision records
+
+Short records of design decisions that CLAUDE.md and the README don't settle on their own. Each one has the
+context, the decision and its consequences. Add a new file (`NNNN-short-title.md`) rather than rewriting an old
+one; if a decision is reversed, mark the old record superseded and link the new one.
+
+| # | Decision |
+|---|----------|
+| [0001](0001-target-frameworks.md) | Target .NET 10 (LTS) and add .NET 11 when the SDK supports it |
+| [0002](0002-action-protocol.md) | The action protocol between the runtime and the page |
+| [0003](0003-non-generic-kform.md) | KForm is not generic; generic components need an explicit type with method-group handlers |
+| [0004](0004-internal-components-through-fragments.md) | Internal components render through fragments on the base class |
+| [0005](0005-toasts-across-redirects.md) | Toasts survive a redirect in a short-lived cookie |
+| [0006](0006-theme-adapter-stylesheets.md) | Themes may ship an adapter stylesheet for state styling |
+| [0007](0007-grid-client-and-server-modes.md) | KGrid works in client mode or server mode, decided by its parameters |
+| [0008](0008-test-runner-and-browsers.md) | Microsoft.Testing.Platform, and a configurable Chromium for browser tests |
+| [0009](0009-kui0001-handler-state-analyzer.md) | How KUI0001 decides what a handler is and which state is stale |

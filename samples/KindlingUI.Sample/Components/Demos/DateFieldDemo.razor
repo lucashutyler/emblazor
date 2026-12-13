@@ -1,0 +1,68 @@
+@page "/components/date-and-time-fields"
+@attribute [Demo("Date and time fields", DemoCategory.Forms, Description = "KDateField, KDateTimeField and KTimeField use the browser's own pickers and post ISO values, which the server binds and validates.")]
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="In a form" Description="Dates bind to DateOnly, DateTime or DateTimeOffset; times to TimeOnly or TimeSpan. [Range] and [Required] become native constraints." Snippet="form">
+        @* snippet:form *@
+        <KForm Model="Trip" OnValidSubmit="Book">
+            <KDateField @bind-Value="Trip.CheckIn" Hint="Bookings open for 2026 and 2027." />
+            <KDateTimeField @bind-Value="Trip.Arrival" Min="new DateTime(2026, 1, 1, 6, 0, 0)" />
+            <KTimeField @bind-Value="Trip.WakeUp" Min="new TimeOnly(5, 0)" Max="new TimeOnly(11, 0)" />
+            <KButton Type="ButtonType.Submit">Book</KButton>
+        </KForm>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Saving on change" Description="Outside a form, OnChange saves each change on the server." Snippet="standalone">
+        @* snippet:standalone *@
+        <div class="demo-stack">
+            <KDateField TValue="DateOnly" Name="due" Label="Due date" Value="new DateOnly(2026, 12, 18)"
+                        Min="new DateOnly(2026, 12, 1)" Max="new DateOnly(2026, 12, 31)" OnChange="SaveDue" />
+            <KDateTimeField TValue="DateTimeOffset?" Name="publish" Label="Publish at" OnChange="SavePublish" />
+            <KTimeField TValue="TimeSpan" Name="quiet" Label="Quiet hours start" Value="new TimeSpan(22, 0, 0)" OnChange="SaveQuiet" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="States and styling" Snippet="states">
+        @* snippet:states *@
+        <div class="demo-stack">
+            <KDateField TValue="DateTime" Label="Disabled" Value="new DateTime(2026, 3, 14)" Disabled />
+            <KTimeField TValue="TimeOnly?" Label="Required" Required="true" />
+            <KDateField TValue="DateOnly?" Label="Extra classes and attributes" Class="demo-narrow"
+                        Classes="@(new DateFieldClasses { Label = "demo-strong" })" autocomplete="bday" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KDateField<DateOnly>)" />
+    <DemoApi For="typeof(KDateTimeField<DateTime>)" />
+    <DemoApi For="typeof(KTimeField<TimeOnly>)" />
+</DemoPage>
+
+@code {
+    private TripInput Trip { get; } = new();
+
+    private void Book(FormSubmission submission) =>
+        Toasts.Success($"Booked from {Trip.CheckIn:d}, arriving {Trip.Arrival:g}, wake-up at {Trip.WakeUp:t}.");
+
+    private void SaveDue(ValueChange<DateOnly> change) => Toasts.Success($"Due {change.Value:D}.");
+
+    private void SavePublish(ValueChange<DateTimeOffset?> change) =>
+        Toasts.Success(change.Value is { } at ? $"Publishing {at:f}." : "Publishing unscheduled.");
+
+    private void SaveQuiet(ValueChange<TimeSpan> change) => Toasts.Success($"Quiet from {change.Value:hh\\:mm}.");
+
+    public sealed class TripInput
+    {
+        [Required, Range(typeof(DateOnly), "2026-01-01", "2027-12-31"), Display(Name = "Check-in")]
+        public DateOnly? CheckIn { get; set; }
+
+        [Display(Name = "Arrival")]
+        public DateTime? Arrival { get; set; }
+
+        [Display(Name = "Wake-up call")]
+        public TimeOnly WakeUp { get; set; } = new(7, 30);
+    }
+}

@@ -1,0 +1,61 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+@using Microsoft.AspNetCore.Components.Routing
+@inject NavigationManager Navigation
+
+@{ var theme = Theme.NavMenu; var instance = Menu?.Classes; }
+<li class="@Slot(theme.Item, instance?.Item)">
+    <a @attributes="AdditionalAttributes" class="@RootClass(theme.Link, instance?.Link)" href="@Href" aria-current="@(_isActive ? "page" : null)">
+        @if (Icon is not null)
+        {
+            <span class="@Slot(theme.Icon, instance?.Icon)" aria-hidden="true">@Icon</span>
+        }
+        <span class="@Slot(theme.Text, instance?.Text)">@ChildContent</span>
+        @if (Badge is not null)
+        {
+            <span class="@Slot(theme.Badge, instance?.Badge)">@Badge</span>
+        }
+    </a>
+</li>
+
+@code {
+    private bool _isActive;
+
+    [CascadingParameter] private KNavMenu? Menu { get; set; }
+
+    [CascadingParameter] private KNavGroup? Group { get; set; }
+
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+
+    /// <summary>
+    /// How the current URL must match <see cref="Href"/> for the link to be current: <c>Prefix</c> (the default)
+    /// also matches pages below it; <c>All</c> matches only that page. Query strings and fragments are ignored.
+    /// </summary>
+    [Parameter] public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
+
+    /// <summary>The link text.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>An icon before the text, e.g. an inline SVG. It's hidden from assistive technology.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>Short text after the link text, such as a count or <c>New</c>.</summary>
+    [Parameter] public string? Badge { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Menu is null)
+        {
+            throw new InvalidOperationException("KNavLink must be placed inside a KNavMenu.");
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        _isActive = NavMatch.IsCurrent(Navigation, Href, Match);
+        if (_isActive)
+        {
+            Group?.ContainsCurrentPage();
+        }
+    }
+}

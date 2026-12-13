@@ -1,0 +1,231 @@
+@namespace KindlingUI
+@typeparam TItem
+@attribute [CascadingTypeParameter(nameof(TItem))]
+@inherits KindlingComponentBase
+
+@KindlingAssetsFragment
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+    @DeferredFragment(LoadAsync, RenderChart)
+</CascadingValue>
+
+@code {
+    private void RenderChart(RenderTreeBuilder __builder)
+    {
+        if (IsActionRequest)
+        {
+            return;
+        }
+
+        var theme = Theme.Chart;
+        var plot = BuildPlot();
+        <div @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-k="chart" data-k-type="@Type.ToString().ToLowerInvariant()">
+            @if (plot is null)
+            {
+                <p class="@Slot(theme.Empty, Classes?.Empty)" role="note" aria-label="@Title">@Strings.NoItems</p>
+            }
+            else
+            {
+                var titleId = NewId("kchart-title");
+                var descriptionId = NewId("kchart-desc");
+                <div class="@Slot(theme.Canvas, Classes?.Canvas)" data-k-chart-canvas>
+                    <svg class="@Slot(theme.Svg, Classes?.Svg)" viewBox="0 0 @ChartPlot.Width @ChartPlot.F(Height)" role="img" aria-labelledby="@titleId"
+                         aria-describedby="@(Description is null ? null : descriptionId)" data-k-plot data-k-left="@ChartPlot.F(plot.Left)" data-k-band="@ChartPlot.F(plot.Band)"
+                         font-size="@ChartPlot.FontSize" font-family="inherit">
+                        <title id="@titleId">@Title</title>
+                        @if (Description is not null)
+                        {
+                            <desc id="@descriptionId">@Description</desc>
+                        }
+                        @if (plot.IsRound)
+                        {
+                            RenderRound(__builder, plot);
+                        }
+                        else
+                        {
+                            RenderCartesian(__builder, plot);
+                        }
+                    </svg>
+                    <div class="@Slot(theme.Tooltip, Classes?.Tooltip)" data-k-tooltip hidden aria-hidden="true">
+                        <span class="@Slot(theme.TooltipLabel, Classes?.TooltipLabel)" data-k-slot="label"></span>
+                        <div data-k-slot="rows"></div>
+                        <template data-k-tooltip-row>
+                            <div class="@Slot(theme.TooltipRow, Classes?.TooltipRow)">
+                                <span class="@Slot(theme.TooltipKey, Classes?.TooltipKey)" data-k-slot="key"></span>
+                                <span class="@Slot(theme.TooltipValue, Classes?.TooltipValue)" data-k-slot="value"></span>
+                                <span class="@Slot(theme.TooltipSeries, Classes?.TooltipSeries)" data-k-slot="series"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                @if (ShowLegend && (plot.IsRound || _series.Count > 1))
+                {
+                    RenderLegend(__builder, plot);
+                }
+                RenderTable(__builder);
+            }
+        </div>
+    }
+
+    private void RenderCartesian(RenderTreeBuilder __builder, ChartPlot plot)
+    {
+        var theme = Theme.Chart;
+        var left = ChartPlot.F(plot.Left);
+        var right = ChartPlot.F(plot.Right);
+        <g data-k-axis>
+            @foreach (var tick in plot.Ticks)
+            {
+                <line class="@Slot(theme.GridLine, Classes?.GridLine)" x1="@left" x2="@right" y1="@ChartPlot.F(tick.Y)" y2="@ChartPlot.F(tick.Y)"
+                      stroke="currentColor" stroke-width="1" shape-rendering="crispEdges" />
+                @SvgText(Slot(theme.AxisLabel, Classes?.AxisLabel), tick.Text, new()
+                {
+                    ["x"] = ChartPlot.F(plot.Left - 8),
+                    ["y"] = ChartPlot.F(tick.Y),
+                    ["dy"] = "0.32em",
+                    ["text-anchor"] = "end",
+                    ["data-k-tick"] = tick.Text,
+                })
+            }
+            <line class="@Slot(theme.AxisLine, Classes?.AxisLine)" x1="@left" x2="@right" y1="@ChartPlot.F(plot.BaselineY)" y2="@ChartPlot.F(plot.BaselineY)"
+                  stroke="currentColor" stroke-width="1" shape-rendering="crispEdges" />
+            @for (var i = 0; i < _labels.Count; i += plot.LabelStep)
+            {
+                var x = ChartPlot.F(plot.X(i));
+                var y = ChartPlot.F(plot.Bottom + (plot.RotateLabels ? 10 : 18));
+                @SvgText(Slot(theme.AxisLabel, Classes?.AxisLabel), plot.CategoryLabel(i), new()
+                {
+                    ["x"] = x,
+                    ["y"] = y,
+                    ["text-anchor"] = plot.RotateLabels ? "end" : "middle",
+                    ["transform"] = plot.RotateLabels ? $"rotate(-45 {x} {y})" : null,
+                    ["data-k-category-label"] = "",
+                })
+            }
+        </g>
+        @if (Type != ChartType.Bar)
+        {
+            <line class="@Slot(theme.Crosshair, Classes?.Crosshair)" x1="0" x2="0" y1="@ChartPlot.F(plot.Top)" y2="@ChartPlot.F(plot.Bottom)"
+                  stroke="currentColor" stroke-width="1" hidden data-k-crosshair />
+        }
+        @for (var s = 0; s < _series.Count; s++)
+        {
+            var series = s;
+            <g data-k-series="@(series + 1)" data-k-title="@_series[series].Title" style="color: @ColorFor(series)">
+                @if (Type == ChartType.Bar)
+                {
+                    for (var i = 0; i < _labels.Count; i++)
+                    {
+                        <path class="@Slot(theme.Bar, Classes?.Bar)" d="@plot.BarPath(i, series)" fill="currentColor" @attributes="MarkAttributes(i, series)" />
+                    }
+                }
+                else
+                {
+                    if (Type == ChartType.Area)
+                    {
+                        <path class="@Slot(theme.Area, Classes?.Area)" d="@plot.AreaPath(series)" fill="currentColor" fill-opacity="0.1" stroke="none" />
+                    }
+                    <path class="@Slot(theme.Line, Classes?.Line)" d="@plot.LinePath(series)" fill="none" stroke="currentColor" stroke-width="2"
+                          stroke-linejoin="round" stroke-linecap="round" />
+                    for (var i = 0; i < _labels.Count; i++)
+                    {
+                        <circle class="@Slot(theme.Point, Classes?.Point)" cx="@ChartPlot.F(plot.X(i))" cy="@ChartPlot.F(plot.Y(_values[series][i]))" r="4"
+                                fill="currentColor" @attributes="MarkAttributes(i, series)" />
+                    }
+                }
+            </g>
+        }
+    }
+
+    private void RenderRound(RenderTreeBuilder __builder, ChartPlot plot)
+    {
+        var theme = Theme.Chart;
+        var slices = plot.Slices(Type == ChartType.Donut);
+        <g data-k-title="@_series[0].Title">
+            @foreach (var slice in slices)
+            {
+                <path class="@Slot(theme.Slice, Classes?.Slice)" d="@slice.Path" fill="currentColor" fill-rule="evenodd" style="color: @PaletteColor(slice.Index)"
+                      @attributes="MarkAttributes(slice.Index, 0, slice.Share)" />
+            }
+        </g>
+        @if (Type == ChartType.Donut)
+        {
+            @SvgText(Slot(theme.CenterLabel, Classes?.CenterLabel), FormatValue(slices.Sum(s => s.Value)), new()
+            {
+                ["x"] = ChartPlot.F(plot.CenterX),
+                ["y"] = ChartPlot.F(plot.CenterY),
+                ["dy"] = "0.35em",
+                ["text-anchor"] = "middle",
+                ["font-size"] = "24",
+                ["data-k-total"] = "",
+            })
+        }
+    }
+
+    private void RenderLegend(RenderTreeBuilder __builder, ChartPlot plot)
+    {
+        var theme = Theme.Chart;
+        var shape = Type == ChartType.Line ? "line" : null;
+        <ul class="@Slot(theme.Legend, Classes?.Legend)" data-k-legend data-k-toggles="@(!plot.IsRound)">
+            @if (plot.IsRound)
+            {
+                for (var i = 0; i < _labels.Count; i++)
+                {
+                    <li class="@Slot(theme.LegendItem, Classes?.LegendItem)">
+                        <span class="@Slot(theme.Swatch, Classes?.Swatch)" style="color: @PaletteColor(i)" aria-hidden="true"></span>
+                        @_labels[i]
+                    </li>
+                }
+            }
+            else
+            {
+                for (var s = 0; s < _series.Count; s++)
+                {
+                    <li class="@Slot(theme.LegendItem, Classes?.LegendItem)" data-k-legend-item="@(s + 1)">
+                        <span class="@Slot(theme.Swatch, Classes?.Swatch)" style="color: @ColorFor(s)" data-shape="@shape" aria-hidden="true"></span>
+                        @_series[s].Title
+                    </li>
+                }
+            }
+        </ul>
+    }
+
+    private void RenderTable(RenderTreeBuilder __builder)
+    {
+        var columns = Type is ChartType.Pie or ChartType.Donut ? 1 : _series.Count;
+        <table data-k-sr-only data-k-chart-table>
+            <caption>@Title</caption>
+            <thead>
+                <tr>
+                    <th scope="col">@(LabelTitle ?? Strings.ChartCategory)</th>
+                    @for (var s = 0; s < columns; s++)
+                    {
+                        <th scope="col">@_series[s].Title</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < _labels.Count; i++)
+                {
+                    <tr>
+                        <th scope="row">@_labels[i]</th>
+                        @for (var s = 0; s < columns; s++)
+                        {
+                            <td>@FormatValue(_values[s][i])</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    // Razor reserves <text>, so SVG text elements are built directly.
+    private static RenderFragment SvgText(string? cssClass, string content, Dictionary<string, object?> attributes) => builder =>
+    {
+        builder.OpenElement(0, "text");
+        builder.AddAttribute(1, "class", cssClass);
+        builder.AddMultipleAttributes(2, attributes!);
+        builder.AddAttribute(3, "fill", "currentColor");
+        builder.AddContent(4, content);
+        builder.CloseElement();
+    };
+}

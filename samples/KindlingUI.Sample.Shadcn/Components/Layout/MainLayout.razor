@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+
+<header class="border-b bg-background/95">
+    <div class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+        <a class="font-semibold" href="/">Acme People</a>
+        <nav class="flex gap-4 text-sm">
+            <NavLink class="text-muted-foreground transition-colors hover:text-foreground" ActiveClass="!text-foreground font-medium" href="/" Match="NavLinkMatch.All">Team</NavLink>
+            <NavLink class="text-muted-foreground transition-colors hover:text-foreground" ActiveClass="!text-foreground font-medium" href="onboarding">Onboarding</NavLink>
+        </nav>
+        <button type="button" data-theme-toggle aria-label="Toggle dark mode"
+                class="ml-auto inline-flex size-9 items-center justify-center rounded-md border bg-background text-sm shadow-xs hover:bg-accent hover:text-accent-foreground">
+            <span aria-hidden="true">◐</span>
+        </button>
+    </div>
+</header>
+<main class="mx-auto max-w-6xl px-4 py-8">
+    @Body
+</main>

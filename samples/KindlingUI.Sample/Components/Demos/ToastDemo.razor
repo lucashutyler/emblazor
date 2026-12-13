@@ -1,0 +1,42 @@
+@page "/components/toast"
+@attribute [Demo("Toast", DemoCategory.Feedback, Description = "Notifications raised from any server handler through the KindlingToasts service. They survive redirects and appear even without JavaScript.")]
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Levels" Snippet="levels"
+                 Description="Call Info, Success, Warning or Error on the injected KindlingToasts service from any handler. The toast rides along with the action's response.">
+        @* snippet:levels *@
+        <div class="demo-row">
+            <KButton Name="toast-info" Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Info("Your export is being prepared."))">Info</KButton>
+            <KButton Name="toast-success" Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Success("Changes saved."))">Success</KButton>
+            <KButton Name="toast-warning" Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Warning("Your trial ends in 3 days."))">Warning</KButton>
+            <KButton Name="toast-error" Variant="ButtonVariant.Outline" OnClick="@(() => Toasts.Error("The payment provider is unavailable."))">Error</KButton>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Titles and several at once" Snippet="titles">
+        @* snippet:titles *@
+        <KButton Name="toast-many" OnClick="Many">Deploy</KButton>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Unexpected errors" Snippet="errors"
+                 Description="When a handler throws, the runtime shows a generic error toast and the details stay in the server log.">
+        @* snippet:errors *@
+        <KButton Name="toast-throw" Variant="ButtonVariant.Danger" OnClick="Throw">Break something</KButton>
+        @* /snippet *@
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private async Task Many()
+    {
+        await Task.Delay(300);
+        Toasts.Info("Building 3 projects…", "Deploy started");
+        Toasts.Success("All 214 tests passed.", "Tests");
+        Toasts.Success("Live at kindling.example.", "Deployed");
+    }
+
+    private static void Throw() => throw new InvalidOperationException("The deploy script exploded.");
+}

@@ -1,0 +1,12 @@
+@namespace KindlingUI
+
+@* Overrides the configured theme for everything inside it, e.g. to preview several themes on one site. *@
+<CascadingValue Value="Theme" IsFixed="true">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    [Parameter, EditorRequired] public KindlingTheme Theme { get; set; } = default!;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KindlingUI/KindlingUI.csproj" />
+    <Project Path="src/KindlingUI.Analyzers/KindlingUI.Analyzers.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/KindlingUI.Sample/KindlingUI.Sample.csproj" />
+    <Project Path="samples/KindlingUI.Sample.Bootstrap/KindlingUI.Sample.Bootstrap.csproj" />
+    <Project Path="samples/KindlingUI.Sample.Tailwind/KindlingUI.Sample.Tailwind.csproj" />
+    <Project Path="samples/KindlingUI.Sample.Shadcn/KindlingUI.Sample.Shadcn.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KindlingUI.Tests/KindlingUI.Tests.csproj" />
+    <Project Path="tests/KindlingUI.IntegrationTests/KindlingUI.IntegrationTests.csproj" />
+    <Project Path="tests/KindlingUI.BrowserTests/KindlingUI.BrowserTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/KindlingUI.ThemeManifest/KindlingUI.ThemeManifest.csproj" />
+  </Folder>
+</Solution>

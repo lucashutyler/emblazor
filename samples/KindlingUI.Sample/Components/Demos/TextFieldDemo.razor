@@ -1,0 +1,63 @@
+@page "/components/text-field"
+@attribute [Demo("Text field", DemoCategory.Forms, Order = 1, Description = "Labelled text inputs and textareas with hints, adornments and validation. Outside a form, OnChange saves each change on the server.")]
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Types" Snippet="types">
+        @* snippet:types *@
+        <div class="demo-grid">
+            <KTextField Name="text" Label="Text" Placeholder="Plain text" />
+            <KTextField Name="email" Label="Email" Type="TextFieldType.Email" Placeholder="you@example.com" />
+            <KTextField Name="password" Label="Password" Type="TextFieldType.Password" />
+            <KTextField Name="search" Label="Search" Type="TextFieldType.Search" Placeholder="Search people" />
+            <KTextField Name="tel" Label="Phone" Type="TextFieldType.Tel" />
+            <KTextField Name="url" Label="Website" Type="TextFieldType.Url" Placeholder="https://" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Hints, adornments and states" Snippet="states">
+        @* snippet:states *@
+        <div class="demo-grid">
+            <KTextField Name="handle" Label="Handle" Hint="Letters and numbers only.">
+                <Prefix>@@</Prefix>
+            </KTextField>
+            <KTextField Name="domain" Label="Subdomain" Required>
+                <Suffix>.example.com</Suffix>
+            </KTextField>
+            <KTextField Name="locked" Label="Disabled" Value="Can't touch this" Disabled />
+            <KTextField Name="bio" Label="Bio" Multiline Rows="3" Placeholder="A line or two about you" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Autosave" Snippet="autosave"
+                 Description="A field outside a form with OnChange saves when you leave it. The handler can reject the value; the field shows the message and keeps what you typed. Try a nickname shorter than three characters.">
+        @* snippet:autosave *@
+        <div class="demo-stack">
+            <KTextField Name="nickname" Label="Nickname" Value="@Nickname" OnChange="SaveNickname" Hint="Saved as soon as you leave the field." />
+        </div>
+        @* /snippet *@
+        <p class="demo-output">Saved on the server: @(Saved ?? "(nothing yet)")</p>
+    </DemoSection>
+
+    <DemoApi For="typeof(KTextField)" />
+</DemoPage>
+
+@code {
+    private static string? Saved;
+
+    private string Nickname => Saved ?? "kindler";
+
+    private void SaveNickname(ValueChange<string?> change)
+    {
+        if (change.Value is not { Length: >= 3 } value)
+        {
+            change.Reject("Use at least three characters.");
+            return;
+        }
+
+        Saved = value;
+        Toasts.Success($"Nickname saved as {value}.");
+    }
+}

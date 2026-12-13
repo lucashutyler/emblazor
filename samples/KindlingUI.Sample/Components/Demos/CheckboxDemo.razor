@@ -1,0 +1,69 @@
+@page "/components/checkbox-and-switch"
+@attribute [Demo("Checkbox and switch", DemoCategory.Forms, Description = "Native checkboxes, and a switch drawn from one. Unchecked boxes post a hidden false, so binding is right with or without JavaScript.")]
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="In a form" Description="KCheckbox binds bool or bool?; KSwitch binds bool. Required=&quot;true&quot; means the box must be checked; pair it with a [Range] so the server agrees." Snippet="form">
+        @* snippet:form *@
+        <KForm Model="Preferences" OnValidSubmit="Save">
+            <KCheckbox @bind-Value="Preferences.Newsletter" Hint="One email a month." />
+            <KCheckbox @bind-Value="Preferences.Beta" />
+            <KSwitch @bind-Value="Preferences.Compact" />
+            <KCheckbox @bind-Value="Preferences.Terms" Required="true" />
+            <KButton Type="ButtonType.Submit">Save preferences</KButton>
+        </KForm>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Saving on change" Description="Outside a form, OnChange saves each flip on the server. Without JavaScript the field gets a Save button." Snippet="standalone">
+        @* snippet:standalone *@
+        <div class="demo-stack">
+            <KSwitch Name="notifications" Label="Email notifications" Value="true" OnChange="SaveNotifications" />
+            <KCheckbox TValue="bool" Name="digest" Label="Weekly digest" Hint="Saved as soon as you tick it." OnChange="SaveDigest" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="States and styling" Snippet="states">
+        @* snippet:states *@
+        <div class="demo-stack">
+            <KCheckbox TValue="bool" Label="Disabled and checked" Value="true" Disabled />
+            <KSwitch Label="Disabled switch" Disabled />
+            <KCheckbox TValue="bool?" Label="Extra classes and attributes" Class="demo-narrow"
+                       Classes="@(new CheckboxClasses { Label = "demo-strong" })" title="A native tooltip" />
+            <KSwitch Label="Styled switch" Classes="@(new SwitchClasses { Track = "demo-wide" })" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KCheckbox<bool>)" />
+    <DemoApi For="typeof(KSwitch)" />
+</DemoPage>
+
+@code {
+    private PreferencesInput Preferences { get; } = new();
+
+    private void Save(FormSubmission submission) =>
+        Toasts.Success($"Newsletter {OnOff(Preferences.Newsletter)}, beta {(Preferences.Beta is { } beta ? OnOff(beta) : "undecided")}, compact {OnOff(Preferences.Compact)}.");
+
+    private void SaveNotifications(ValueChange<bool> change) => Toasts.Success($"Notifications {OnOff(change.Value)}.");
+
+    private void SaveDigest(ValueChange<bool> change) => Toasts.Success($"Weekly digest {OnOff(change.Value)}.");
+
+    private static string OnOff(bool value) => value ? "on" : "off";
+
+    public sealed class PreferencesInput
+    {
+        [Display(Name = "Send me the newsletter")]
+        public bool Newsletter { get; set; } = true;
+
+        [Display(Name = "Join the beta")]
+        public bool? Beta { get; set; }
+
+        [Display(Name = "Compact layout")]
+        public bool Compact { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Accept the terms to save."), Display(Name = "I accept the terms")]
+        public bool Terms { get; set; }
+    }
+}

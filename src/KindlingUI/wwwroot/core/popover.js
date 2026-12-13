@@ -1,0 +1,50 @@
+/**
+ * Positions a popover next to its anchor with fixed coordinates, flipping above when there's no room
+ * below. Returns a function that re-positions it, for scroll and resize.
+ */
+export function anchor(popover, anchorElement, { placement = 'bottom-start', offset = 4, matchWidth = false } = {}) {
+    const place = () => {
+        const a = anchorElement.getBoundingClientRect();
+        popover.style.position = 'fixed';
+        popover.style.margin = '0';
+        popover.style.inset = 'auto';
+        if (matchWidth) {
+            popover.style.minWidth = `${a.width}px`;
+        }
+        const p = popover.getBoundingClientRect();
+        let top = placement.startsWith('top') ? a.top - offset - p.height : a.bottom + offset;
+        if (top + p.height > window.innerHeight - 4 && a.top - offset - p.height > 4) {
+            top = a.top - offset - p.height;
+        } else if (top < 4 && a.bottom + offset + p.height < window.innerHeight) {
+            top = a.bottom + offset;
+        }
+        let left = placement.endsWith('end') ? a.right - p.width : a.left;
+        left = Math.min(Math.max(left, 4), Math.max(4, window.innerWidth - p.width - 4));
+        popover.style.top = `${Math.round(top)}px`;
+        popover.style.left = `${Math.round(left)}px`;
+    };
+    place();
+    return place;
+}
+
+/** Keeps a popover anchored while it's open. Returns a cleanup function. */
+export function follow(popover, anchorElement, options) {
+    let place = () => {};
+    const onToggle = event => {
+        if (event.newState === 'open') {
+            place = anchor(popover, anchorElement, options);
+            window.addEventListener('scroll', reposition, true);
+            window.addEventListener('resize', reposition);
+        } else {
+            window.removeEventListener('scroll', reposition, true);
+            window.removeEventListener('resize', reposition);
+        }
+    };
+    const reposition = () => place();
+    popover.addEventListener('toggle', onToggle);
+    return () => {
+        popover.removeEventListener('toggle', onToggle);
+        window.removeEventListener('scroll', reposition, true);
+        window.removeEventListener('resize', reposition);
+    };
+}

@@ -1,0 +1,38 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+
+@KindlingAssetsFragment
+<span @attributes="AdditionalAttributes" class="@RootClass(Theme.Tooltip.Root, Classes?.Root)" data-k="tooltip">
+    @ChildContent
+    <span id="@_id" role="tooltip" class="@Slot(Theme.Tooltip.Content, Classes?.Content)" data-placement="@PlacementName" data-k-tooltip>@(Content ?? (RenderFragment)(b => b.AddContent(0, Text)))</span>
+</span>
+
+@code {
+    private string _id = "";
+
+    /// <summary>The element the tooltip describes, usually a button or link. It gets <c>aria-describedby</c> pointing at the tooltip.</summary>
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The tooltip text.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Tooltip content with markup, used instead of <see cref="Text"/>. Keep it short and non-interactive.</summary>
+    [Parameter] public RenderFragment? Content { get; set; }
+
+    /// <summary>Which side of the anchor the tooltip appears on. It flips to the other side when there's no room.</summary>
+    [Parameter] public TooltipPlacement Placement { get; set; } = TooltipPlacement.Top;
+
+    [Parameter] public TooltipClasses? Classes { get; set; }
+
+    private string PlacementName => Placement.ToString().ToLowerInvariant();
+
+    protected override void OnInitialized() => _id = NewId("ktooltip");
+
+    protected override void OnParametersSet()
+    {
+        if (Text is null && Content is null)
+        {
+            throw new InvalidOperationException("KTooltip needs a Text or Content.");
+        }
+    }
+}

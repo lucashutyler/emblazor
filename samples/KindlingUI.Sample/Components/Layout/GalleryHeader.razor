@@ -1,0 +1,65 @@
+@inject GalleryPreferences Preferences
+@inject NavigationManager Navigation
+
+<a class="skip-link" href="@($"{CurrentPath}#main")">Skip to content</a>
+<header class="gallery-header">
+    <a class="gallery-brand" href="/">
+        <span class="gallery-brand__mark" aria-hidden="true">🔥</span>
+        <span class="gallery-brand__name">KindlingUI</span>
+    </a>
+    @if (HasSidebar)
+    {
+        <button type="button" class="gallery-header__menu" popovertarget="gallery-nav">Components</button>
+    }
+    <nav class="gallery-header__links" aria-label="Site">
+        <a href="/" aria-current="@(CurrentPath == "/" ? "page" : null)">Overview</a>
+        <a href="@FirstDemo" aria-current="@(CurrentPath.StartsWith("/components/", StringComparison.Ordinal) ? "page" : null)">Components</a>
+        <a href="@GalleryLinks.Repository">GitHub</a>
+        <a href="@GalleryLinks.NuGet">NuGet</a>
+    </nav>
+    <nav class="gallery-switcher" aria-label="Theme">
+        @foreach (var theme in KindlingThemes.All)
+        {
+            <a href="@PreferenceUrl("theme", theme.Name)" data-enhance-nav="false"
+               aria-current="@(theme == Preferences.Theme ? "true" : null)">@GalleryPreferences.Label(theme)</a>
+        }
+    </nav>
+    <nav class="gallery-switcher gallery-switcher--icons" aria-label="Color mode">
+        @foreach (var mode in GalleryPreferences.Modes)
+        {
+            <a href="@PreferenceUrl("mode", mode)" data-enhance-nav="false" title="@ModeLabel(mode)"
+               aria-current="@(mode == Preferences.Mode ? "true" : null)">
+                <span aria-hidden="true">@ModeGlyph(mode)</span>
+                <span class="gallery-mode-label">@ModeLabel(mode)</span>
+            </a>
+        }
+    </nav>
+</header>
+
+@code {
+    /// <summary>Shows the button that opens the navigation on narrow screens.</summary>
+    [Parameter] public bool HasSidebar { get; set; }
+
+    private string CurrentPath => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0].Split('?')[0];
+
+    private string CurrentPathAndQuery => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0];
+
+    private static string FirstDemo => DemoCatalog.All.FirstOrDefault()?.Route ?? "/";
+
+    private string PreferenceUrl(string key, string value) =>
+        $"/gallery/preferences?{key}={value}&returnUrl={Uri.EscapeDataString(CurrentPathAndQuery)}";
+
+    private static string ModeLabel(string mode) => mode switch
+    {
+        "light" => "Light",
+        "dark" => "Dark",
+        _ => "System",
+    };
+
+    private static string ModeGlyph(string mode) => mode switch
+    {
+        "light" => "☀",
+        "dark" => "☾",
+        _ => "◐",
+    };
+}

@@ -1,0 +1,55 @@
+@page "/components/button"
+@attribute [Demo("Button", DemoCategory.Actions, Description = "Buttons and links that run server actions, confirm first, open dialogs, and still work without JavaScript.")]
+@inject KindlingToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Variants" Snippet="variants">
+        @* snippet:variants *@
+        <div class="demo-row">
+            <KButton Variant="ButtonVariant.Primary">Primary</KButton>
+            <KButton Variant="ButtonVariant.Secondary">Secondary</KButton>
+            <KButton Variant="ButtonVariant.Outline">Outline</KButton>
+            <KButton Variant="ButtonVariant.Danger">Danger</KButton>
+            <KButton Variant="ButtonVariant.Ghost">Ghost</KButton>
+            <KButton Variant="ButtonVariant.Link">Link</KButton>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Sizes" Snippet="sizes">
+        @* snippet:sizes *@
+        <div class="demo-row">
+            <KButton Size="ButtonSize.Small">Small</KButton>
+            <KButton Size="ButtonSize.Medium">Medium</KButton>
+            <KButton Size="ButtonSize.Large">Large</KButton>
+            <KButton Disabled>Disabled</KButton>
+            <KButton Href="/components/grid" Variant="ButtonVariant.Outline">A link</KButton>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Server actions" Description="OnClick runs on the server. With JavaScript the button posts in the background and shows a spinner; without it, it's a plain form post." Snippet="actions">
+        @* snippet:actions *@
+        <div class="demo-row">
+            <KButton Name="greet" OnClick="Greet">Say hello</KButton>
+            <KButton Name="purge" OnClick="Purge" Variant="ButtonVariant.Danger"
+                     Confirm="This can't be undone." ConfirmTitle="Purge the cache?">Purge cache</KButton>
+            <KButton Name="fail" OnClick="Fail" Variant="ButtonVariant.Outline">Fail on the server</KButton>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KButton)" />
+</DemoPage>
+
+@code {
+    private async Task Greet()
+    {
+        await Task.Delay(400);
+        Toasts.Success("Hello from the server.");
+    }
+
+    private void Purge() => Toasts.Warning("Cache purged.", "Done");
+
+    private void Fail() => throw new InvalidOperationException("Something broke on purpose.");
+}

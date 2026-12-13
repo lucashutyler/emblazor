@@ -1,0 +1,13 @@
+{
+  "name": "kindlingui-sample-shadcn",
+  "private": true,
+  "description": "Builds wwwroot/app.css from styles/app.css. The output is committed, so this is only needed when the styles change.",
+  "scripts": {
+    "build:css": "tailwindcss -i styles/app.css -o wwwroot/app.css --minify",
+    "watch:css": "tailwindcss -i styles/app.css -o wwwroot/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

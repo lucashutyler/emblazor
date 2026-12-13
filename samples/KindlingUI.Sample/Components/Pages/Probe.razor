@@ -1,0 +1,12 @@
+@page "/probe"
+@inject KindlingToasts Toasts
+
+<PageTitle>Probe</PageTitle>
+<KButton Name="hello" OnClick="SayHello">Say hello</KButton>
+<KButton Name="boom" OnClick="Boom" Variant="ButtonVariant.Danger">Throw</KButton>
+
+@code {
+    private void SayHello() => Toasts.Success("Hello from the server");
+
+    private void Boom() => throw new InvalidOperationException("Kaboom");
+}

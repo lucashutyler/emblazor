@@ -1,0 +1,41 @@
+@page "/components/tooltip"
+@attribute [Demo("Tooltip", DemoCategory.Overlays, Description = "A short description that appears on hover and focus. It's linked to its anchor with aria-describedby, and without JavaScript CSS still reveals it.")]
+
+<DemoPage>
+    <DemoSection Title="Text" Description="Wrap the element the tooltip describes. It shows after a short delay and hides on Escape, blur or leaving." Snippet="text">
+        @* snippet:text *@
+        <div class="demo-row">
+            <KTooltip Text="Copies the page's link to the clipboard">
+                <KButton Variant="ButtonVariant.Outline">Copy link</KButton>
+            </KTooltip>
+            <KTooltip Text="Opens the button gallery">
+                <a href="/components/button">Buttons</a>
+            </KTooltip>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Placement" Description="Top, Bottom, Start or End. It flips to the other side when there's no room." Snippet="placement">
+        @* snippet:placement *@
+        <div class="demo-row">
+            <KTooltip Text="Above" Placement="TooltipPlacement.Top"><KButton Variant="ButtonVariant.Secondary">Top</KButton></KTooltip>
+            <KTooltip Text="Below" Placement="TooltipPlacement.Bottom"><KButton Variant="ButtonVariant.Secondary">Bottom</KButton></KTooltip>
+            <KTooltip Text="Before" Placement="TooltipPlacement.Start"><KButton Variant="ButtonVariant.Secondary">Start</KButton></KTooltip>
+            <KTooltip Text="After" Placement="TooltipPlacement.End"><KButton Variant="ButtonVariant.Secondary">End</KButton></KTooltip>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Rich content" Description="Content takes markup instead of Text. Keep it short; a tooltip can't hold anything interactive." Snippet="content">
+        @* snippet:content *@
+        <KTooltip Placement="TooltipPlacement.Bottom">
+            <ChildContent>
+                <KButton Variant="ButtonVariant.Ghost" aria-label="Keyboard shortcut">⌘</KButton>
+            </ChildContent>
+            <Content>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search</Content>
+        </KTooltip>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(KTooltip)" />
+</DemoPage>
