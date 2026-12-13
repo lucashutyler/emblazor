@@ -23,6 +23,11 @@
             return;
         }
 
+        @RootOrRegion(FormName, RenderRoot)
+    }
+
+    private void RenderRoot(RenderTreeBuilder __builder)
+    {
         var theme = Theme.Grid;
         var (sortColumn, sortDescending) = ResolveSort();
         <div @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-k="grid" data-k-id="@FormName"
@@ -192,7 +197,7 @@
                 </table>
             </div>
 
-            <div class="@Slot(theme.Footer, Classes?.Footer)">
+            <div class="@Slot(theme.Footer, Classes?.Footer)" data-k-footer>
                 <span class="@Slot(theme.Summary, Classes?.Summary)" aria-live="polite" data-k-summary
                       data-k-format="@(IsClientMode ? Strings.RowsShown : null)" data-k-format-all="@(IsClientMode ? Strings.RowCount : null)">@Summary()</span>
                 @if (PageSize is { } pageSize && _totalItems > pageSize)

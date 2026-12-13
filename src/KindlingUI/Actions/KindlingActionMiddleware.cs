@@ -10,11 +10,13 @@ namespace KindlingUI.Actions;
 
 /// <summary>
 /// For requests posted by the client runtime, runs the page as usual (so Blazor routes the POST to the
-/// named form handler) but discards the page HTML and writes the compact action result instead.
+/// named form handler) but discards the page HTML and writes the compact action result instead. For a region
+/// query, a GET of the page for new URL state, it returns only the one component's HTML.
 /// </summary>
 internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<KindlingOptions> options, ILogger<KindlingActionMiddleware> logger)
 {
     public const string HeaderName = "Kindling-Action";
+    public const string RegionHeaderName = "Kindling-Region";
 
     internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -28,8 +30,17 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
     public static bool IsActionRequest(HttpRequest request) =>
         HttpMethods.IsPost(request.Method) && request.Headers.ContainsKey(HeaderName);
 
+    public static bool IsRegionQuery(HttpRequest request) =>
+        HttpMethods.IsGet(request.Method) && request.Headers.ContainsKey(RegionHeaderName);
+
     public async Task InvokeAsync(HttpContext context)
     {
+        if (IsRegionQuery(context.Request))
+        {
+            await QueryRegionAsync(context);
+            return;
+        }
+
         if (!IsActionRequest(context.Request))
         {
             await next(context);
@@ -69,6 +80,55 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
         }
 
         await WriteAsync(context.Response, result);
+    }
+
+    private async Task QueryRegionAsync(HttpContext context)
+    {
+        var target = context.Request.Headers[RegionHeaderName].ToString();
+        context.Response.Headers.Vary = RegionHeaderName;
+        if (!KindlingRequest.IsValidId(target))
+        {
+            await WriteAsync(context.Response, ActionResponse.Failure(StatusCodes.Status400BadRequest, "The requested region isn't a component id."));
+            return;
+        }
+
+        context.RequestServices.GetRequiredService<KindlingRequest>().RegionQuery = target;
+        var originalBody = context.Response.Body;
+        using var page = new MemoryStream();
+        context.Response.Body = page;
+        try
+        {
+            await next(context);
+        }
+        catch (Exception ex) when (!context.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Unhandled exception while rendering the {Region} region of {Path}.", target, context.Request.Path);
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        }
+        finally
+        {
+            context.Response.Body = originalBody;
+        }
+
+        await WriteAsync(context.Response, ResolveRegion(context.Response, page, target));
+    }
+
+    private ActionResponse ResolveRegion(HttpResponse response, MemoryStream page, string target)
+    {
+        var location = response.Headers.Location.ToString();
+        if (response.StatusCode is >= 300 and < 400 && location.Length > 0)
+        {
+            return ActionResponse.Success() with { Redirect = location };
+        }
+
+        if (response.StatusCode >= 400)
+        {
+            return ActionResponse.Failure(response.StatusCode, options.Value.Strings.LoadError);
+        }
+
+        return RegionMarkers.Extract(page) is { } region
+            ? ActionResponse.Success() with { Region = region }
+            : ActionResponse.Failure(StatusCodes.Status404NotFound, $"No component with the id '{target}' rendered on this page.");
     }
 
     private ActionResponse Resolve(HttpResponse response, KindlingRequest request, MemoryStream page)

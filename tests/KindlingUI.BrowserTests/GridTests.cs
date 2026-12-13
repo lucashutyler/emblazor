@@ -128,14 +128,80 @@ public sealed class GridTests(SampleServer server)
     }
 
     [Fact]
-    public async Task Paging_navigates_on_the_server_and_keeps_the_grid_working()
+    public async Task Paging_a_server_grid_swaps_in_the_next_page_without_loading_the_page()
     {
         var page = await server.OpenAsync("/probe/grid");
+        var loads = TrackPageLoads(page);
 
         await page.Locator("[data-k-id='kgrid-paged'] nav a[rel='next']").ClickAsync();
 
-        await page.WaitForURLAsync("**/probe/grid?paged.page=2");
         await Assertions.Expect(page.Locator("[data-k-id='kgrid-paged'] [data-k-summary]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^11–20 of \d+ rows$"));
+        Assert.EndsWith("/probe/grid?paged.page=2", page.Url);
+        Assert.Empty(loads);
         Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Fact]
+    public async Task Sorting_a_server_grid_swaps_in_the_sorted_rows_without_loading_the_page()
+    {
+        var page = await server.OpenAsync("/probe/grid");
+        var loads = TrackPageLoads(page);
+        var salary = page.Locator("[data-k-id='kgrid-paged'] th[data-k-col='Salary']");
+
+        await salary.Locator("a").ClickAsync();
+
+        await Assertions.Expect(salary).ToHaveAttributeAsync("aria-sort", "ascending");
+        var salaries = await page.Locator("[data-k-id='kgrid-paged'] tbody tr[data-k-key] td[data-k-col='Salary']").EvaluateAllAsync<decimal[]>("cells => cells.map(c => Number(c.dataset.kSort))");
+        Assert.Equal(salaries.Order(), salaries);
+        Assert.Contains("paged.sort=Salary", page.Url);
+        Assert.Empty(loads);
+    }
+
+    [Fact]
+    public async Task Filtering_a_server_grid_keeps_the_typed_text_focus_and_scroll_and_fetches_only_the_grid()
+    {
+        var page = await server.OpenAsync("/probe/grid");
+        var loads = TrackPageLoads(page);
+        var regions = new List<string>();
+        page.Response += (_, response) =>
+        {
+            if (response.Request.Headers.ContainsKey("kindling-region"))
+            {
+                regions.Add(response.Request.Headers["kindling-region"]);
+            }
+        };
+        var grid = page.Locator("[data-k-id='kgrid-paged']");
+        var filter = grid.Locator("[data-k-filter='Name']");
+        var term = (await grid.Locator("tbody tr[data-k-key] td[data-k-col='Name']").First.InnerTextAsync())[..3];
+        await filter.ScrollIntoViewIfNeededAsync();
+        var scroll = await page.EvaluateAsync<double>("() => scrollY");
+
+        await filter.PressSequentiallyAsync(term, new() { Delay = 50 });
+
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($@"paged\.q\.Name={term}$"));
+        await Assertions.Expect(grid).Not.ToHaveAttributeAsync("aria-busy", "true");
+        var names = await grid.Locator("tbody tr[data-k-key] td[data-k-col='Name']").AllInnerTextsAsync();
+        Assert.NotEmpty(names);
+        Assert.All(names, name => Assert.Contains(term, name, StringComparison.OrdinalIgnoreCase));
+        await Assertions.Expect(filter).ToHaveValueAsync(term);
+        await Assertions.Expect(filter).ToBeFocusedAsync();
+        Assert.Equal(scroll, await page.EvaluateAsync<double>("() => scrollY"));
+        Assert.All(regions, region => Assert.Equal("kgrid-paged", region));
+        Assert.Empty(loads);
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    private static List<string> TrackPageLoads(IPage page)
+    {
+        var loads = new List<string>();
+        page.Request += (_, request) =>
+        {
+            // Blazor's enhanced navigation fetches whole pages with blazor-enhanced-nav in the Accept header.
+            if (request.ResourceType == "document" || (request.Headers.TryGetValue("accept", out var accept) && accept.Contains("blazor-enhanced-nav")))
+            {
+                loads.Add(request.Url);
+            }
+        };
+        return loads;
     }
 }

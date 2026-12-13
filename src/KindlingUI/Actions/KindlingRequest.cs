@@ -14,6 +14,12 @@ internal sealed partial class KindlingRequest
     /// <summary>True when the client runtime posted this request and expects a JSON action result.</summary>
     public bool IsAction { get; set; }
 
+    /// <summary>
+    /// The <c>data-k-id</c> of the component whose rendering the client runtime asked for with a GET of the page,
+    /// such as a paged grid after a new sort. The page renders as usual; only that component's root is returned.
+    /// </summary>
+    public string? RegionQuery { get; set; }
+
     public bool AssetsRendered { get; set; }
 
     public ActionResponse? Result { get; private set; }
@@ -40,6 +46,9 @@ internal sealed partial class KindlingRequest
 
     public void UnregisterForm(string formName) => _formOwners.Remove(formName);
 
+    /// <summary>True for a string shaped like the ids <see cref="FormNameFor"/> produces.</summary>
+    public static bool IsValidId(string id) => ValidId().IsMatch(id);
+
     public static string FormNameFor(string prefix, string? name)
     {
         if (name is null)
@@ -57,4 +66,7 @@ internal sealed partial class KindlingRequest
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_-]{0,63}$")]
     private static partial Regex ValidName();
+
+    [GeneratedRegex("^[a-z]+(-[A-Za-z][A-Za-z0-9_-]{0,63})?$")]
+    private static partial Regex ValidId();
 }

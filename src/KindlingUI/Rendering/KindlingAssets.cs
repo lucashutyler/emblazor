@@ -26,7 +26,7 @@ internal sealed class KindlingAssets : KindlingComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
-        if (IsActionRequest || Kindling.AssetsRendered)
+        if (IsActionRequest || Kindling.RegionQuery is not null || Kindling.AssetsRendered)
         {
             return;
         }
@@ -215,6 +215,7 @@ internal sealed class KindlingAssets : KindlingComponentBase, IDisposable
         searching = Strings.Searching,
         noOptions = Strings.NoOptions,
         searchFailed = Strings.SearchFailed,
+        loadError = Strings.LoadError,
         fileTooLarge = Strings.FileTooLarge,
         tooManyFiles = Strings.TooManyFiles,
         fileTypeNotAllowed = Strings.FileTypeNotAllowed,

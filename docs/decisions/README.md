@@ -16,3 +16,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0008](0008-test-runner-and-browsers.md) | Microsoft.Testing.Platform, and a configurable Chromium for browser tests |
 | [0009](0009-kui0001-handler-state-analyzer.md) | How KUI0001 decides what a handler is and which state is stale |
 | [0010](0010-static-preview.md) | A static preview answers actions in the browser |
+| [0011](0011-region-queries.md) | State kept in the URL updates one component with a region query |

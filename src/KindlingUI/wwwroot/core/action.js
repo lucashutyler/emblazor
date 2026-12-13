@@ -1,7 +1,9 @@
 import { strings } from './dom.js';
+import { morph, parseElement } from './morph.js';
 import { showToast, showToasts } from './toast.js';
 
 export const ACTION_HEADER = 'Kindling-Action';
+export const REGION_HEADER = 'Kindling-Region';
 
 let previewNoticeShown = false;
 
@@ -18,7 +20,7 @@ export function actionForm(root) {
  * shows, so a static preview, which has no server to send it to, can treat it as saved.
  */
 export async function sendAction(form, fields = {}, { quiet = false, signal, files, onProgress, optimistic = false } = {}) {
-    if (document.querySelector('[data-k-static-preview]')) {
+    if (isStaticPreview()) {
         return previewResult(optimistic, quiet);
     }
 
@@ -76,6 +78,47 @@ export async function sendAction(form, fields = {}, { quiet = false, signal, fil
         navigate(result.redirect);
     }
     return result;
+}
+
+/**
+ * Asks the server for `root`'s rendering at `url`, with the same GET a link to `url` would make, and morphs it into
+ * place, so URL state such as a paged grid's sort changes without loading the page. Failures show a toast and leave
+ * the component as it was.
+ */
+export async function fetchRegion(root, url, { signal } = {}) {
+    if (isStaticPreview()) {
+        return previewResult(false, false);
+    }
+
+    let result = null;
+    try {
+        const response = await fetch(url, {
+            signal,
+            credentials: 'same-origin',
+            headers: { [REGION_HEADER]: root.dataset.kId, Accept: 'application/json' },
+        });
+        result = await response.json();
+        result.status = response.status;
+    } catch (error) {
+        if (error?.name === 'AbortError') {
+            return { ok: false, aborted: true };
+        }
+    }
+
+    if (result?.redirect) {
+        navigate(result.redirect);
+        return result;
+    }
+    if (!result?.ok || typeof result.region !== 'string') {
+        return fail(strings().loadError, result?.status ?? 0, false);
+    }
+    morph(root, parseElement(result.region));
+    globalThis.__kindling?.settle(root);
+    return result;
+}
+
+function isStaticPreview() {
+    return document.querySelector('[data-k-static-preview]') !== null;
 }
 
 // fetch can't report upload progress, so requests that need it go through XMLHttpRequest.

@@ -72,6 +72,20 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
     }
 
     [Fact]
+    public async Task Filtering_a_server_grid_says_it_needs_a_server_and_keeps_the_typed_text()
+    {
+        var page = await server.OpenAsync("/probe/grid");
+        var filter = page.Locator("[data-k-id='kgrid-paged'] [data-k-filter='Name']");
+
+        await filter.PressSequentiallyAsync("ada");
+
+        await Assertions.Expect(page.Locator("[data-k-toast][data-level=warning]")).ToContainTextAsync(NeedsServer);
+        await Assertions.Expect(filter).ToHaveValueAsync("ada");
+        Assert.DoesNotContain("paged.q.Name", page.Url);
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Fact]
     public async Task A_server_search_says_in_the_list_that_it_needs_a_server()
     {
         var page = await server.OpenAsync("/probe/autocomplete");

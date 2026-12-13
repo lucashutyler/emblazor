@@ -11,6 +11,14 @@ public sealed class StepperTests(SampleServer server)
     {
         var page = await server.OpenAsync("/components/stepper");
         var stepper = page.Locator("[data-k-id='kstepper-setup']");
+        var loads = new List<string>();
+        page.Request += (_, request) =>
+        {
+            if (request.ResourceType == "document" || (request.Headers.TryGetValue("accept", out var accept) && accept.Contains("blazor-enhanced-nav")))
+            {
+                loads.Add(request.Url);
+            }
+        };
 
         await stepper.Locator("[data-k-step-next]").ClickAsync();
 
@@ -23,8 +31,24 @@ public sealed class StepperTests(SampleServer server)
         await stepper.Locator("[data-k-step-back]").ClickAsync();
 
         await Assertions.Expect(stepper).ToHaveAttributeAsync("data-k-step", "1");
-        Assert.DoesNotContain("setup.step", page.Url);
+        await Assertions.Expect(page).Not.ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"setup\.step"));
         Assert.True(await PanelHasFocus(page));
+        Assert.Empty(loads);
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Fact]
+    public async Task The_browser_back_button_returns_to_the_previous_step()
+    {
+        var page = await server.OpenAsync("/components/stepper");
+        var stepper = page.Locator("[data-k-id='kstepper-setup']");
+
+        await stepper.Locator("[data-k-step-next]").ClickAsync();
+        await Assertions.Expect(stepper).ToHaveAttributeAsync("data-k-step", "2");
+        await page.GoBackAsync();
+
+        await Assertions.Expect(stepper).ToHaveAttributeAsync("data-k-step", "1");
+        await Assertions.Expect(page).Not.ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"setup\.step"));
         Assert.Empty(server.ErrorsOn(page));
     }
 

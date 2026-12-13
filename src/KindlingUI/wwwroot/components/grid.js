@@ -1,4 +1,4 @@
-import { actionForm, pending, sendAction } from '../core/action.js';
+import { actionForm, fetchRegion, pending, sendAction } from '../core/action.js';
 import { confirmAction } from '../core/confirm.js';
 import { debounce, setFlag, strings } from '../core/dom.js';
 import { morph, parseElement } from '../core/morph.js';
@@ -7,8 +7,9 @@ import { follow } from '../core/popover.js';
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 /**
- * KGrid: client-side sort and filter for loaded rows (URL kept in sync), server navigation for paged grids,
- * inline editing, selection, row actions, column layout (remembered in localStorage) and CSV export.
+ * KGrid: client-side sort and filter for loaded rows, server queries that swap in just the grid for paged grids
+ * (URL kept in sync either way), inline editing, selection, row actions, column layout (remembered in
+ * localStorage) and CSV export.
  */
 export function init(root) {
     const form = actionForm(root);
@@ -19,7 +20,8 @@ export function init(root) {
     const storageKey = `kindling:grid:${location.pathname}:${root.dataset.kId}`;
     const cleanups = [];
     let editing = null;
-    let typing = null;
+    let querying = null;
+    let shownUrl = location.href;
 
     const headers = () => [...table.tHead.rows[0].querySelectorAll('th[data-k-col]')];
     const header = col => table.tHead.rows[0].querySelector(`th[data-k-col="${CSS.escape(col)}"]`);
@@ -58,17 +60,33 @@ export function init(root) {
         history.replaceState(history.state, '', url);
     }
 
-    function navigateTo(url, replace) {
-        if (globalThis.Blazor?.navigateTo) {
-            globalThis.Blazor.navigateTo(url.href, { replaceHistoryEntry: replace });
-        } else if (replace) {
-            location.replace(url.href);
-        } else {
-            location.assign(url.href);
+    // The server renders the rows for the new URL; only this grid comes back, and the URL changes without a load.
+    async function query(url) {
+        querying?.abort();
+        const controller = new AbortController();
+        querying = controller;
+        replaceUrl(url);
+        root.setAttribute('data-pending', '');
+        root.setAttribute('aria-busy', 'true');
+        const result = await fetchRegion(root, url, { signal: controller.signal });
+        if (result.aborted) {
+            return;
+        }
+        querying = null;
+        root.removeAttribute('data-pending');
+        root.removeAttribute('aria-busy');
+        if (result.ok) {
+            shownUrl = url.href;
+        } else if (location.href === url.href) {
+            replaceUrl(shownUrl);
         }
     }
 
-    // ── Sorting (client mode; paged grids sort through their links) ──
+    function isPlainClick(event) {
+        return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+    }
+
+    // ── Sorting (in the browser for loaded rows, through a server query for paged grids) ──
 
     function sortValue(row, col) {
         const cell = cellOf(row, col);
@@ -123,10 +141,14 @@ export function init(root) {
 
     function onSortClick(event) {
         const link = event.target.closest('[data-k-sort-link]');
-        if (!link || !clientMode || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+        if (!link || !isPlainClick(event)) {
             return;
         }
         event.preventDefault();
+        if (!clientMode) {
+            query(new URL(link.href));
+            return;
+        }
         const th = link.closest('th');
         const descending = th.getAttribute('aria-sort') === 'ascending';
         sortRows(th.dataset.kCol, descending);
@@ -177,7 +199,7 @@ export function init(root) {
         return urlWith(changes);
     }
 
-    const navigateFilters = debounce(() => navigateTo(filterUrl(), true), 350);
+    const queryFilters = debounce(() => query(filterUrl()), 350);
 
     function onFilterInput(event) {
         const input = event.target.closest('[data-k-filter]');
@@ -189,8 +211,7 @@ export function init(root) {
             replaceUrl(filterUrl());
             return;
         }
-        typing = { name: input.name, value: input.value, start: input.selectionStart, end: input.selectionEnd };
-        navigateFilters();
+        queryFilters();
     }
 
     function onFilterSubmit(event) {
@@ -199,28 +220,18 @@ export function init(root) {
         }
         event.preventDefault();
         if (!clientMode) {
-            navigateFilters.cancel();
-            navigateTo(filterUrl(), false);
+            queryFilters.cancel();
+            query(filterUrl());
         }
     }
 
-    function restoreTyping() {
-        if (!typing) {
+    function onPageClick(event) {
+        const link = event.target.closest('[data-k-footer] a[href]');
+        if (!link || clientMode || !isPlainClick(event)) {
             return;
         }
-        const input = root.querySelector(`[data-k-filter][name="${CSS.escape(typing.name)}"]`);
-        if (input && document.activeElement !== input && document.activeElement !== document.body) {
-            typing = null;
-            return;
-        }
-        if (input) {
-            if (input.value !== typing.value) {
-                input.value = typing.value;
-            }
-            input.focus();
-            input.setSelectionRange(typing.start, typing.end);
-        }
-        typing = null;
+        event.preventDefault();
+        query(new URL(link.href));
     }
 
     // ── Inline editing ──
@@ -786,6 +797,9 @@ export function init(root) {
         }
         onSortClick(event);
         if (!event.defaultPrevented) {
+            onPageClick(event);
+        }
+        if (!event.defaultPrevented) {
             onRowAction(event);
         }
         if (!event.defaultPrevented) {
@@ -827,7 +841,6 @@ export function init(root) {
         if (clientMode && filterInputs().some(input => input.value.trim())) {
             applyFilters();
         }
-        restoreTyping();
     }
 
     refresh();
@@ -835,7 +848,8 @@ export function init(root) {
     return {
         update: refresh,
         dispose() {
-            navigateFilters.cancel();
+            queryFilters.cancel();
+            querying?.abort();
             for (const cleanup of cleanups) {
                 cleanup();
             }

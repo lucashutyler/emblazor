@@ -85,6 +85,17 @@ function createRuntime(baseUrl) {
         }
     }
 
+    /** After a region is morphed into `root`: components it removed stop, kept ones update and new ones start. */
+    function settle(root) {
+        sweep();
+        for (const element of live) {
+            if (root.contains(element)) {
+                controllers.get(element)?.update?.();
+            }
+        }
+        scan(root);
+    }
+
     function adoptStylesheets() {
         // Enhanced navigation may move or drop the inline <link>s as it diffs the body. A copy in <head>
         // keeps the styles applied while that happens, so components never flash unstyled.
@@ -138,5 +149,5 @@ function createRuntime(baseUrl) {
         }
     }
 
-    return { start, attachBlazor, scan, ready };
+    return { start, attachBlazor, scan, settle, ready };
 }

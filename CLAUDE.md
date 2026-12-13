@@ -13,7 +13,7 @@ Breaking any of these is a design change. Stop and raise it rather than working 
 1. **No interactive render modes.** Library code never sets `@rendermode`, never depends on a SignalR circuit, and never uses `IJSRuntime`. JS interop doesn't exist in static SSR.
 2. **No per-user server state between requests.** No static caches keyed by user or session, no `IMemoryCache` holding component state, no session storage. Everything an action needs travels in the request.
 3. **Consumers write no plumbing.** Never require a consumer to map an endpoint, add a script or style tag, register middleware beyond `AddKindlingUI()`, or write JavaScript. If a feature seems to need one of these, find another design.
-4. **The page is the endpoint.** Server interactions POST to the current page URL with a named form handler (`@formname` / `_handler`). Don't add library-owned endpoints without an explicit design decision recorded in `docs/decisions/`.
+4. **The page is the endpoint.** Server interactions POST to the current page URL with a named form handler (`@formname` / `_handler`). Reads of state kept in the URL (a paged grid's sort, a stepper's step) GET the page at the new URL as a region query (`docs/decisions/0011-region-queries.md`). Don't add library-owned endpoints without an explicit design decision recorded in `docs/decisions/`.
 5. **Client-first updates, small responses.** The browser updates the UI itself. Action responses are compact JSON (success, validation errors, changed values), never full pages. Data components must not enumerate `Items` or call providers during an action request. Return server-rendered HTML only for a specific region whose display depends on a server-side template, and never more than that region.
 6. **HTML first.** Every component renders meaningful, accessible HTML before any JavaScript runs. Without JS, a component degrades to something that still works (a table, a link, a submittable form), even if less convenient.
 7. **Zero client-side dependencies.** The browser runtime is plain ES modules in `wwwroot/`. No npm packages are shipped to the browser, and no bundler is required to consume the library. Dev-time tooling is fine if it isn't needed to build or consume the package.
@@ -58,7 +58,7 @@ SPA-like without SignalR, in three layers. Always use the cheapest one that work
 2. **Action with a JSON result.** Persisting an edit, fetching autocomplete options, running a row action. The server runs the consumer's callback and returns a compact JSON result that the client applies to the DOM.
 3. **Action with a partial HTML swap.** Only when the updated display depends on a server-side `RenderFragment`. The response carries the HTML for that one region, which the client morphs into place.
 
-Navigation between pages is Blazor's enhanced navigation, which KindlingUI cooperates with but doesn't replace.
+Navigation between pages is Blazor's enhanced navigation, which KindlingUI cooperates with but doesn't replace. Within a page, never use navigation to update a component: when a component's state lives in the URL, fetch that component's region and update the URL with the History API.
 
 The partial-update approach is **inspired by htmx, but KindlingUI doesn't depend on htmx and doesn't adopt its attribute vocabulary.** The runtime is our own, small, and specific to our components. Don't add htmx or any similar library. Don't add a general-purpose `hx-*`-style attribute language for consumers unless an ADR approves it. Consumers configure behavior through component parameters.
 

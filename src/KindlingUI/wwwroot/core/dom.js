@@ -21,6 +21,7 @@ export function strings() {
         searching: 'Searching…',
         noOptions: 'No matches',
         searchFailed: "The search couldn't be completed.",
+        loadError: "The data couldn't be loaded.",
         fileTooLarge: '{0} is larger than {1}.',
         tooManyFiles: 'Too many files. The limit is {0}.',
         fileTypeNotAllowed: "{0} isn't an accepted file type.",

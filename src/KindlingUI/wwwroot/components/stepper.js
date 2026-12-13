@@ -1,11 +1,15 @@
+import { fetchRegion } from '../core/action.js';
+
 const shownSteps = new Map();
 
 /**
- * KStepper: Back and Next are plain links, so enhanced navigation does the work. When it lands on another
- * step, focus moves to that step's content so keyboard and screen reader users continue from there.
+ * KStepper: Back, Next and the step links are plain links that work without JavaScript. With it, the server renders
+ * just the stepper for the link's URL, which is swapped in and added to history. When another step shows, focus
+ * moves to its content so keyboard and screen reader users continue from there.
  */
 export function init(root) {
     const key = `${location.pathname}:${root.dataset.kId}`;
+    let loading = null;
 
     function check() {
         const step = root.dataset.kStep;
@@ -20,6 +24,38 @@ export function init(root) {
         }
     }
 
+    async function onClick(event) {
+        const link = event.target.closest('a[data-k-step-back], a[data-k-step-next], [data-k-steps] a');
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        const url = new URL(link.href);
+        if (url.origin !== location.origin || url.pathname !== location.pathname) {
+            return;
+        }
+        event.preventDefault();
+        loading?.abort();
+        const controller = new AbortController();
+        loading = controller;
+        root.setAttribute('aria-busy', 'true');
+        const result = await fetchRegion(root, url, { signal: controller.signal });
+        if (result.aborted) {
+            return;
+        }
+        loading = null;
+        root.removeAttribute('aria-busy');
+        if (result.ok && !result.redirect) {
+            history.pushState(null, '', url);
+        }
+    }
+
+    root.addEventListener('click', onClick);
     check();
-    return { update: check };
+    return {
+        update: check,
+        dispose() {
+            loading?.abort();
+            root.removeEventListener('click', onClick);
+        },
+    };
 }
