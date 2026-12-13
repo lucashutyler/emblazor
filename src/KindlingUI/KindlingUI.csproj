@@ -43,7 +43,7 @@
     manifest can never drift from them; a test fails if the committed file is stale.
   -->
   <ItemGroup>
-    <ProjectReference Include="../../tools/KindlingUI.ThemeManifest/KindlingUI.ThemeManifest.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net10.0" />
+    <ProjectReference Include="../../tools/KindlingUI.ThemeManifest/KindlingUI.ThemeManifest.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
   <Target Name="KindlingGenerateTailwindManifest" AfterTargets="Build" Condition="'$(TargetFramework)' == 'net10.0'">
     <PropertyGroup>
