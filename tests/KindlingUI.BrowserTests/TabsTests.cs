@@ -93,7 +93,7 @@ public sealed class TabsTests(SampleServer server)
 
         await Tab(page, Account, "billing").ClickAsync();
 
-        await page.WaitForURLAsync("**/components/tabs?tab=billing");
+        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"/components/tabs\?tab=billing$"));
         await Assertions.Expect(Panel(page, Account, "billing")).ToBeVisibleAsync();
         await Assertions.Expect(Panel(page, Account, "profile")).ToBeHiddenAsync();
         await context.CloseAsync();

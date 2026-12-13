@@ -10,6 +10,7 @@ builder.Services.AddSingleton<PeopleStore>();
 
 var app = builder.Build();
 
+app.UseRequestLocalization("en-US");
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>();

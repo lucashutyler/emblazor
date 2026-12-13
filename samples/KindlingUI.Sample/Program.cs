@@ -20,6 +20,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStatusCodePagesWithReExecute("/not-found");
+// The demos show dollars and US dates wherever the gallery runs, whatever the server's own culture.
+app.UseRequestLocalization("en-US");
 app.UseAntiforgery();
 
 app.MapStaticAssets();
