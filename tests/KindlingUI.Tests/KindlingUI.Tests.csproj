@@ -12,6 +12,11 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <!-- bunit 2.15.2 brings in Microsoft.Extensions.Validation 10.0.13 (GHSA-rqwp-67g9-2w53). Remove once bunit depends on 10.0.16 or later. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\KindlingUI\KindlingUI.csproj" />
     <ProjectReference Include="..\..\src\KindlingUI.Analyzers\KindlingUI.Analyzers.csproj" />

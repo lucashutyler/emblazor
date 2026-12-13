@@ -45,6 +45,7 @@ public sealed class SampleServer : IAsyncLifetime
         page.PageError += (_, error) => errors.Add(error);
         await page.GotoAsync(path);
         await page.WaitForFunctionAsync("() => globalThis.__kindling !== undefined");
+        await page.EvaluateAsync("() => globalThis.__kindling.ready()");
         return page;
     }
 

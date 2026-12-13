@@ -19,6 +19,7 @@ function createRuntime(baseUrl) {
     const controllers = new WeakMap();
     const live = new Set();
     const modules = new Map();
+    const pending = new Set();
     let started = false;
     let blazorAttached = false;
 
@@ -34,11 +35,17 @@ function createRuntime(baseUrl) {
         return module;
     }
 
-    async function initElement(element) {
+    function initElement(element) {
         if (controllers.has(element)) {
             return;
         }
         controllers.set(element, null);
+        const work = initialize(element);
+        pending.add(work);
+        work.finally(() => pending.delete(work));
+    }
+
+    async function initialize(element) {
         try {
             const module = await load(element.dataset.k);
             if (!element.isConnected) {
@@ -124,5 +131,12 @@ function createRuntime(baseUrl) {
         blazor.addEventListener('enhancedload', onEnhancedLoad);
     }
 
-    return { start, attachBlazor, scan };
+    /** Resolves once every component found so far has finished initializing. */
+    async function ready() {
+        while (pending.size > 0) {
+            await Promise.all(pending);
+        }
+    }
+
+    return { start, attachBlazor, scan, ready };
 }
