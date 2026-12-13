@@ -1,0 +1,16 @@
+@namespace KindlingUI
+@inherits KindlingComponentBase
+@implements IDisposable
+
+@RootOrRegion(Id, RenderRoot)
+
+@code {
+    private void RenderRoot(RenderTreeBuilder __builder)
+    {
+        <div @attributes="AdditionalAttributes" class="@RootClass(null, null)" data-k-region data-k-id="@Id">
+            <CascadingValue Value="this" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
+        </div>
+    }
+}

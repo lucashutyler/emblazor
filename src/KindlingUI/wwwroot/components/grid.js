@@ -1,4 +1,4 @@
-import { actionForm, fetchRegion, pending, sendAction } from '../core/action.js';
+import { actionForm, fetchRegions, pending, sendAction } from '../core/action.js';
 import { confirmAction } from '../core/confirm.js';
 import { debounce, setFlag, strings } from '../core/dom.js';
 import { morph, parseElement } from '../core/morph.js';
@@ -68,7 +68,7 @@ export function init(root) {
         replaceUrl(url);
         root.setAttribute('data-pending', '');
         root.setAttribute('aria-busy', 'true');
-        const result = await fetchRegion(root, url, { signal: controller.signal });
+        const result = await fetchRegions([root], url, { signal: controller.signal });
         if (result.aborted) {
             return;
         }

@@ -1,4 +1,4 @@
-import { fetchRegion } from '../core/action.js';
+import { fetchRegions } from '../core/action.js';
 
 const shownSteps = new Map();
 
@@ -38,7 +38,7 @@ export function init(root) {
         const controller = new AbortController();
         loading = controller;
         root.setAttribute('aria-busy', 'true');
-        const result = await fetchRegion(root, url, { signal: controller.signal });
+        const result = await fetchRegions([root], url, { signal: controller.signal });
         if (result.aborted) {
             return;
         }

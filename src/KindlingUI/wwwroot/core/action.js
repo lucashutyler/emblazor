@@ -81,11 +81,11 @@ export async function sendAction(form, fields = {}, { quiet = false, signal, fil
 }
 
 /**
- * Asks the server for `root`'s rendering at `url`, with the same GET a link to `url` would make, and morphs it into
- * place, so URL state such as a paged grid's sort changes without loading the page. Failures show a toast and leave
- * the component as it was.
+ * Asks the server for the rendering of `elements` (components, by their data-k-id) at `url`, with the same GET a
+ * link to `url` would make, and morphs each into place, so URL state such as a paged grid's sort changes without
+ * loading the page. Failures show a toast and leave the components as they were.
  */
-export async function fetchRegion(root, url, { signal } = {}) {
+export async function fetchRegions(elements, url, { signal } = {}) {
     if (isStaticPreview()) {
         return previewResult(false, false);
     }
@@ -95,7 +95,7 @@ export async function fetchRegion(root, url, { signal } = {}) {
         const response = await fetch(url, {
             signal,
             credentials: 'same-origin',
-            headers: { [REGION_HEADER]: root.dataset.kId, Accept: 'application/json' },
+            headers: { [REGION_HEADER]: elements.map(element => element.dataset.kId).join(' '), Accept: 'application/json' },
         });
         result = await response.json();
         result.status = response.status;
@@ -109,11 +109,13 @@ export async function fetchRegion(root, url, { signal } = {}) {
         navigate(result.redirect);
         return result;
     }
-    if (!result?.ok || typeof result.region !== 'string') {
+    if (!result?.ok || elements.some(element => typeof result.regions?.[element.dataset.kId] !== 'string')) {
         return fail(strings().loadError, result?.status ?? 0, false);
     }
-    morph(root, parseElement(result.region));
-    globalThis.__kindling?.settle(root);
+    for (const element of elements) {
+        const updated = morph(element, parseElement(result.regions[element.dataset.kId]));
+        globalThis.__kindling?.settle(updated);
+    }
     return result;
 }
 

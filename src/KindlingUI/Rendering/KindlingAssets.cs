@@ -26,7 +26,7 @@ internal sealed class KindlingAssets : KindlingComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
-        if (IsActionRequest || Kindling.RegionQuery is not null || Kindling.AssetsRendered)
+        if (IsActionRequest || Kindling.IsRegionQuery || Kindling.AssetsRendered)
         {
             return;
         }

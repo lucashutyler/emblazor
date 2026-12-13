@@ -82,17 +82,20 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
         await WriteAsync(context.Response, result);
     }
 
+    // A pager outside the list it pages asks for both; more than a handful means something else is going on.
+    private const int MaxRegions = 8;
+
     private async Task QueryRegionAsync(HttpContext context)
     {
-        var target = context.Request.Headers[RegionHeaderName].ToString();
+        var targets = context.Request.Headers[RegionHeaderName].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
         context.Response.Headers.Vary = RegionHeaderName;
-        if (!KindlingRequest.IsValidId(target))
+        if (targets.Count is 0 or > MaxRegions || !targets.All(KindlingRequest.IsValidId))
         {
-            await WriteAsync(context.Response, ActionResponse.Failure(StatusCodes.Status400BadRequest, "The requested region isn't a component id."));
+            await WriteAsync(context.Response, ActionResponse.Failure(StatusCodes.Status400BadRequest, $"The requested regions must be up to {MaxRegions} component ids, separated by spaces."));
             return;
         }
 
-        context.RequestServices.GetRequiredService<KindlingRequest>().RegionQuery = target;
+        context.RequestServices.GetRequiredService<KindlingRequest>().RegionQueries = targets;
         var originalBody = context.Response.Body;
         using var page = new MemoryStream();
         context.Response.Body = page;
@@ -102,7 +105,7 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
         }
         catch (Exception ex) when (!context.RequestAborted.IsCancellationRequested)
         {
-            logger.LogError(ex, "Unhandled exception while rendering the {Region} region of {Path}.", target, context.Request.Path);
+            logger.LogError(ex, "Unhandled exception while rendering the {Regions} regions of {Path}.", string.Join(' ', targets), context.Request.Path);
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         }
         finally
@@ -110,10 +113,10 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
             context.Response.Body = originalBody;
         }
 
-        await WriteAsync(context.Response, ResolveRegion(context.Response, page, target));
+        await WriteAsync(context.Response, ResolveRegions(context.Response, page, targets));
     }
 
-    private ActionResponse ResolveRegion(HttpResponse response, MemoryStream page, string target)
+    private ActionResponse ResolveRegions(HttpResponse response, MemoryStream page, IReadOnlySet<string> targets)
     {
         var location = response.Headers.Location.ToString();
         if (response.StatusCode is >= 300 and < 400 && location.Length > 0)
@@ -126,9 +129,19 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
             return ActionResponse.Failure(response.StatusCode, options.Value.Strings.LoadError);
         }
 
-        return RegionMarkers.Extract(page) is { } region
-            ? ActionResponse.Success() with { Region = region }
-            : ActionResponse.Failure(StatusCodes.Status404NotFound, $"No component with the id '{target}' rendered on this page.");
+        var html = RegionMarkers.Html(page);
+        var regions = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var target in targets)
+        {
+            if (RegionMarkers.Extract(html, RegionMarkers.StartOf(target), RegionMarkers.EndOf(target)) is not { } region)
+            {
+                return ActionResponse.Failure(StatusCodes.Status404NotFound, $"No component with the id '{target}' rendered on this page.");
+            }
+
+            regions[target] = region;
+        }
+
+        return ActionResponse.Success() with { Regions = regions };
     }
 
     private ActionResponse Resolve(HttpResponse response, KindlingRequest request, MemoryStream page)
@@ -175,27 +188,34 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
 }
 
 /// <summary>
-/// Marks the one region of server-rendered HTML an action response may carry. The markers are constant
-/// comments, so nothing a consumer supplies is ever written outside Razor's encoding.
+/// Marks the server-rendered HTML a response may carry: the one region of an action response, or a region query's
+/// components by id. The markers are constant comments or carry a component id, which only ever comes from the
+/// component itself, so nothing a consumer or client supplies is written outside Razor's encoding.
 /// </summary>
 internal static class RegionMarkers
 {
     public const string Start = "<!--k-region-->";
     public const string End = "<!--/k-region-->";
 
-    public static string? Extract(MemoryStream page)
-    {
-        var html = Encoding.UTF8.GetString(page.GetBuffer(), 0, (int)page.Length);
+    public static string StartOf(string id) => $"<!--k-region:{id}-->";
 
+    public static string EndOf(string id) => $"<!--/k-region:{id}-->";
+
+    public static string Html(MemoryStream page) => Encoding.UTF8.GetString(page.GetBuffer(), 0, (int)page.Length);
+
+    public static string? Extract(MemoryStream page) => Extract(Html(page), Start, End);
+
+    public static string? Extract(string html, string startMarker, string endMarker)
+    {
         // With streaming rendering the latest render of a region is appended last, so take the last one.
-        var start = html.LastIndexOf(Start, StringComparison.Ordinal);
+        var start = html.LastIndexOf(startMarker, StringComparison.Ordinal);
         if (start < 0)
         {
             return null;
         }
 
-        start += Start.Length;
-        var end = html.IndexOf(End, start, StringComparison.Ordinal);
+        start += startMarker.Length;
+        var end = html.IndexOf(endMarker, start, StringComparison.Ordinal);
         return end < 0 ? null : html[start..end].Trim();
     }
 }

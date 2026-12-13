@@ -86,6 +86,20 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
     }
 
     [Fact]
+    public async Task Paging_a_targeted_list_says_it_needs_a_server_and_stays_on_the_page()
+    {
+        var page = await server.OpenAsync("/components/pagination");
+        var first = await page.Locator("[data-k-id='kregion-people'] li").First.InnerTextAsync();
+
+        await page.Locator("[data-k-id='kpagination-people'] a[rel='next']").ClickAsync();
+
+        await Assertions.Expect(page.Locator("[data-k-toast][data-level=warning]")).ToContainTextAsync(NeedsServer);
+        await Assertions.Expect(page.Locator("[data-k-id='kregion-people'] li").First).ToHaveTextAsync(first);
+        Assert.DoesNotContain("page=2", page.Url);
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Fact]
     public async Task A_server_search_says_in_the_list_that_it_needs_a_server()
     {
         var page = await server.OpenAsync("/probe/autocomplete");

@@ -15,10 +15,12 @@ internal sealed partial class KindlingRequest
     public bool IsAction { get; set; }
 
     /// <summary>
-    /// The <c>data-k-id</c> of the component whose rendering the client runtime asked for with a GET of the page,
-    /// such as a paged grid after a new sort. The page renders as usual; only that component's root is returned.
+    /// The <c>data-k-id</c>s of the components whose rendering the client runtime asked for with a GET of the page,
+    /// such as a paged grid after a new sort. The page renders as usual; only those components' roots are returned.
     /// </summary>
-    public string? RegionQuery { get; set; }
+    public IReadOnlySet<string> RegionQueries { get; set; } = new HashSet<string>();
+
+    public bool IsRegionQuery => RegionQueries.Count > 0;
 
     public bool AssetsRendered { get; set; }
 
@@ -32,16 +34,18 @@ internal sealed partial class KindlingRequest
     /// Claims a form name for the current page. Names must be unique and stable across requests, so a
     /// collision is a consumer error that has to be fixed by setting <c>Name</c>, never resolved by guessing.
     /// </summary>
-    public void RegisterForm(string formName, string componentType, bool hasExplicitName)
-    {
-        if (_formOwners.TryAdd(formName, componentType))
-        {
-            return;
-        }
-
-        throw new InvalidOperationException(hasExplicitName
+    public void RegisterForm(string formName, string componentType, bool hasExplicitName) =>
+        Claim(formName, componentType, hasExplicitName
             ? $"Two KindlingUI components on this page use the form name '{formName}'. Give each {componentType} a unique Name."
             : $"There's more than one {componentType} on this page without a Name. Set a unique Name on each {componentType} so its requests and URL state can find it again.");
+
+    /// <summary>Claims an id that must be unique on the page, failing with <paramref name="duplicateMessage"/> when it's taken.</summary>
+    public void Claim(string id, string componentType, string duplicateMessage)
+    {
+        if (!_formOwners.TryAdd(id, componentType))
+        {
+            throw new InvalidOperationException(duplicateMessage);
+        }
     }
 
     public void UnregisterForm(string formName) => _formOwners.Remove(formName);

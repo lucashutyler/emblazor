@@ -74,10 +74,15 @@ public abstract class KindlingComponentBase : ComponentBase
 
     /// <summary>
     /// Renders a component's root, wrapped as the response's region when this request is the client asking for that
-    /// component's rendering at the new URL (see <see cref="KindlingRequest.RegionQuery"/>).
+    /// component's rendering at the new URL (see <see cref="KindlingRequest.RegionQueries"/>).
     /// </summary>
-    private protected RenderFragment RootOrRegion(string id, RenderFragment root) =>
-        Kindling.RegionQuery == id ? RegionFragment(root) : root;
+    private protected RenderFragment RootOrRegion(string id, RenderFragment root) => !Kindling.RegionQueries.Contains(id) ? root : builder =>
+    {
+        builder.OpenComponent<KindlingRegion>(0);
+        builder.AddComponentParameter(1, nameof(KindlingRegion.Id), id);
+        builder.AddComponentParameter(2, nameof(KindlingRegion.ChildContent), root);
+        builder.CloseComponent();
+    };
 
     /// <summary>Wraps the one region an action response returns as server-rendered HTML.</summary>
     private protected static RenderFragment RegionFragment(RenderFragment content) => builder =>

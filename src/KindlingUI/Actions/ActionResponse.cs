@@ -22,6 +22,9 @@ internal sealed record ActionResponse
 
     public string? Region { get; init; }
 
+    /// <summary>For a region query: each requested component's HTML, by its <c>data-k-id</c>.</summary>
+    public IReadOnlyDictionary<string, string>? Regions { get; init; }
+
     public string? Redirect { get; init; }
 
     public IReadOnlyList<KindlingToast>? Toasts { get; init; }

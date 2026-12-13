@@ -4,15 +4,17 @@
 
 <DemoPage>
     <DemoSection Title="Paging a list" Snippet="list"
-                 Description="Every page is a plain link, so paging works without JavaScript and each page has its own URL. Enhanced navigation swaps the content without a full reload.">
+                 Description="Every page is a plain link, so paging works without JavaScript and each page has its own URL. Target names the KRegion that shows the list: with JavaScript, a page link fetches just that region and the pager for the new page and swaps them in.">
         @* snippet:list *@
-        <ul class="demo-list">
-            @foreach (var person in People.Query().OrderBy(p => p.Name).Skip((Page - 1) * PageSize).Take(PageSize))
-            {
-                <li>@person.Name <span class="demo-muted">· @person.Department</span></li>
-            }
-        </ul>
-        <KPagination Page="Page" PageSize="PageSize" TotalItems="People.Query().Count()" />
+        <KRegion Name="people">
+            <ul class="demo-list">
+                @foreach (var person in People.Query().OrderBy(p => p.Name).Skip((Page - 1) * PageSize).Take(PageSize))
+                {
+                    <li>@person.Name <span class="demo-muted">· @person.Department</span></li>
+                }
+            </ul>
+        </KRegion>
+        <KPagination Page="Page" PageSize="PageSize" TotalItems="People.Query().Count()" Target="people" />
         @* /snippet *@
     </DemoSection>
 
@@ -28,6 +30,7 @@
     </DemoSection>
 
     <DemoApi For="typeof(KPagination)" />
+    <DemoApi For="typeof(KRegion)" />
 </DemoPage>
 
 @code {
