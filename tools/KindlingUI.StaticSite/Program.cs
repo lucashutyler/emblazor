@@ -20,7 +20,7 @@ var publishDirectory = args[1];
 var outputDirectory = args[2];
 var basePath = args[3];
 
-CopyStaticAssets();
+var assetRoutes = CopyStaticAssets();
 await WaitForServerAsync();
 
 using var anonymous = NewClient();
@@ -40,13 +40,15 @@ File.WriteAllText(Path.Combine(outputDirectory, "404.html"), Rewrite(notFound, r
 File.WriteAllText(Path.Combine(outputDirectory, ".nojekyll"), "");
 return 0;
 
-void CopyStaticAssets()
+HashSet<string> CopyStaticAssets()
 {
     var manifest = Directory.GetFiles(publishDirectory, "*.staticwebassets.endpoints.json").Single();
     using var endpoints = JsonDocument.Parse(File.ReadAllText(manifest));
+    var routes = new HashSet<string>(StringComparer.Ordinal);
     foreach (var endpoint in endpoints.RootElement.GetProperty("Endpoints").EnumerateArray())
     {
         var route = endpoint.GetProperty("Route").GetString()!;
+        routes.Add(route);
         var isCompressedVariant = endpoint.GetProperty("Selectors").GetArrayLength() > 0 || route.EndsWith(".gz") || route.EndsWith(".br");
         if (isCompressedVariant)
         {
@@ -57,6 +59,8 @@ void CopyStaticAssets()
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         File.Copy(Path.Combine(publishDirectory, "wwwroot", endpoint.GetProperty("AssetFile").GetString()!), target, overwrite: true);
     }
+
+    return routes;
 }
 
 async Task WaitForServerAsync()
@@ -130,8 +134,14 @@ async Task<string?> GetPageAsync(HttpClient client, string path)
         return null;
     }
 
-    return await response.Content.ReadAsStringAsync();
+    return RootPageLinks(await response.Content.ReadAsStringAsync());
 }
+
+// A base-relative link resolves against <base href>, which every variant shares, so it would lead from bootstrap/ back
+// to the root variant. Page links become root-absolute here, to be moved into the variant's folder like the rest;
+// assets are shared by every variant and stay as they are.
+string RootPageLinks(string html) => Patterns.BaseRelativeLink().Replace(html, link =>
+    assetRoutes.Contains(link.Groups["url"].Value.Split('?', '#')[0]) ? link.Value : $"href=\"/{link.Groups["url"].Value}\"");
 
 string Rewrite(string html, Variant variant)
 {
@@ -186,4 +196,8 @@ internal static partial class Patterns
 
     [GeneratedRegex("(?<!<base )\\b(?<attribute>href|src|action)=\"(?<url>/(?!/)[^\"]*)\"")]
     public static partial Regex SitePath();
+
+    // Not root-absolute, not just a fragment or query, and not a URL with a scheme such as https: or mailto:.
+    [GeneratedRegex("(?<![-:])\\bhref=\"(?<url>(?![a-zA-Z][a-zA-Z0-9+.-]*:)[^\"/#?][^\"]*)\"")]
+    public static partial Regex BaseRelativeLink();
 }
