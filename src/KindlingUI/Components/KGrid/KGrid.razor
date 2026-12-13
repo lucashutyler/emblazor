@@ -65,7 +65,7 @@
                 </form>
             }
 
-            <div class="@Slot(theme.TableWrapper, Classes?.TableWrapper)">
+            <div class="@Slot(theme.TableWrapper, Classes?.TableWrapper)" data-k-table-wrapper>
                 <table class="@Slot(theme.Table, Classes?.Table)" role="@(IsInteractiveGrid ? "grid" : null)" data-k-table>
                     @if (Caption is not null)
                     {

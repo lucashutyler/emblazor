@@ -26,6 +26,19 @@ public sealed class GridTests(SampleServer server)
     }
 
     [Fact]
+    public async Task A_grid_wider_than_a_phone_scrolls_inside_its_wrapper_without_widening_the_page()
+    {
+        var page = await server.OpenAsync("/probe/grid");
+
+        await page.SetViewportSizeAsync(390, 800);
+
+        var tableWidth = await page.Locator($"{Grid} table").EvaluateAsync<double>("table => table.getBoundingClientRect().width");
+        var pageWidths = await page.EvaluateAsync<int[]>("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
+        Assert.True(tableWidth > 390, $"The probe grid is {tableWidth}px wide, too narrow to test overflow.");
+        Assert.Equal(pageWidths[1], pageWidths[0]);
+    }
+
+    [Fact]
     public async Task Filtering_hides_rows_that_do_not_match_and_updates_the_summary()
     {
         var page = await server.OpenAsync("/probe/grid");

@@ -60,7 +60,7 @@ public sealed record AlertClasses
         Icon = "mt-0.5 size-4 shrink-0 [&>svg]:size-4",
         Content = "grid flex-1 gap-1",
         Title = "font-medium leading-5 tracking-tight",
-        Description = "opacity-90 [&_p]:leading-relaxed",
+        Description = "opacity-90 [&_p]:leading-relaxed [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4",
         Dismiss = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-60 hover:opacity-100",
     };
 
@@ -74,7 +74,7 @@ public sealed record AlertClasses
         Icon = "mt-0.5 size-4 shrink-0 [&>svg]:size-4",
         Content = "grid flex-1 gap-0.5",
         Title = "min-h-4 font-medium tracking-tight",
-        Description = "text-sm text-muted-foreground [&_p]:leading-relaxed [&_p+p]:mt-1",
+        Description = "text-sm text-muted-foreground [&_p]:leading-relaxed [&_p+p]:mt-1 [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4",
         Dismiss = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
     };
 }

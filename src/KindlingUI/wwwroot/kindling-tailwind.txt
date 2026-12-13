@@ -23,6 +23,10 @@
 [&>svg]:size-4
 [&>tr:last-child]:border-0
 [&_[data-k-alert-description]]:text-destructive/90
+[&_a]:font-medium
+[&_a]:text-foreground
+[&_a]:underline
+[&_a]:underline-offset-4
 [&_p+p]:mt-1
 [&_p]:leading-relaxed
 [&_svg]:size-4

@@ -23,7 +23,7 @@ public sealed record PaginationClasses
     internal static readonly PaginationClasses Bootstrap = new()
     {
         Root = "k-bs-pagination",
-        List = "pagination pagination-sm mb-0",
+        List = "pagination pagination-sm mb-0 flex-wrap",
         Item = "page-item",
         Link = "page-link",
         Ellipsis = "page-link border-0 bg-transparent",
@@ -41,7 +41,7 @@ public sealed record PaginationClasses
     internal static readonly PaginationClasses Shadcn = new()
     {
         Root = "mx-auto flex w-full justify-center sm:mx-0 sm:w-auto",
-        List = "flex flex-row items-center gap-1",
+        List = "flex flex-row flex-wrap items-center gap-1",
         Item = "",
         Link = "inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-all hover:bg-accent hover:text-accent-foreground aria-[current=page]:border aria-[current=page]:bg-background aria-[current=page]:shadow-xs aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:aria-[current=page]:border-input dark:aria-[current=page]:bg-input/30",
         Ellipsis = "flex size-9 items-center justify-center text-muted-foreground",

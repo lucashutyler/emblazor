@@ -34,7 +34,7 @@ public sealed record TabsClasses
     internal static readonly TabsClasses Tailwind = new()
     {
         Root = "grid gap-4",
-        List = "flex gap-1 border-b border-zinc-200 dark:border-zinc-800",
+        List = "flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-800",
         Tab = "-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 aria-selected:border-blue-600 aria-selected:text-zinc-900 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-100 dark:aria-selected:border-blue-500 dark:aria-selected:text-zinc-100",
         Panel = "rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600",
     };

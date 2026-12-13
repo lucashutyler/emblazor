@@ -93,6 +93,12 @@ dialog[data-k-confirm] {
     position: relative;
 }
 
+/* Absolutely positioned helpers such as [data-k-sr-only] labels belong to the nearest positioned ancestor. Unless
+   that's the wrapper the table scrolls in, they escape it and widen the page on a narrow screen. */
+[data-k-table-wrapper] {
+    position: relative;
+}
+
 [data-k-resize] {
     position: absolute;
     inset-block: 0;
