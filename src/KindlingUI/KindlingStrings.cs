@@ -20,6 +20,8 @@ public sealed record KindlingStrings
     public string NetworkError { get; init; } = "The server couldn't be reached. Your change wasn't saved.";
     public string ServerError { get; init; } = "Something went wrong on the server. Your change wasn't saved.";
     public string InvalidValue { get; init; } = "Enter a valid value.";
+    public string StaticPreviewNotSaved { get; init; } = "This is a static preview with no server, so changes aren't saved. They last until you reload the page.";
+    public string StaticPreviewNeedsServer { get; init; } = "This needs a server, and this static preview doesn't have one.";
 
     public string NoItems { get; init; } = "No items to display.";
     public string NoMatches { get; init; } = "No rows match the filters.";

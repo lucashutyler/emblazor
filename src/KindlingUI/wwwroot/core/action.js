@@ -3,6 +3,8 @@ import { showToast, showToasts } from './toast.js';
 
 export const ACTION_HEADER = 'Kindling-Action';
 
+let previewNoticeShown = false;
+
 export function actionForm(root) {
     const id = root.dataset.kActionForm;
     return id ? document.getElementById(id) : null;
@@ -12,9 +14,14 @@ export function actionForm(root) {
  * Posts a component's hidden action form to the current page and returns the parsed action result.
  * Toasts and redirects in the result are applied here; validation errors are left to the component.
  * Unless `quiet`, failures without field errors are reported with an error toast. `onProgress` receives
- * the uploaded fraction (0 to 1) of the request body.
+ * the uploaded fraction (0 to 1) of the request body. `optimistic` marks an action whose change the page already
+ * shows, so a static preview, which has no server to send it to, can treat it as saved.
  */
-export async function sendAction(form, fields = {}, { quiet = false, signal, files, onProgress } = {}) {
+export async function sendAction(form, fields = {}, { quiet = false, signal, files, onProgress, optimistic = false } = {}) {
+    if (document.querySelector('[data-k-static-preview]')) {
+        return previewResult(optimistic, quiet);
+    }
+
     const body = new FormData(form);
     for (const [name, value] of Object.entries(fields)) {
         if (value === undefined || value === null) {
@@ -94,6 +101,20 @@ function postWithProgress(url, body, signal, onProgress) {
         signal?.addEventListener('abort', abort, { once: true });
         xhr.send(body);
     });
+}
+
+function previewResult(optimistic, quiet) {
+    if (!optimistic) {
+        if (!quiet) {
+            showToast({ message: strings().staticPreviewNeedsServer, level: 'warning' });
+        }
+        return { ok: false, error: strings().staticPreviewNeedsServer, status: 0, preview: true };
+    }
+    if (!previewNoticeShown) {
+        previewNoticeShown = true;
+        showToast({ message: strings().staticPreviewNotSaved, level: 'info' });
+    }
+    return { ok: true, status: 0, preview: true };
 }
 
 function fail(message, status, quiet) {

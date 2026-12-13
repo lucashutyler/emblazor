@@ -236,6 +236,20 @@ export function init(root) {
         if (editor instanceof HTMLSelectElement) {
             return editor.selectedOptions[0]?.text ?? value;
         }
+        if (editor.dataset.kFormat && value !== '') {
+            const { locale, ...options } = JSON.parse(editor.dataset.kFormat);
+            return new Intl.NumberFormat(locale, options).format(Number(value));
+        }
+        return value;
+    }
+
+    function sortValueFor(editor, value) {
+        if (editor.type === 'checkbox') {
+            return value === 'true' ? '1' : '0';
+        }
+        if (editor instanceof HTMLSelectElement) {
+            return editor.selectedOptions[0]?.dataset.kSort ?? value;
+        }
         return value;
     }
 
@@ -317,16 +331,21 @@ export function init(root) {
         }
 
         const templated = cell.hasAttribute('data-k-template');
+        const oldSort = cell.dataset.kSort;
         endEdit(state, templated ? state.original : [document.createTextNode(displayFor(editor, value))]);
         cell.dataset.kValue = value;
+        if (oldSort !== undefined) {
+            cell.dataset.kSort = sortValueFor(editor, value);
+        }
         cell.dataset.state = 'pending';
         (next ?? cell).focus();
 
+        // A templated cell's new look comes from the server, so it can't be shown without one.
         const result = await pending(cell, sendAction(form, {
             'k.action': 'update',
             'k.key': row.dataset.kKey,
             [`v.${col}`]: value,
-        }));
+        }, { optimistic: !templated }));
         delete cell.dataset.state;
 
         if (result.ok) {
@@ -354,6 +373,9 @@ export function init(root) {
 
         endEdit(state, state.original);
         cell.dataset.kValue = state.oldValue;
+        if (oldSort !== undefined) {
+            cell.dataset.kSort = oldSort;
+        }
         if (result.errors) {
             const messages = result.errors[col] ?? result.errors[''] ?? Object.values(result.errors).flat();
             startEdit(cell, { value, errors: messages });
@@ -495,7 +517,7 @@ export function init(root) {
         if (!root.hasAttribute('data-k-report-selection')) {
             return;
         }
-        const result = await sendAction(form, { 'k.action': 'select' });
+        const result = await sendAction(form, { 'k.action': 'select' }, { optimistic: true });
         if (!result.ok) {
             for (const input of selectionInputs()) {
                 input.checked = previous.has(input);

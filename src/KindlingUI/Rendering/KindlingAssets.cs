@@ -1,6 +1,7 @@
 using System.Text.Json;
 using KindlingUI.Actions;
 using KindlingUI.Theming;
+using Microsoft.Extensions.Options;
 
 namespace KindlingUI.Rendering;
 
@@ -18,6 +19,8 @@ internal sealed class KindlingAssets : KindlingComponentBase, IDisposable
     private IReadOnlyList<KindlingToast> _carried = [];
 
     [Inject] private KindlingToasts Toasts { get; set; } = default!;
+
+    [Inject] private IOptions<KindlingOptions> Options { get; set; } = default!;
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
@@ -87,6 +90,7 @@ internal sealed class KindlingAssets : KindlingComponentBase, IDisposable
         builder.AddAttribute(54, "aria-label", Strings.Notifications);
         builder.AddAttribute(55, "aria-live", "polite");
         builder.AddAttribute(56, "data-k-strings", ClientStrings());
+        builder.AddAttribute(57, "data-k-static-preview", Options.Value.StaticPreview);
         foreach (var toast in _carried.Concat(Toasts.Pending))
         {
             BuildToast(builder, toast);
@@ -215,6 +219,8 @@ internal sealed class KindlingAssets : KindlingComponentBase, IDisposable
         tooManyFiles = Strings.TooManyFiles,
         fileTypeNotAllowed = Strings.FileTypeNotAllowed,
         removeFile = Strings.RemoveFile,
+        staticPreviewNotSaved = Strings.StaticPreviewNotSaved,
+        staticPreviewNeedsServer = Strings.StaticPreviewNeedsServer,
     }, KindlingActionMiddleware.JsonOptions);
 
     private void OnToastsChanged() => StateHasChanged();

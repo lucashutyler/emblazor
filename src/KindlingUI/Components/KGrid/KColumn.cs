@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using KindlingUI.Binding;
 
@@ -50,7 +51,11 @@ public sealed class KColumn<TItem, TValue> : KColumnBase<TItem>, IGridEditor
 
     IReadOnlyDictionary<string, object> IGridEditor.Constraints => _path.Metadata.Constraints;
 
-    IEnumerable<(string Value, string Text)> IGridEditor.Options => UnderlyingType.IsEnum ? EnumText.Options(UnderlyingType) : [];
+    IEnumerable<(string Value, string Text, string? Sort)> IGridEditor.Options => UnderlyingType.IsEnum
+        ? Enum.GetValues(UnderlyingType).Cast<Enum>().Select(e => (e.ToString(), EnumText.Display(e), SortValueOf(e)))
+        : [];
+
+    string? IGridEditor.NumberFormat => IsNumeric ? IntlNumberFormat.For(Format, UnderlyingType, CultureInfo.CurrentCulture) : null;
 
     bool IGridEditor.AllowsEmpty => IsNullable && !_path.Metadata.IsRequired;
 

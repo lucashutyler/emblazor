@@ -25,6 +25,8 @@ export function strings() {
         tooManyFiles: 'Too many files. The limit is {0}.',
         fileTypeNotAllowed: "{0} isn't an accepted file type.",
         removeFile: 'Remove {0}',
+        staticPreviewNotSaved: "This is a static preview with no server, so changes aren't saved. They last until you reload the page.",
+        staticPreviewNeedsServer: "This needs a server, and this static preview doesn't have one.",
         ...cachedStrings.values,
     };
 }

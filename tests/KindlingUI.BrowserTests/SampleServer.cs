@@ -1,11 +1,12 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace KindlingUI.BrowserTests;
 
 /// <summary>The Default sample app on a real Kestrel port, plus one shared Chromium, for every test in the assembly.</summary>
-public sealed class SampleServer : IAsyncLifetime
+public class SampleServer : IAsyncLifetime
 {
-    private readonly WebApplicationFactory<Program> _factory = new();
+    private SampleFactory? _factory;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<IPage, List<string>> _errors = new();
     private IPlaywright? _playwright;
 
@@ -13,8 +14,12 @@ public sealed class SampleServer : IAsyncLifetime
 
     public Uri BaseAddress { get; private set; } = default!;
 
+    /// <summary>Configuration the sample app starts with, over its own.</summary>
+    protected virtual IReadOnlyDictionary<string, string> Settings { get; } = new Dictionary<string, string>();
+
     public async ValueTask InitializeAsync()
     {
+        _factory = new SampleFactory(Settings);
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseAddress = _factory.ClientOptions.BaseAddress;
@@ -60,9 +65,32 @@ public sealed class SampleServer : IAsyncLifetime
         }
 
         _playwright?.Dispose();
-        await _factory.DisposeAsync();
+        if (_factory is not null)
+        {
+            await _factory.DisposeAsync();
+        }
     }
+
+    private sealed class SampleFactory(IReadOnlyDictionary<string, string> settings) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+        }
+    }
+}
+
+/// <summary>The sample app as it's exported to a static host: actions are answered in the browser.</summary>
+public sealed class StaticPreviewServer : SampleServer
+{
+    protected override IReadOnlyDictionary<string, string> Settings { get; } = new Dictionary<string, string> { ["Gallery:StaticPreview"] = "true" };
 }
 
 [CollectionDefinition(nameof(SampleServer))]
 public sealed class SampleServerCollection : ICollectionFixture<SampleServer>;
+
+[CollectionDefinition(nameof(StaticPreviewServer))]
+public sealed class StaticPreviewServerCollection : ICollectionFixture<StaticPreviewServer>;

@@ -162,7 +162,7 @@ export function init(tree) {
         if (!form || !tree.hasAttribute('data-k-report-selection')) {
             return;
         }
-        const result = await sendAction(form, { 'k.action': 'select' });
+        const result = await sendAction(form, { 'k.action': 'select' }, { optimistic: true });
         if (!result.ok) {
             for (const input of selectInputs()) {
                 input.checked = previous.has(input);

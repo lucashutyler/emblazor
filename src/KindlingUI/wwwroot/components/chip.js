@@ -25,7 +25,7 @@ export function init(chip) {
             chip.remove();
             return;
         }
-        const result = await sendAction(form);
+        const result = await sendAction(form, {}, { optimistic: true });
         if (result.ok) {
             chip.remove();
             return;

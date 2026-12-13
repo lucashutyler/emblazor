@@ -9,8 +9,9 @@
 
 [![The same KindlingUI grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](docs/images/themes.png)](https://lucashutyler.github.io/kindling-ui/)
 
-The live gallery is a static copy on GitHub Pages, so everything that runs in the browser works there, but saving,
-searching, uploading and submitting need a server. [Run the gallery locally](#run-the-gallery-locally) to try those too.
+The live gallery is a static copy on GitHub Pages. Everything that runs in the browser works there, and edits stick
+until you reload, but nothing is saved, and searching and submitting need a server.
+[Run the gallery locally](#run-the-gallery-locally) to try everything.
 
 Install the package, put a component on a static SSR page, and it works:
 
@@ -241,6 +242,7 @@ Checked items are done. The order is the planned order within each milestone.
 - [x] Theme registration (`options.Theme`) and the Default theme with `--k-*` tokens, light and dark
 - [x] Sample app covering every component
 - [x] Analyzer: handler reads state not rebuilt per request (KUI0001)
+- [x] Static preview (`options.StaticPreview`) for pages exported to a static host: edits stay in the browser, server-only actions say so
 
 ### Milestone 1 — Data grid (the flagship)
 

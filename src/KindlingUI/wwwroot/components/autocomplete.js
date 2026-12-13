@@ -158,7 +158,7 @@ export function init(root) {
         searching = null;
         listbox.removeAttribute('aria-busy');
         if (!result.ok) {
-            showStatus(strings().searchFailed, 'error');
+            showStatus(result.preview ? result.error : strings().searchFailed, 'error');
             return;
         }
         const items = result.data?.options ?? [];
@@ -193,7 +193,7 @@ export function init(root) {
     async function save(previous) {
         clearTimeout(clearState);
         root.dataset.state = 'saving';
-        const result = await pending(root, sendAction(changeForm));
+        const result = await pending(root, sendAction(changeForm, {}, { optimistic: true }));
         if (result.ok) {
             setFieldError(root, holder, []);
             root.dataset.state = 'saved';

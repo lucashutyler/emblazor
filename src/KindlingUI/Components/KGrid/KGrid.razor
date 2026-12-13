@@ -287,9 +287,9 @@
                     {
                         <option value=""></option>
                     }
-                    @foreach (var (value, text) in editor.Options)
+                    @foreach (var (value, text, sort) in editor.Options)
                     {
-                        <option value="@value">@text</option>
+                        <option value="@value" data-k-sort="@(column.CanSort ? sort : null)">@text</option>
                     }
                 </select>
                 break;
@@ -298,7 +298,7 @@
                 break;
             default:
                 <input type="@editor.InputType" class="@Slot(theme.Editor, Classes?.Editor)" aria-label="@label" step="@editor.Step"
-                       @attributes="editor.Constraints" data-k-editor-input />
+                       @attributes="editor.Constraints" data-k-format="@editor.NumberFormat" data-k-editor-input />
                 break;
         }
     }

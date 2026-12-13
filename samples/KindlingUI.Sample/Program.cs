@@ -5,7 +5,7 @@ using KindlingUI.Sample.Gallery;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents();
-builder.Services.AddKindlingUI();
+builder.Services.AddKindlingUI(options => options.StaticPreview = builder.Configuration.GetValue<bool>("Gallery:StaticPreview"));
 builder.Services.AddSingleton<PeopleStore>();
 builder.Services.AddSingleton<EnumerationProbe>();
 builder.Services.AddHttpContextAccessor();

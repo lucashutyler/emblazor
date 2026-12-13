@@ -146,7 +146,7 @@ export function init(root) {
         render(files, 'uploading');
         progress.value = 0;
         progress.hidden = false;
-        const result = await pending(root, sendAction(uploadForm, {}, { onProgress: fraction => { progress.value = fraction; } }));
+        const result = await pending(root, sendAction(uploadForm, {}, { optimistic: true, onProgress: fraction => { progress.value = fraction; } }));
         progress.hidden = true;
         input.value = '';
         chosen = [];

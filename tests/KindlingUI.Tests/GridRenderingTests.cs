@@ -128,6 +128,33 @@ public sealed class GridRenderingTests : KindlingTestContext
     }
 
     [Fact]
+    public void A_sortable_enum_column_gives_each_choice_the_sort_value_its_cell_will_have()
+    {
+        var grid = RenderGrid(p => p
+            .Add(g => g.Items, Person.Many())
+            .Add(g => g.Key, x => x.Id)
+            .AddChildContent<KColumn<Person, Status>>(c => c.Add(x => x.Field, x => x.Status).Add(x => x.Editable, true).Add(x => x.Sortable, true)));
+
+        Assert.Contains("<option value=\"OnLeave\" data-k-sort=\"1\">On leave</option>", EditorMarkup(grid, "Status"));
+    }
+
+    [Fact]
+    public void A_number_column_with_a_standard_format_tells_its_editor_how_to_show_the_new_value()
+    {
+        var grid = RenderGrid(p => p
+            .Add(g => g.Items, Person.Many())
+            .Add(g => g.Key, x => x.Id)
+            .AddChildContent<KColumn<Person, decimal>>(c => c.Add(x => x.Field, x => x.Salary).Add(x => x.Editable, true).Add(x => x.Format, "C0"))
+            .AddChildContent<KColumn<Person, DateOnly>>(c => c.Add(x => x.Field, x => x.Hired).Add(x => x.Editable, true).Add(x => x.Format, "d")));
+
+        var format = System.Text.RegularExpressions.Regex.Match(EditorMarkup(grid, "Salary"), "data-k-format=\"([^\"]*)\"").Groups[1].Value;
+        Assert.Equal(
+            """{"locale":"en-US","style":"currency","currency":"USD","minimumFractionDigits":0,"maximumFractionDigits":0}""",
+            System.Net.WebUtility.HtmlDecode(format));
+        Assert.DoesNotContain("data-k-format", EditorMarkup(grid, "Hired"));
+    }
+
+    [Fact]
     public void Editing_a_property_without_a_setter_fails_clearly()
     {
         var error = Assert.Throws<InvalidOperationException>(() => RenderGrid(p => p

@@ -23,7 +23,7 @@ export function init(root) {
 
         clearTimeout(clearState);
         root.dataset.state = 'saving';
-        const result = await pending(root, sendAction(form));
+        const result = await pending(root, sendAction(form, {}, { optimistic: true }));
         if (result.ok) {
             saved = value;
             setFieldError(root, control, []);

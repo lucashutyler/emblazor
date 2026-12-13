@@ -59,7 +59,11 @@ internal interface IGridEditor
 
     IReadOnlyDictionary<string, object> Constraints { get; }
 
-    IEnumerable<(string Value, string Text)> Options { get; }
+    /// <summary>Choices for a select editor, each with the sort value a cell showing it gets.</summary>
+    IEnumerable<(string Value, string Text, string? Sort)> Options { get; }
+
+    /// <summary><c>Intl.NumberFormat</c> options as JSON, for showing an edited number formatted. Null when the format has none.</summary>
+    string? NumberFormat { get; }
 
     bool AllowsEmpty { get; }
 }
