@@ -24,7 +24,7 @@
 <section class="landing-section" aria-labelledby="try-it">
     <h2 class="landing-section__title" id="try-it">Try it in the @GalleryPreferences.Label(Preferences.Theme) theme</h2>
     <p class="landing-section__lead">
-        Everything below is live. Double-click a cell to edit it, sort a column, filter by name, or submit the form.
+        Everything below is live. Double-click a cell to edit it, sort a column, filter by name, or add a teammate.
         Open your browser's network tab: each change is one small request that returns a few bytes of JSON.
     </p>
     <div class="showcase">
@@ -40,15 +40,18 @@
             </KGrid>
         </div>
         <div class="showcase__panel">
-            <h3>Join the waitlist</h3>
-            <KForm Model="Signup" Name="waitlist" OnValidSubmit="JoinAsync" ResetOnSuccess>
+            <h3>Add a teammate</h3>
+            <KForm Model="Teammate" Name="teammate" OnValidSubmit="AddAsync" ResetOnSuccess>
                 <div class="demo-stack">
-                    <KTextField @bind-Value="Signup.Name" Placeholder="Ada Lovelace" />
-                    <KTextField @bind-Value="Signup.Email" Type="TextFieldType.Email" Placeholder="ada@example.com"
-                                Hint="Try taken@example.com to see a server-side error." />
+                    <KTextField @bind-Value="Teammate.Name" Placeholder="Grace Hopper"
+                                Hint="A name that's already on the team gets a server-side error." />
+                    <KSelect @bind-Value="Teammate.Department" />
+                    <KNumericField @bind-Value="Teammate.Salary" Step="1000" Placeholder="90000">
+                        <Prefix>$</Prefix>
+                    </KNumericField>
                     <div class="demo-row">
-                        <KButton Type="ButtonType.Submit">Join</KButton>
-                        <KButton Variant="ButtonVariant.Ghost" OpenDialog="about">What is this?</KButton>
+                        <KButton Type="ButtonType.Submit">Add to team</KButton>
+                        <KButton Variant="ButtonVariant.Ghost" OpenDialog="about">How does this work?</KButton>
                     </div>
                 </div>
             </KForm>
@@ -56,9 +59,10 @@
     </div>
     <KDialog Name="about" Title="A form without a circuit" Description="This dialog is a native <dialog> element.">
         <p>
-            The form above posts to this page with Blazor's named form handling. KindlingUI's runtime sends it in the
-            background, shows the server's validation messages next to each field, and turns toasts into notifications,
-            all without a page reload. Turn off JavaScript and it still submits as a regular form.
+            The form posts to this page with Blazor's named form handling. KindlingUI's runtime sends it in the
+            background and shows the server's validation messages next to each field. Once it's valid, the handler adds
+            the teammate, raises a toast and navigates back here, so the grid shows the new row. Turn off JavaScript
+            and it still submits as a regular form.
         </p>
     </KDialog>
 </section>
@@ -152,9 +156,9 @@
         ("📦", "Zero client dependencies", "A small runtime of plain ES modules, loaded for you. No npm, no bundler, no script tags."),
     ];
 
-    private SignupInput Signup { get; } = new();
+    private TeammateInput Teammate { get; } = new();
 
-    private IQueryable<Person> Showcase => People.Query().OrderBy(p => p.Id).Take(6);
+    private IQueryable<Person> Showcase => People.Query().OrderByDescending(p => p.Id).Take(6);
 
     private static string FirstDemo => DemoCatalog.All.FirstOrDefault()?.Route ?? "/";
 
@@ -189,24 +193,37 @@
         return Task.CompletedTask;
     }
 
-    private async Task JoinAsync(FormSubmission submission)
+    private async Task AddAsync(FormSubmission submission)
     {
+        // Long enough to see the button's pending state.
         await Task.Delay(300);
-        if (Signup.Email?.Equals("taken@example.com", StringComparison.OrdinalIgnoreCase) == true)
+        var name = Teammate.Name!.Trim();
+        if (People.Query().Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            submission.AddError(() => Signup.Email, "That email is already on the list.");
+            submission.AddError(() => Teammate.Name, $"{name} is already on the team.");
             return;
         }
 
-        Toasts.Success($"Thanks, {Signup.Name}! We'll be in touch.", "You're on the list");
+        People.Add(new Person
+        {
+            Name = name,
+            Email = $"{string.Concat(name.ToLowerInvariant().Where(char.IsLetter))}@example.com",
+            Department = Teammate.Department,
+            Salary = Teammate.Salary!.Value,
+            HiredOn = DateOnly.FromDateTime(DateTime.Today),
+        });
+        Toasts.Success($"{name} is on the team.", "Teammate added");
+        Navigation.NavigateTo("/#try-it");
     }
 
-    private sealed class SignupInput
+    private sealed class TeammateInput
     {
         [Required, StringLength(60, MinimumLength = 2)]
         public string? Name { get; set; }
 
-        [Required, EmailAddress]
-        public string? Email { get; set; }
+        public Department Department { get; set; }
+
+        [Required, Range(30000, 400000)]
+        public decimal? Salary { get; set; }
     }
 }

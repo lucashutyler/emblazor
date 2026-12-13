@@ -1,5 +1,8 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using KindlingUI.Sample.Data;
 using KindlingUI.Sample.Gallery;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KindlingUI.IntegrationTests;
 
@@ -77,15 +80,34 @@ public sealed class GalleryTests(SampleApp app)
     }
 
     [Fact]
-    public async Task The_landing_page_form_reports_a_taken_email_on_the_field()
+    public async Task The_landing_page_reports_a_name_already_on_the_team_on_the_field()
+    {
+        var name = app.Services.GetRequiredService<PeopleStore>().Query().First().Name;
+        var session = app.Open();
+        await session.GetAsync("/");
+
+        var result = await session.ActionAsync("kform-teammate", ("Teammate.Name", name), ("Teammate.Department", "Design"), ("Teammate.Salary", "90000"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, result.Status);
+        Assert.Equal([$"{name} is already on the team."], result.ErrorsFor("Teammate.Name"));
+    }
+
+    [Fact]
+    public async Task A_teammate_added_on_the_landing_page_tops_the_team_grid_with_a_toast()
     {
         var session = app.Open();
         await session.GetAsync("/");
 
-        var result = await session.ActionAsync("kform-waitlist", ("Signup.Name", "Ada"), ("Signup.Email", "taken@example.com"));
+        var result = await session.ActionAsync("kform-teammate", ("Teammate.Name", "Grace Hopper"), ("Teammate.Department", "Design"), ("Teammate.Salary", "90000"));
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, result.Status);
-        Assert.Equal(["That email is already on the list."], result.ErrorsFor("Signup.Email"));
+        Assert.True(result.Ok);
+        var redirect = result.Json.GetProperty("redirect").GetString()!;
+        Assert.EndsWith("/#try-it", redirect);
+        var next = await session.GetAsync(redirect);
+        Assert.Contains("Grace Hopper is on the team.", next);
+        var grid = next[next.IndexOf("data-k-id=\"kgrid-showcase\"", StringComparison.Ordinal)..];
+        var firstRow = Regex.Match(grid, "<tr[^>]*data-k-key[^>]*>(.*?)</tr>", RegexOptions.Singleline).Groups[1].Value;
+        Assert.Contains("Grace Hopper", firstRow);
     }
 
     [Fact]
