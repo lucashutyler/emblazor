@@ -1,0 +1,35 @@
+@page "/probe/form"
+@using System.ComponentModel.DataAnnotations
+@inject EmblazorToasts Toasts
+
+<PageTitle>Form probe</PageTitle>
+
+<EForm Model="Input" Name="signup" OnValidSubmit="Submit">
+    <ETextField @bind-Value="Input.Name" />
+    <ETextField @bind-Value="Input.Email" />
+    <EButton Type="ButtonType.Submit">Sign up</EButton>
+</EForm>
+
+@code {
+    private SignupInput Input { get; } = new();
+
+    private void Submit(FormSubmission submission)
+    {
+        if (Input.Email?.EndsWith("@taken.example", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            submission.AddError(() => Input.Email, "That email is already registered.");
+            return;
+        }
+
+        Toasts.Success($"Welcome, {Input.Name}!");
+    }
+
+    public sealed class SignupInput
+    {
+        [Required, StringLength(40, MinimumLength = 2)]
+        public string? Name { get; set; }
+
+        [Required, EmailAddress]
+        public string? Email { get; set; }
+    }
+}

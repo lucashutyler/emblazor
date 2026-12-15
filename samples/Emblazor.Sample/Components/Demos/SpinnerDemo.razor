@@ -1,0 +1,25 @@
+@page "/components/spinner"
+@attribute [Demo("Spinner", DemoCategory.Feedback, Description = "A loading indicator that's announced as a status with a hidden text label.")]
+
+<DemoPage>
+    <DemoSection Title="Sizes" Snippet="sizes">
+        @* snippet:sizes *@
+        <div class="demo-row">
+            <ESpinner Size="SpinnerSize.Small" />
+            <ESpinner Size="SpinnerSize.Medium" />
+            <ESpinner Size="SpinnerSize.Large" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Label" Description="Label tells assistive technology what's loading. It isn't shown; it defaults to the Loading string." Snippet="label">
+        @* snippet:label *@
+        <div class="demo-row">
+            <ESpinner Label="Loading invoices" />
+            <span>Loading invoices…</span>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(ESpinner)" />
+</DemoPage>

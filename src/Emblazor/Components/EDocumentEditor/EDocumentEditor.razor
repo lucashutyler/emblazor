@@ -1,0 +1,70 @@
+@namespace Emblazor
+@using Emblazor.Documents
+@inherits WholeDocumentToolBase<TextDocument>
+
+@EmblazorAssetsFragment
+@ActionFormFragment(FormName, HandleActionAsync, nameof(EDocumentEditor), Name is not null)
+@if (Document is not null)
+{
+    var editor = Theme.Editor;
+    var own = Classes?.Editor;
+    var theme = Theme.Document;
+    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(Label ?? Text.Document)" data-e="document-editor" data-e-id="@FormName"
+             data-e-action-form="@ActionForm.IdFor(FormName)" data-e-document="@DocumentId" data-e-readonly="@(!CanSave)" data-e-images="@CanUploadImages"
+             data-e-text="@ToJson(Text)" data-e-classes="@ToJson(ClientClasses())">
+        @if (CanSave)
+        {
+            <div class="@Slot(editor.Toolbar, own?.Toolbar)" role="toolbar" aria-label="@Text.Toolbar" hidden data-permanent="@(FormName + "-toolbar")" data-e-slot="toolbar">
+                <div class="@Slot(editor.Group, own?.Group)">
+                    @Command("undo", "↶", Text.Undo)
+                    @Command("redo", "↷", Text.Redo)
+                </div>
+                <select class="@Slot(editor.Select, own?.Select)" aria-label="@Text.BlockStyle" data-e-command="block">
+                    <option value="paragraph">@Text.Paragraph</option>
+                    <option value="heading1">@Text.Heading1</option>
+                    <option value="heading2">@Text.Heading2</option>
+                    <option value="heading3">@Text.Heading3</option>
+                    <option value="quote">@Text.Quote</option>
+                    <option value="code">@Text.CodeBlock</option>
+                </select>
+                <div class="@Slot(editor.Group, own?.Group)">
+                    @Command("bold", "B", Text.Bold, toggle: true)
+                    @Command("italic", "I", Text.Italic, toggle: true)
+                    @Command("underline", "U", Text.Underline, toggle: true)
+                    @Command("strike", "S", Text.Strike, toggle: true)
+                    @Command("code", "‹›", Text.Code, toggle: true)
+                    @Command("link", "🔗", Text.Link, toggle: true)
+                </div>
+                <div class="@Slot(editor.Group, own?.Group)">
+                    @Command("bullet", "•", Text.BulletList, toggle: true)
+                    @Command("numbered", "1.", Text.NumberedList, toggle: true)
+                    @Command("check", "☑", Text.CheckList, toggle: true)
+                    @Command("outdent", "⇤", Text.Outdent)
+                    @Command("indent", "⇥", Text.Indent)
+                </div>
+                <div class="@Slot(editor.Group, own?.Group)">
+                    @MenuButton(Text.Insert, "insert")
+                    @MenuButton(Text.Table, "table")
+                    @MenuButton(Text.File, "file")
+                </div>
+            </div>
+        }
+        <div class="@Slot(theme.Page, Classes?.Page)" tabindex="@(CanSave ? null : "0")" data-e-slot="page">
+            <div class="@Slot(theme.Content, Classes?.Content)" hidden data-permanent="@(FormName + "-surface")" data-e-slot="surface"></div>
+            <article class="@Slot(theme.Content, Classes?.Content)" data-e-slot="static">
+                @BlockRenderer.Render(Document.Blocks, theme, Classes)
+            </article>
+        </div>
+        <div class="@Slot(editor.Notice, own?.Notice)" role="alert" hidden data-permanent="@(FormName + "-notice")" data-e-slot="notice"></div>
+        <p class="@Slot(editor.Status, own?.Status)" role="status" hidden data-permanent="@(FormName + "-status")" data-e-slot="status"></p>
+        <div hidden data-e-slot="data">@EmbeddedContent()</div>
+    </section>
+}
+
+@code {
+    private RenderFragment Command(string name, string glyph, string label, bool toggle = false) =>
+        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
+
+    private RenderFragment MenuButton(string label, string menu) =>
+        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-haspopup="menu" data-e-menu-button="@menu">@label <span aria-hidden="true" data-e-glyph>▾</span></button>;
+}

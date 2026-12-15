@@ -1,0 +1,70 @@
+@page "/components/app-shell/preview/{*Section}"
+@layout BlankLayout
+
+<PageTitle>@CurrentTitle · Acme</PageTitle>
+<HeadContent>
+    <style>
+        .preview-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; font-weight: 600; text-decoration: none; }
+        .preview-actions { display: flex; align-items: center; gap: 0.5rem; }
+        .preview-title { margin: 1rem 0 0.25rem; font-size: 1.5rem; line-height: 1.2; }
+        .preview-lead { margin: 0 0 1.5rem; opacity: 0.7; }
+        .preview-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem; }
+        .preview-card { min-height: 7rem; padding: 1rem; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 0.5rem; }
+    </style>
+</HeadContent>
+
+@* snippet:shell *@
+<EAppShell Sticky SidebarWidth="15rem">
+    <Header>
+        <a class="preview-brand" href="/components/app-shell/preview">@DemoIcons.Flame Acme</a>
+        <div class="preview-actions">
+            <EButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Href="/components/app-shell/preview/help">Help</EButton>
+            <EButton Size="ButtonSize.Small" Href="/components/app-shell/preview/projects/new">New project</EButton>
+        </div>
+    </Header>
+    <Sidebar>
+        <ENavMenu AriaLabel="Main">
+            <ENavLink Href="/components/app-shell/preview" Match="NavLinkMatch.All" Icon="DemoIcons.Home">Dashboard</ENavLink>
+            <ENavLink Href="/components/app-shell/preview/inbox" Icon="DemoIcons.Inbox" Badge="12">Inbox</ENavLink>
+            <ENavLink Href="/components/app-shell/preview/projects" Icon="DemoIcons.Layers">Projects</ENavLink>
+            <ENavGroup Title="Reports" Icon="DemoIcons.Chart">
+                <ENavLink Href="/components/app-shell/preview/reports/sales">Sales</ENavLink>
+                <ENavLink Href="/components/app-shell/preview/reports/traffic">Traffic</ENavLink>
+            </ENavGroup>
+            <ENavLink Href="/components/app-shell/preview/team" Icon="DemoIcons.Users">Team</ENavLink>
+            <ENavLink Href="/components/app-shell/preview/settings" Icon="DemoIcons.Settings">Settings</ENavLink>
+        </ENavMenu>
+    </Sidebar>
+    <ChildContent>
+        <EBreadcrumbs>
+            <EBreadcrumb Href="/components/app-shell/preview" Text="Acme" />
+            @foreach (var (href, text) in Trail)
+            {
+                <EBreadcrumb Href="@href" Text="@text" />
+            }
+        </EBreadcrumbs>
+        <h1 class="preview-title">@CurrentTitle</h1>
+        <p class="preview-lead">Resize the frame or the window: below 48rem the sidebar becomes a drawer behind the menu button.</p>
+        <div class="preview-cards">
+            @for (var i = 1; i <= 9; i++)
+            {
+                <div class="preview-card">Card @i</div>
+            }
+        </div>
+    </ChildContent>
+    <Footer>© 2026 Acme, Inc.</Footer>
+</EAppShell>
+@* /snippet *@
+
+@code {
+    [Parameter] public string? Section { get; set; }
+
+    private string[] Segments => (Section ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+    private string CurrentTitle => Segments.Length == 0 ? "Dashboard" : Titled(Segments[^1]);
+
+    private IEnumerable<(string Href, string Text)> Trail =>
+        Segments.Select((segment, i) => ("/components/app-shell/preview/" + string.Join('/', Segments[..(i + 1)]), Titled(segment)));
+
+    private static string Titled(string segment) => char.ToUpperInvariant(segment[0]) + segment[1..];
+}

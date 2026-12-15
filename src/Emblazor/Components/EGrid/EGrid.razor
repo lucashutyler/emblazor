@@ -1,0 +1,310 @@
+@namespace Emblazor
+@typeparam TItem
+@attribute [CascadingTypeParameter(nameof(TItem))]
+@inherits EmblazorComponentBase
+
+@EmblazorAssetsFragment
+@ActionFormFragment(FormName, HandleActionAsync, "EGrid", Name is not null, refreshAfterPlainPost: true)
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+    @DeferredFragment(LoadAsync, RenderGrid)
+</CascadingValue>
+
+@code {
+    private void RenderGrid(RenderTreeBuilder __builder)
+    {
+        if (IsActionRequest)
+        {
+            if (_hasRegionItem)
+            {
+                @RegionFragment(builder => RenderRow(builder, _regionItem!, hidden: false))
+            }
+
+            return;
+        }
+
+        @RootOrRegion(FormName, RenderRoot)
+    }
+
+    private void RenderRoot(RenderTreeBuilder __builder)
+    {
+        var theme = Theme.Grid;
+        var (sortColumn, sortDescending) = ResolveSort();
+        <div @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-e="grid" data-e-id="@FormName"
+             data-e-action-form="@ActionFormId" data-e-mode="@(IsClientMode ? "client" : "server")" data-e-query-prefix="@QueryPrefix"
+             data-e-selection="@(HasSelection ? SelectionMode.ToString().ToLowerInvariant() : null)"
+             data-e-report-selection="@OnSelectionChanged.HasDelegate" data-e-resizable="@ResizableColumns"
+             data-e-reorderable="@ReorderableColumns" data-e-export-name="@(Name ?? "grid")">
+            @if (Toolbar is not null || Exportable || ColumnPicker)
+            {
+                <div class="@Slot(theme.Toolbar, Classes?.Toolbar)" data-e-toolbar>
+                    @Toolbar
+                    @if (ColumnPicker)
+                    {
+                        <button type="button" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)" popovertarget="@PickerId" hidden data-e-columns-button>@Strings.Columns</button>
+                        <div id="@PickerId" popover class="@Slot(theme.ColumnPicker, Classes?.ColumnPicker)" data-e-popover role="group" aria-label="@Strings.Columns">
+                            @foreach (var column in _columns)
+                            {
+                                <label class="@Slot(theme.ColumnPickerItem, Classes?.ColumnPickerItem)">
+                                    <input type="checkbox" class="@Slot(theme.Checkbox, Classes?.Checkbox)" data-e-column-toggle="@column.ColumnName" checked="@column.Visible" />
+                                    @column.HeaderText
+                                </label>
+                            }
+                        </div>
+                    }
+                    @if (Exportable)
+                    {
+                        <button type="button" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-export>@Strings.ExportCsv</button>
+                    }
+                </div>
+            }
+
+            @if (HasFilters)
+            {
+                <form id="@FilterFormId" method="get" data-e-filter-form>
+                    @foreach (var (key, value) in PreservedQuery())
+                    {
+                        <input type="hidden" name="@key" value="@value" />
+                    }
+                    <button type="submit" tabindex="-1" data-e-sr-only>@Strings.ApplyFilters</button>
+                </form>
+            }
+
+            <div class="@Slot(theme.TableWrapper, Classes?.TableWrapper)" data-e-table-wrapper>
+                <table class="@Slot(theme.Table, Classes?.Table)" role="@(IsInteractiveGrid ? "grid" : null)" data-e-table>
+                    @if (Caption is not null)
+                    {
+                        <caption class="@Slot(theme.Caption, Classes?.Caption)">@Caption</caption>
+                    }
+                    <thead class="@Slot(theme.Head, Classes?.Head)">
+                        <tr class="@Slot(theme.HeaderRow, Classes?.HeaderRow)">
+                            @if (HasSelection)
+                            {
+                                <th scope="col" class="@Css.Join(Slot(theme.HeaderCell, Classes?.HeaderCell), Slot(theme.SelectCell, Classes?.SelectCell))" data-e-select-col>
+                                    @if (SelectionMode == GridSelectionMode.Multiple)
+                                    {
+                                        <input type="checkbox" class="@Slot(theme.Checkbox, Classes?.Checkbox)" aria-label="@Strings.SelectAllRows" hidden data-e-select-all />
+                                    }
+                                    else
+                                    {
+                                        <span data-e-sr-only>@Strings.SelectRow</span>
+                                    }
+                                </th>
+                            }
+                            @foreach (var column in _columns)
+                            {
+                                var sorted = column == sortColumn;
+                                <th scope="col" class="@Css.Join(Slot(theme.HeaderCell, Classes?.HeaderCell), column.HeaderClass)" data-e-col="@column.ColumnName"
+                                    data-align="@AlignName(column.EffectiveAlign)" data-e-sort-type="@(column.CanSort ? column.SortType : null)"
+                                    aria-sort="@(sorted ? (sortDescending ? "descending" : "ascending") : null)" hidden="@(!column.Visible)"
+                                    style="@(column.Width is null ? null : $"width: {column.Width}")" data-e-editable="@column.IsEditable" data-e-label="@column.HeaderText">
+                                    @if (column.CanSort)
+                                    {
+                                        <a class="@Slot(theme.SortButton, Classes?.SortButton)" href="@SortHref(column, sorted && !sortDescending)" data-e-sort-link
+                                           data-enhance-nav="@(IsClientMode ? "false" : null)">
+                                            @column.HeaderText
+                                            <span class="@Slot(theme.SortIcon, Classes?.SortIcon)" aria-hidden="true" data-e-sort-icon>@(sorted ? (sortDescending ? "↓" : "↑") : "↕")</span>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        @column.HeaderText
+                                    }
+                                    @if (ResizableColumns)
+                                    {
+                                        <span class="@Slot(theme.ResizeHandle, Classes?.ResizeHandle)" aria-hidden="true" hidden data-e-resize></span>
+                                    }
+                                </th>
+                            }
+                            @if (HasRowActions)
+                            {
+                                <th scope="col" class="@Css.Join(Slot(theme.HeaderCell, Classes?.HeaderCell), Slot(theme.ActionsCell, Classes?.ActionsCell))" data-e-actions-col>
+                                    <span data-e-sr-only>@Strings.RowActions</span>
+                                </th>
+                            }
+                        </tr>
+                        @if (HasFilters)
+                        {
+                            <tr class="@Slot(theme.FilterRow, Classes?.FilterRow)" data-e-filter-row>
+                                @if (HasSelection)
+                                {
+                                    <td class="@Slot(theme.FilterCell, Classes?.FilterCell)" data-e-select-col></td>
+                                }
+                                @foreach (var column in _columns)
+                                {
+                                    <td class="@Slot(theme.FilterCell, Classes?.FilterCell)" data-e-col="@column.ColumnName" hidden="@(!column.Visible)">
+                                        @if (column.CanFilter)
+                                        {
+                                            <input type="search" class="@Slot(theme.FilterInput, Classes?.FilterInput)" name="@_query.FilterKey(column.ColumnName)"
+                                                   form="@FilterFormId" value="@_query.Filters.GetValueOrDefault(column.ColumnName)" autocomplete="off"
+                                                   aria-label="@string.Format(Strings.FilterBy, column.HeaderText)" data-e-filter="@column.ColumnName" />
+                                        }
+                                    </td>
+                                }
+                                @if (HasRowActions)
+                                {
+                                    <td class="@Slot(theme.FilterCell, Classes?.FilterCell)" data-e-actions-col></td>
+                                }
+                            </tr>
+                        }
+                    </thead>
+                    <tbody class="@Slot(theme.Body, Classes?.Body)" data-e-body>
+                        @if (_loadError is not null)
+                        {
+                            <tr data-e-empty>
+                                <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
+                                    @if (ErrorContent is not null)
+                                    {
+                                        @ErrorContent
+                                    }
+                                    else
+                                    {
+                                        <div class="@Slot(theme.Error, Classes?.Error)" role="alert">@Strings.LoadError</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        else if (_rows.Count == 0)
+                        {
+                            <tr data-e-empty>
+                                <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
+                                    @if (EmptyContent is not null)
+                                    {
+                                        @EmptyContent
+                                    }
+                                    else
+                                    {
+                                        @Strings.NoItems
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            for (var i = 0; i < _rows.Count; i++)
+                            {
+                                RenderRow(__builder, _rows[i], hidden: i < _filteredOut.Length && _filteredOut[i]);
+                            }
+
+                            @if (IsClientMode && HasFilters)
+                            {
+                                <tr data-e-no-matches hidden="@(!_filteredOut.All(hidden => hidden))">
+                                    <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">@Strings.NoMatches</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="@Slot(theme.Footer, Classes?.Footer)" data-e-footer>
+                <span class="@Slot(theme.Summary, Classes?.Summary)" aria-live="polite" data-e-summary
+                      data-e-format="@(IsClientMode ? Strings.RowsShown : null)" data-e-format-all="@(IsClientMode ? Strings.RowCount : null)">@Summary()</span>
+                @if (PageSize is { } pageSize && _totalItems > pageSize)
+                {
+                    <EPagination Page="_page" PageSize="pageSize" TotalItems="_totalItems" QueryKey="@_query.PageKey" />
+                }
+            </div>
+
+            @if (HasSelection && OnSelectionChanged.HasDelegate)
+            {
+                <noscript>
+                    <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)">@Strings.SaveSelection</button>
+                </noscript>
+            }
+
+            @if (HasEditing)
+            {
+                foreach (var column in _columns)
+                {
+                    if (column.IsEditable && column is IGridEditor editor)
+                    {
+                        <template data-e-editor="@column.ColumnName">
+                            @{ RenderEditor(__builder, column, editor); }
+                        </template>
+                    }
+                }
+                <template data-e-editor-error>
+                    <p class="@Slot(theme.EditorError, Classes?.EditorError)" role="alert" data-e-editor-message></p>
+                </template>
+            }
+        </div>
+    }
+
+    private void RenderRow(RenderTreeBuilder __builder, TItem item, bool hidden)
+    {
+        var theme = Theme.Grid;
+        var key = _key is null ? null : KeyText(item);
+        var selected = IsRowSelected?.Invoke(item) ?? false;
+        <tr class="@Css.Join(Slot(theme.Row, Classes?.Row), RowClass?.Invoke(item))" data-e-key="@key" hidden="@hidden"
+            data-selected="@(HasSelection && selected)" aria-selected="@(HasSelection ? (selected ? "true" : "false") : null)">
+            @if (HasSelection)
+            {
+                <td class="@Slot(theme.SelectCell, Classes?.SelectCell)" data-e-select-col>
+                    <input type="@(SelectionMode == GridSelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
+                           form="@ActionFormId" name="e.selected" value="@key" checked="@selected" aria-label="@Strings.SelectRow" data-e-select />
+                </td>
+            }
+            @foreach (var column in _columns)
+            {
+                <td class="@Css.Join(Slot(theme.Cell, Classes?.Cell), column.IsEditable ? Slot(theme.EditableCell, Classes?.EditableCell) : null, column.Class)"
+                    data-e-col="@column.ColumnName" data-align="@AlignName(column.EffectiveAlign)" hidden="@(!column.Visible)"
+                    data-e-sort="@(column.CanSort ? column.SortValue(item) : null)"
+                    data-e-value="@(column.IsEditable || Exportable ? column.RawValue(item) : null)"
+                    data-e-text="@(column.HasTemplate && column.CanFilter ? column.DisplayText(item) : null)"
+                    data-e-editable="@column.IsEditable" data-e-template="@column.HasTemplate" tabindex="@(IsInteractiveGrid ? "-1" : null)">
+                    @column.CellContent(item)
+                </td>
+            }
+            @if (HasRowActions)
+            {
+                <td class="@Slot(theme.ActionsCell, Classes?.ActionsCell)" data-e-actions-col>
+                    @foreach (var action in _rowActions)
+                    {
+                        if (action.Href is not null)
+                        {
+                            <a class="@Slot(theme.ActionButton, Classes?.ActionButton)" href="@string.Format(action.Href, Uri.EscapeDataString(key ?? ""))"
+                               data-variant="@(action.Danger ? "danger" : null)">@action.Label</a>
+                        }
+                        else
+                        {
+                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{key}")" class="@Slot(theme.ActionButton, Classes?.ActionButton)"
+                                    data-variant="@(action.Danger ? "danger" : null)" data-e-row-action="@action.Name" data-e-confirm="@action.Confirm">@action.Label</button>
+                        }
+                    }
+                </td>
+            }
+        </tr>
+    }
+
+    private void RenderEditor(RenderTreeBuilder __builder, EColumnBase<TItem> column, IGridEditor editor)
+    {
+        var theme = Theme.Grid;
+        var label = string.Format(Strings.EditCell, column.HeaderText);
+        switch (editor.Kind)
+        {
+            case "checkbox":
+                <input type="checkbox" class="@Slot(theme.Checkbox, Classes?.Checkbox)" aria-label="@label" data-e-editor-input />
+                break;
+            case "select":
+                <select class="@Slot(theme.Editor, Classes?.Editor)" aria-label="@label" required="@(!editor.AllowsEmpty)" data-e-editor-input>
+                    @if (editor.AllowsEmpty)
+                    {
+                        <option value=""></option>
+                    }
+                    @foreach (var (value, text, sort) in editor.Options)
+                    {
+                        <option value="@value" data-e-sort="@(column.CanSort ? sort : null)">@text</option>
+                    }
+                </select>
+                break;
+            case "textarea":
+                <textarea class="@Slot(theme.Editor, Classes?.Editor)" aria-label="@label" @attributes="editor.Constraints" rows="3" data-e-editor-input></textarea>
+                break;
+            default:
+                <input type="@editor.InputType" class="@Slot(theme.Editor, Classes?.Editor)" aria-label="@label" step="@editor.Step"
+                       @attributes="editor.Constraints" data-e-format="@editor.NumberFormat" data-e-editor-input />
+                break;
+        }
+    }
+}

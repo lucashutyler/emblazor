@@ -1,0 +1,12 @@
+@page "/probe"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Probe</PageTitle>
+<EButton Name="hello" OnClick="SayHello">Say hello</EButton>
+<EButton Name="boom" OnClick="Boom" Variant="ButtonVariant.Danger">Throw</EButton>
+
+@code {
+    private void SayHello() => Toasts.Success("Hello from the server");
+
+    private void Boom() => throw new InvalidOperationException("Kaboom");
+}

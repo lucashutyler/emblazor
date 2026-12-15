@@ -1,0 +1,41 @@
+@page "/components/tooltip"
+@attribute [Demo("Tooltip", DemoCategory.Overlays, Description = "A short description that appears on hover and focus. It's linked to its anchor with aria-describedby, and without JavaScript CSS still reveals it.")]
+
+<DemoPage>
+    <DemoSection Title="Text" Description="Wrap the element the tooltip describes. It shows after a short delay and hides on Escape, blur or leaving." Snippet="text">
+        @* snippet:text *@
+        <div class="demo-row">
+            <ETooltip Text="Copies the page's link to the clipboard">
+                <EButton Variant="ButtonVariant.Outline">Copy link</EButton>
+            </ETooltip>
+            <ETooltip Text="Opens the button gallery">
+                <a href="/components/button">Buttons</a>
+            </ETooltip>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Placement" Description="Top, Bottom, Start or End. It flips to the other side when there's no room." Snippet="placement">
+        @* snippet:placement *@
+        <div class="demo-row">
+            <ETooltip Text="Above" Placement="TooltipPlacement.Top"><EButton Variant="ButtonVariant.Secondary">Top</EButton></ETooltip>
+            <ETooltip Text="Below" Placement="TooltipPlacement.Bottom"><EButton Variant="ButtonVariant.Secondary">Bottom</EButton></ETooltip>
+            <ETooltip Text="Before" Placement="TooltipPlacement.Start"><EButton Variant="ButtonVariant.Secondary">Start</EButton></ETooltip>
+            <ETooltip Text="After" Placement="TooltipPlacement.End"><EButton Variant="ButtonVariant.Secondary">End</EButton></ETooltip>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Rich content" Description="Content takes markup instead of Text. Keep it short; a tooltip can't hold anything interactive." Snippet="content">
+        @* snippet:content *@
+        <ETooltip Placement="TooltipPlacement.Bottom">
+            <ChildContent>
+                <EButton Variant="ButtonVariant.Ghost" aria-label="Keyboard shortcut">⌘</EButton>
+            </ChildContent>
+            <Content>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search</Content>
+        </ETooltip>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(ETooltip)" />
+</DemoPage>

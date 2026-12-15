@@ -1,0 +1,38 @@
+@using Emblazor.Sample.Gallery
+
+<section class="demo-section" id="@Anchor">
+    <h2 class="demo-section__title"><a href="@($"{Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0]}#{Anchor}")" class="demo-section__anchor">@Title</a></h2>
+    @if (Description is not null)
+    {
+        <p class="demo-section__description">@Description</p>
+    }
+    <div class="demo-section__preview">
+        @ChildContent
+    </div>
+    @if (Code is not null)
+    {
+        <details class="demo-section__code">
+            <summary>Code</summary>
+            <pre><code>@Code</code></pre>
+        </details>
+    }
+</section>
+
+@code {
+    [CascadingParameter] private RouteData? RouteData { get; set; }
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string? Description { get; set; }
+
+    /// <summary>The name of a <c>@* snippet:name *@</c> block in this page's source to show under the preview.</summary>
+    [Parameter] public string? Snippet { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Anchor => System.Text.RegularExpressions.Regex.Replace(Title.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+
+    private string? Code => Snippet is null || RouteData is null ? null : DemoSource.Snippet(RouteData.PageType, Snippet);
+}

@@ -1,0 +1,67 @@
+@page "/components/file-upload"
+@attribute [Demo("File upload", DemoCategory.Forms, Description = "Choose or drop files. In a form they post with it and bind to IFormFile; on their own they upload right away with a progress bar.")]
+@using Microsoft.AspNetCore.Http
+@inject EmblazorToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Upload right away" Description="Standalone with OnUpload, files upload as soon as they're chosen or dropped. Type, size and count are checked in the browser first and again on the server. Without JavaScript there's an Upload button." Snippet="standalone">
+        @* snippet:standalone *@
+        <div class="demo-stack">
+            <EFileUpload TValue="IReadOnlyList<IFormFile>" Name="photos" Label="Photos" Accept="image/*" Multiple MaxFiles="5"
+                         MaxFileSize="5 * 1024 * 1024" OnUpload="ShowUploaded" Hint="Up to five images, 5 MB each." />
+            <EFileUpload TValue="IFormFile" Name="notes" Label="Notes" Accept=".txt,.md" MaxFileSize="64 * 1024" OnUpload="ShowUploaded" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="In a form" Description="A real file input that posts with the form (EForm is already multipart) and binds IFormFile, or a list of them with Multiple. Remove a file before submitting with its ✕." Snippet="form">
+        @* snippet:form *@
+        <EForm Model="Application" Name="application" OnValidSubmit="Apply">
+            <ETextField @bind-Value="Application.Name" />
+            <EFileUpload @bind-Value="Application.Resume" Accept=".pdf,.docx,.txt" MaxFileSize="2 * 1024 * 1024"
+                         Hint="PDF, Word or text, up to 2 MB." />
+            <EFileUpload @bind-Value="Application.Samples" Label="Work samples" Multiple MaxFiles="3" />
+            <EButton Type="ButtonType.Submit">Apply</EButton>
+        </EForm>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Disabled" Snippet="disabled">
+        @* snippet:disabled *@
+        <EFileUpload TValue="IFormFile" Name="locked" Label="Locked" Disabled />
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(EFileUpload<IFormFile>)" />
+</DemoPage>
+
+@code {
+    private ApplicationInput Application { get; } = new();
+
+    private void ShowUploaded(FileUpload upload) =>
+        Toasts.Success(string.Join(", ", upload.Files.Select(f => $"{f.FileName} ({Size(f.Length)})")), "Uploaded");
+
+    private void Apply(FormSubmission submission)
+    {
+        var samples = Application.Samples ?? [];
+        Toasts.Success($"{Application.Name} applied with {Application.Resume!.FileName} ({Size(Application.Resume.Length)}) and {samples.Count} work samples.");
+    }
+
+    private static string Size(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
+        _ => $"{bytes / (1024.0 * 1024):0.#} MB",
+    };
+
+    public sealed class ApplicationInput
+    {
+        [Required, StringLength(60)]
+        public string? Name { get; set; }
+
+        [Required, Display(Name = "Résumé")]
+        public IFormFile? Resume { get; set; }
+
+        public IReadOnlyList<IFormFile>? Samples { get; set; }
+    }
+}

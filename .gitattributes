@@ -1,2 +1,2 @@
 # Clipboard and file payloads are kept to the byte, line endings included.
-tests/KindlingUI.BrowserTests/Fixtures/** -text
+tests/Emblazor.BrowserTests/Fixtures/** -text

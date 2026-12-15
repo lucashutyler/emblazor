@@ -1,6 +1,6 @@
 # Performance budgets for the document tools
 
-`KSpreadsheet`, `KDocumentEditor` and `KPresentation` have to stay quick at these sizes:
+`ESpreadsheet`, `EDocumentEditor` and `EPresentation` have to stay quick at these sizes:
 
 | Tool | Size measured |
 |---|---|
@@ -8,7 +8,7 @@
 | Document | 5,000 blocks |
 | Presentation | 200 slides |
 
-`tests/KindlingUI.BrowserTests/PerformanceTests.cs` measures every row below against the sample app in a real browser.
+`tests/Emblazor.BrowserTests/PerformanceTests.cs` measures every row below against the sample app in a real browser.
 
 | What | Budget | Measured |
 |---|---:|---:|
@@ -36,13 +36,13 @@ these times. The script budgets were set from the first measurement, to catch gr
 
 - **Counts and sizes** (reads, elements, slides, memory, script size) have to be within budget.
 - **Times** have to be within four times the budget, since shared machines are slow and uneven. That catches work that
-  has become disproportionate, not a slowdown of a tenth. `KINDLING_BUDGET_FACTOR=1` holds them to the budget itself.
+  has become disproportionate, not a slowdown of a tenth. `EMBLAZOR_BUDGET_FACTOR=1` holds them to the budget itself.
 
-`KINDLING_PERFORMANCE_LOG` names a file that gets one JSON line per measurement. CI attaches it to each run and lists
+`EMBLAZOR_PERFORMANCE_LOG` names a file that gets one JSON line per measurement. CI attaches it to each run and lists
 it in the run's summary, so two commits can be compared.
 
 ```bash
-KINDLING_BUDGET_FACTOR=1 KINDLING_PERFORMANCE_LOG=performance.jsonl dotnet test --project tests/KindlingUI.BrowserTests -- --filter-class "*PerformanceTests"
+EMBLAZOR_BUDGET_FACTOR=1 EMBLAZOR_PERFORMANCE_LOG=performance.jsonl dotnet test --project tests/Emblazor.BrowserTests -- --filter-class "*PerformanceTests"
 ```
 
 ## Not measured

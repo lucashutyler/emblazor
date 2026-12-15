@@ -1,0 +1,88 @@
+@page "/"
+@inject PeopleStore People
+@inject EmblazorToasts Toasts
+
+<PageTitle>Team · Bootstrap</PageTitle>
+
+<div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 mb-1">Team</h1>
+        <p class="text-body-secondary mb-0">Double-click a cell to edit it. Sorting, filtering and paging live in the URL.</p>
+    </div>
+    <EButton OpenDialog="invite">Invite someone</EButton>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <EGrid TItem="Person" Name="team" Items="People.Query()" Key="p => p.Id" PageSize="10"
+               OnRowUpdated="SaveAsync" OnRowAction="RunAsync" Exportable ColumnPicker>
+            <EColumn Field="p => p.Name" Editable Sortable Filterable InitialSort="SortDirection.Ascending" />
+            <EColumn Field="p => p.Email" Editable Filterable />
+            <EColumn Field="p => p.Department" Editable Sortable Filterable />
+            <EColumn Field="p => p.Salary" Format="C0" Editable Sortable />
+            <EColumn Field="p => p.Active" Header="Status" Editable Sortable>
+                <EBadge Variant="@(context.Active ? BadgeVariant.Success : BadgeVariant.Secondary)">@(context.Active ? "Active" : "Away")</EBadge>
+            </EColumn>
+            <ERowAction Name="remove" Text="Remove" Danger Confirm="Remove this person from the team?" />
+        </EGrid>
+    </div>
+</div>
+
+<EDialog Name="invite" Title="Invite someone" Description="They'll get an email with a link to join.">
+    <EForm Model="Invite" Name="invite-form" OnValidSubmit="InviteAsync" ResetOnSuccess>
+        <div class="vstack gap-3">
+            <ETextField @bind-Value="Invite.Name" />
+            <ETextField @bind-Value="Invite.Email" Type="TextFieldType.Email" />
+            <div>
+                <EButton Type="ButtonType.Submit">Send invite</EButton>
+            </div>
+        </div>
+    </EForm>
+</EDialog>
+
+@code {
+    private InviteInput Invite { get; } = new();
+
+    private Task SaveAsync(RowUpdate<Person> update)
+    {
+        if (People.Find((int)update.Key) is not { } person)
+        {
+            update.AddError("That person no longer exists.");
+            return Task.CompletedTask;
+        }
+
+        update.ApplyTo(person);
+        People.Save(person);
+        return Task.CompletedTask;
+    }
+
+    private Task RunAsync(RowAction<Person> action)
+    {
+        if (action.Name == "remove" && People.Delete((int)action.Key))
+        {
+            action.RemoveRow();
+            Toasts.Info("Removed from the team.");
+        }
+        else
+        {
+            action.Fail("That person was already removed.");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task InviteAsync(FormSubmission submission)
+    {
+        Toasts.Success($"Invite sent to {Invite.Email}.", $"{Invite.Name} is invited");
+        return Task.CompletedTask;
+    }
+
+    private sealed class InviteInput
+    {
+        [Required, StringLength(60, MinimumLength = 2)]
+        public string? Name { get; set; }
+
+        [Required, EmailAddress]
+        public string? Email { get; set; }
+    }
+}

@@ -1,6 +1,6 @@
 # Theming and framework integration
 
-KindlingUI owns behavior and structure; a **theme** owns the look. Every element a component renders is a named
+Emblazor owns behavior and structure; a **theme** owns the look. Every element a component renders is a named
 **slot**, and the theme supplies the CSS classes for each slot. State (editing, invalid, selected, open, pending)
 is never a class: it's a `data-` or `aria-` attribute that your CSS or framework variants style.
 
@@ -10,64 +10,64 @@ This guide covers setting up each built-in theme, adjusting it, and writing your
 
 ```csharp
 // Program.cs
-builder.Services.AddKindlingUI(options => options.Theme = KindlingThemes.Bootstrap);
+builder.Services.AddEmblazor(options => options.Theme = EmblazorThemes.Bootstrap);
 ```
 
-Built-in themes: `KindlingThemes.Default`, `Bootstrap`, `Tailwind` and `Shadcn`. To use different themes in
-different parts of one app (a marketing area and an admin area, say), wrap a subtree in `KThemeProvider`:
+Built-in themes: `EmblazorThemes.Default`, `Bootstrap`, `Tailwind` and `Shadcn`. To use different themes in
+different parts of one app (a marketing area and an admin area, say), wrap a subtree in `EThemeProvider`:
 
 ```razor
-<KThemeProvider Theme="KindlingThemes.Tailwind">
+<EThemeProvider Theme="EmblazorThemes.Tailwind">
     @Body
-</KThemeProvider>
+</EThemeProvider>
 ```
 
 ## Default
 
-Nothing to set up. `kindling.css` loads with the first component on the page and styles everything through
-`--k-*` custom properties. It follows the system color scheme, or you can force one with `data-k-mode="dark"`
+Nothing to set up. `emblazor.css` loads with the first component on the page and styles everything through
+`--e-*` custom properties. It follows the system color scheme, or you can force one with `data-e-mode="dark"`
 (or `light`), or a `dark`/`light` class on `<html>`.
 
 Retheme it by overriding tokens:
 
 ```css
 :root {
-    --k-primary: #7c3aed;
-    --k-primary-hover: #6d28d9;
-    --k-radius: 0.25rem;
-    --k-font: "Inter", system-ui, sans-serif;
+    --e-primary: #7c3aed;
+    --e-primary-hover: #6d28d9;
+    --e-radius: 0.25rem;
+    --e-font: "Inter", system-ui, sans-serif;
 }
 ```
 
 The full token list is at the top of section 2 in
-[`kindling.css`](../src/KindlingUI/wwwroot/kindling.css): surfaces (`--k-bg`, `--k-surface`, `--k-muted`, ...),
+[`emblazor.css`](../src/Emblazor/wwwroot/emblazor.css): surfaces (`--e-bg`, `--e-surface`, `--e-muted`, ...),
 text, borders, the `primary`/`danger`/`success`/`warning`/`info` scales, radii, shadows and fonts.
 
 ## Bootstrap 5.3
 
 1. Load Bootstrap's CSS the way you already do (CDN, LibMan, npm, Sass build).
-2. `options.Theme = KindlingThemes.Bootstrap`.
+2. `options.Theme = EmblazorThemes.Bootstrap`.
 
 Components use Bootstrap's own classes (`table`, `form-control`, `btn btn-primary`, `card`, `dropdown-menu`). A
-small adapter stylesheet loads automatically and maps KindlingUI's state attributes onto Bootstrap's variables
+small adapter stylesheet loads automatically and maps Emblazor's state attributes onto Bootstrap's variables
 (for example `data-invalid` gets the `is-invalid` look, a selected grid row uses `--bs-table-bg-state`). Because it
 only uses Bootstrap variables, a customized Bootstrap build or a Bootswatch theme carries through.
 
 Color modes work as in Bootstrap: set `data-bs-theme="dark"` on `<html>` or any container.
 
-See [`samples/KindlingUI.Sample.Bootstrap`](../samples/KindlingUI.Sample.Bootstrap).
+See [`samples/Emblazor.Sample.Bootstrap`](../samples/Emblazor.Sample.Bootstrap).
 
 ## Tailwind CSS v4
 
-Tailwind only generates classes it finds in your source, and it can't look inside the KindlingUI DLL. The package
-carries a manifest of every class its themes use and copies it to `obj/kindling-tailwind.txt` when you build.
+Tailwind only generates classes it finds in your source, and it can't look inside the Emblazor DLL. The package
+carries a manifest of every class its themes use and copies it to `obj/emblazor-tailwind.txt` when you build.
 
-1. `options.Theme = KindlingThemes.Tailwind`.
+1. `options.Theme = EmblazorThemes.Tailwind`.
 2. Point Tailwind at the manifest from your CSS entry file (the path is relative to that file):
 
    ```css
    @import "tailwindcss";
-   @source "../obj/kindling-tailwind.txt";
+   @source "../obj/emblazor-tailwind.txt";
    ```
 
 3. Build your CSS as usual (`npx @tailwindcss/cli -i styles/app.css -o wwwroot/app.css`) and link it from
@@ -75,25 +75,25 @@ carries a manifest of every class its themes use and copies it to `obj/kindling-
 
 Build the project once before the first Tailwind build so the manifest exists. If you set
 `BaseIntermediateOutputPath`, or want the manifest elsewhere, set the MSBuild property
-`KindlingTailwindManifest` to the path you want.
+`EmblazorTailwindManifest` to the path you want.
 
 The theme's classes include `dark:` variants, so dark mode follows whatever `dark` variant you configure (the
 media query by default, or `@custom-variant dark (&:is(.dark *));` for a class toggle).
 
-See [`samples/KindlingUI.Sample.Tailwind`](../samples/KindlingUI.Sample.Tailwind).
+See [`samples/Emblazor.Sample.Tailwind`](../samples/Emblazor.Sample.Tailwind).
 
 ## shadcn look
 
-shadcn/ui is a React copy-paste library, so KindlingUI doesn't wrap it. The Shadcn theme reproduces its look
+shadcn/ui is a React copy-paste library, so Emblazor doesn't wrap it. The Shadcn theme reproduces its look
 with Tailwind utilities on shadcn's CSS variable tokens (`--background`, `--foreground`, `--primary`, `--muted`,
 `--border`, `--ring`, `--radius`, ...).
 
-1. Set up Tailwind as above, with `options.Theme = KindlingThemes.Shadcn`.
+1. Set up Tailwind as above, with `options.Theme = EmblazorThemes.Shadcn`.
 2. Define shadcn's tokens and map them into Tailwind with `@theme inline`, exactly as a shadcn project does. Any
    palette from the shadcn themes page works.
 3. Use the `.dark` class for dark mode: `@custom-variant dark (&:is(.dark *));` plus a `.dark { ... }` token block.
 
-See [`samples/KindlingUI.Sample.Shadcn`](../samples/KindlingUI.Sample.Shadcn) for a complete `app.css`.
+See [`samples/Emblazor.Sample.Shadcn`](../samples/Emblazor.Sample.Shadcn) for a complete `app.css`.
 
 ## Adjusting a theme
 
@@ -103,10 +103,10 @@ Every component takes `Class` (added to its root element) and `Classes` (a class
 to add to). Instance classes are **added** to the theme's classes, never replacing them:
 
 ```razor
-<KGrid TItem="Person" Items="people" Key="p => p.Id" Class="mb-4"
+<EGrid TItem="Person" Items="people" Key="p => p.Id" Class="mb-4"
        Classes="@(new GridClasses { Row = "hover:bg-muted/50", Cell = "py-1" })">
     ...
-</KGrid>
+</EGrid>
 ```
 
 Other attributes you put on a component (`id`, `data-testid`, `aria-*`) pass through to its root element.
@@ -116,13 +116,13 @@ Other attributes you put on a component (`id`, `data-testid`, `aria-*`) pass thr
 Themes are records, so derive a variant with `with`. This replaces the slot's classes everywhere:
 
 ```csharp
-var theme = KindlingThemes.Bootstrap with
+var theme = EmblazorThemes.Bootstrap with
 {
-    Button = KindlingThemes.Bootstrap.Button with { Root = "btn rounded-pill" },
-    Grid = KindlingThemes.Bootstrap.Grid with { Table = "table table-sm table-striped align-middle" },
+    Button = EmblazorThemes.Bootstrap.Button with { Root = "btn rounded-pill" },
+    Grid = EmblazorThemes.Bootstrap.Grid with { Table = "table table-sm table-striped align-middle" },
 };
 
-builder.Services.AddKindlingUI(options => options.Theme = theme);
+builder.Services.AddEmblazor(options => options.Theme = theme);
 ```
 
 If you change Tailwind classes this way, Tailwind won't find them in the manifest. Put the new classes somewhere
@@ -131,16 +131,16 @@ Tailwind scans (the C# file that defines the theme works, since Tailwind reads `
 ### Writing your own theme
 
 Start from the closest built-in theme and replace what you need; everything you don't replace keeps that theme's
-classes. A theme built from scratch (`new KindlingTheme { Name = "acme", ... }`) leaves the components you don't
+classes. A theme built from scratch (`new EmblazorTheme { Name = "acme", ... }`) leaves the components you don't
 set with empty slots, which render unstyled but fully working HTML.
 
 ```csharp
 public static class AcmeTheme
 {
-    public static KindlingTheme Instance { get; } = KindlingThemes.Default with
+    public static EmblazorTheme Instance { get; } = EmblazorThemes.Default with
     {
         Name = "acme",
-        Stylesheet = "css/acme-states.css", // optional: loaded automatically after kindling.css
+        Stylesheet = "css/acme-states.css", // optional: loaded automatically after emblazor.css
         Button = new ButtonClasses
         {
             Root = "acme-button",
@@ -181,7 +181,7 @@ State is always an attribute, so any CSS approach can style it:
 
 ```css
 /* Plain CSS */
-[data-k="grid"] td[data-invalid] { outline: 2px solid crimson; }
+[data-e="grid"] td[data-invalid] { outline: 2px solid crimson; }
 ```
 
 ```html

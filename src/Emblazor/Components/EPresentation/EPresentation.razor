@@ -1,0 +1,130 @@
+@namespace Emblazor
+@using Emblazor.Documents
+@inherits WholeDocumentToolBase<Deck>
+
+@EmblazorAssetsFragment
+@ActionFormFragment(FormName, HandleActionAsync, nameof(EPresentation), Name is not null)
+@if (Document is not null)
+{
+    var editor = Theme.Editor;
+    var own = Classes?.Editor;
+    var theme = Theme.Deck;
+    var slides = Document.Slides;
+    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(Label ?? Text.Presentation)" data-e="presentation" data-e-id="@FormName"
+             data-e-action-form="@ActionForm.IdFor(FormName)" data-e-document="@DocumentId" data-e-readonly="@(!CanSave)" data-e-images="@CanUploadImages"
+             data-e-text="@ToJson(Text)" data-e-classes="@ToJson(ClientClasses())">
+        <div hidden data-permanent="@FormName" data-e-slot="app">
+            <div class="@Slot(editor.Toolbar, own?.Toolbar)" role="toolbar" aria-label="@Text.Toolbar" data-e-slot="toolbar">
+                @if (CanSave)
+                {
+                    <div class="@Slot(editor.Group, own?.Group)">
+                        @Command("undo", "↶", Text.Undo)
+                        @Command("redo", "↷", Text.Redo)
+                    </div>
+                    <div class="@Slot(editor.Group, own?.Group)">
+                        @MenuButton(Text.Slide, "slide")
+                        @MenuButton(Text.Insert, "insert")
+                        @MenuButton(Text.Arrange, "arrange")
+                        @MenuButton(Text.Table, "table")
+                    </div>
+                    <div class="@Slot(editor.Group, own?.Group)">
+                        <select class="@Slot(editor.Select, own?.Select)" aria-label="@Text.BlockStyle" data-e-command="block">
+                            <option value="paragraph">@Text.Paragraph</option>
+                            <option value="heading1">@Text.Heading1</option>
+                            <option value="heading2">@Text.Heading2</option>
+                            <option value="heading3">@Text.Heading3</option>
+                        </select>
+                        <select class="@Slot(editor.Select, own?.Select)" aria-label="@Text.TextSize" data-e-command="size">
+                            @foreach (var size in (int[])[12, 14, 18, 20, 24, 28, 32, 40, 48, 60, 72])
+                            {
+                                <option value="@size">@size</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="@Slot(editor.Group, own?.Group)">
+                        @Command("bold", "B", Text.Bold, toggle: true)
+                        @Command("italic", "I", Text.Italic, toggle: true)
+                        @Command("underline", "U", Text.Underline, toggle: true)
+                        @Command("link", "🔗", Text.Link, toggle: true)
+                        @Command("bullet", "•", Text.BulletList, toggle: true)
+                        @Command("numbered", "1.", Text.NumberedList, toggle: true)
+                    </div>
+                    <div class="@Slot(editor.Group, own?.Group)">
+                        @Command("left", "⇤", Text.AlignLeft, toggle: true)
+                        @Command("center", "↔", Text.AlignCenter, toggle: true)
+                        @Command("right", "⇥", Text.AlignRight, toggle: true)
+                    </div>
+                    <div class="@Slot(editor.Group, own?.Group)">
+                        @Color("color", "A", Text.TextColor, "#000000")
+                        @Color("fill", "▧", Text.FillColor, "#dbeafe")
+                        @Color("stroke", "▢", Text.OutlineColor, "#1d4ed8")
+                        @Color("background", "▦", Text.SlideBackground, "#ffffff")
+                    </div>
+                }
+                <div class="@Slot(editor.Group, own?.Group)">
+                    @Command("present", "▶", Text.Present)
+                </div>
+            </div>
+            <div class="@Slot(theme.Body, Classes?.Body)">
+                <div class="@Slot(theme.SlideList, Classes?.SlideList)" role="listbox" aria-label="@Text.Slides" tabindex="0" data-e-slot="slides"></div>
+                <div class="@Slot(theme.Stage, Classes?.Stage)" data-e-slot="stage"></div>
+            </div>
+            <textarea class="@Slot(theme.Notes, Classes?.Notes)" aria-label="@Text.SpeakerNotes" placeholder="@Text.SpeakerNotes" maxlength="32767" rows="2" readonly="@(!CanSave)" data-e-slot="notes"></textarea>
+        </div>
+        <div class="@Slot(theme.Pages, Classes?.Pages)" data-e-slot="static">
+            @for (var i = 0; i < slides.Count; i++)
+            {
+                var slide = slides[i];
+                <section aria-label="@string.Format(Text.SlideNumber, i + 1, slides.Count)" data-e-slide-page>
+                    <div class="@Slot(theme.Slide, Classes?.Slide)" style="@(slide.Background is null ? null : $"background:{slide.Background}")" data-e-slide>
+                        @foreach (var element in slide.Elements)
+                        {
+                            @Element(element)
+                        }
+                    </div>
+                    @if (slide.Notes is not null)
+                    {
+                        <p class="@Slot(theme.PrintedNotes, Classes?.PrintedNotes)">@slide.Notes</p>
+                    }
+                </section>
+            }
+        </div>
+        <div class="@Slot(editor.Notice, own?.Notice)" role="alert" hidden data-permanent="@(FormName + "-notice")" data-e-slot="notice"></div>
+        <p class="@Slot(editor.Status, own?.Status)" role="status" hidden data-permanent="@(FormName + "-status")" data-e-slot="status"></p>
+        <div hidden data-e-slot="data">@EmbeddedContent()</div>
+    </section>
+}
+
+@code {
+    private RenderFragment Element(SlideElement element) =>
+        @<div style="@PlaceOf(element.Box)" data-e-element="@element.Id" data-kind="@element.Kind.ToString().ToLowerInvariant()">
+            @if (element.Kind == ElementKind.Image)
+            {
+                <img src="@element.Image!.Source" alt="@(element.Image.Alt ?? "")" loading="lazy" />
+            }
+            @if (element.Kind == ElementKind.Shape)
+            {
+                @Outline(element.Box, element.Style ?? new())
+            }
+            @if (element.Kind != ElementKind.Image)
+            {
+                <div style="@LookOf(element.Style)" data-vertical="@element.Style?.Vertical?.ToString().ToLowerInvariant()" data-e-element-text><div>@BlockRenderer.Render(element.Text ?? [], NoClasses, null)</div></div>
+            }
+        </div>;
+
+    private static RenderFragment Outline(ElementBox box, ElementStyle style)
+    {
+        var width = box.Width.ToString(CultureInfo.InvariantCulture);
+        var height = box.Height.ToString(CultureInfo.InvariantCulture);
+        return @<svg viewBox="@($"0 0 {width} {height}")" preserveAspectRatio="none" aria-hidden="true"><path d="@SlideOutline.PathOf(style.Shape ?? SlideShape.Rectangle, box, style.StrokeWidth ?? 0)" fill="@SlideOutline.FillOf(style)" stroke="@(style.Stroke ?? "none")" stroke-width="@((style.StrokeWidth ?? 0).ToString(CultureInfo.InvariantCulture))" stroke-linejoin="round" /></svg>;
+    }
+
+    private RenderFragment Command(string name, string glyph, string label, bool toggle = false) =>
+        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
+
+    private RenderFragment MenuButton(string label, string menu) =>
+        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-haspopup="menu" data-e-menu-button="@menu">@label <span aria-hidden="true" data-e-glyph>▾</span></button>;
+
+    private RenderFragment Color(string name, string glyph, string label, string value) =>
+        @<label class="@Slot(Theme.Editor.Color, Classes?.Editor?.Color)" title="@label"><span data-e-sr-only>@label</span><span aria-hidden="true" data-e-glyph>@glyph</span><input type="color" value="@value" data-e-command="@name" /></label>;
+}

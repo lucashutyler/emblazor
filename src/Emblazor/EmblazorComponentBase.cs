@@ -1,0 +1,96 @@
+using Emblazor.Actions;
+using Emblazor.Rendering;
+using Emblazor.Theming;
+using Microsoft.Extensions.Options;
+
+namespace Emblazor;
+
+/// <summary>Shared plumbing for every Emblazor component: theme resolution, slot classes and ids.</summary>
+public abstract class EmblazorComponentBase : ComponentBase
+{
+    /// <summary>Extra classes for the component's root element, added to the theme's.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Any other attributes, applied to the component's root element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    [CascadingParameter] private EmblazorTheme? CascadingTheme { get; set; }
+
+    [Inject] private IOptions<EmblazorOptions> OptionsAccessor { get; set; } = default!;
+
+    [Inject] private EmblazorRequest RequestState { get; set; } = default!;
+
+    protected EmblazorTheme Theme => CascadingTheme ?? OptionsAccessor.Value.Theme;
+
+    protected EmblazorStrings Strings => OptionsAccessor.Value.Strings;
+
+    /// <summary>True while serving an action request, when only the action form and any requested region matter.</summary>
+    protected bool IsActionRequest => RequestState.IsAction;
+
+    private protected bool IsStaticPreview => OptionsAccessor.Value.StaticPreview;
+
+    private protected EmblazorRequest PageRequest => RequestState;
+
+    /// <summary>Classes for the root element: theme slot, instance slot, then <see cref="Class"/>.</summary>
+    protected string? RootClass(string? themeSlot, string? instanceSlot) =>
+        Css.Join(themeSlot, instanceSlot, Class, AdditionalAttributes?.GetValueOrDefault("class") as string);
+
+    /// <summary>Classes for a non-root slot. Instance classes are added to the theme's, never replacing them.</summary>
+    protected static string? Slot(string? themeSlot, string? instanceSlot) => Css.Join(themeSlot, instanceSlot);
+
+    protected static string? Slot(string? themeSlot, string? instanceSlot, string? variantTheme, string? variantInstance) =>
+        Css.Join(themeSlot, instanceSlot, variantTheme, variantInstance);
+
+    /// <summary>A page-unique id for ARIA relationships. Only needs to be unique within one response.</summary>
+    protected string NewId(string prefix = "e") => RequestState.NextId(prefix);
+
+    private protected static string FormNameFor(string prefix, string? name) => EmblazorRequest.FormNameFor(prefix, name);
+
+    /// <summary>Links styles and the runtime the first time any component renders on a page.</summary>
+    private protected static RenderFragment EmblazorAssetsFragment { get; } = builder =>
+    {
+        builder.OpenComponent<EmblazorAssets>(0);
+        builder.CloseComponent();
+    };
+
+    /// <summary>The hidden form this component's server actions post through.</summary>
+    private protected RenderFragment ActionFormFragment(string formName, Func<EmblazorAction, Task> onAction, string owner, bool hasExplicitName, bool refreshAfterPlainPost = false) => builder =>
+    {
+        builder.OpenComponent<ActionForm>(0);
+        builder.AddComponentParameter(1, nameof(ActionForm.FormName), formName);
+        builder.AddComponentParameter(2, nameof(ActionForm.OnAction), EventCallback.Factory.Create(this, onAction));
+        builder.AddComponentParameter(3, nameof(ActionForm.Owner), owner);
+        builder.AddComponentParameter(4, nameof(ActionForm.HasExplicitName), hasExplicitName);
+        builder.AddComponentParameter(5, nameof(ActionForm.RefreshAfterPlainPost), refreshAfterPlainPost);
+        builder.CloseComponent();
+    };
+
+    /// <summary>Runs <paramref name="load"/>, then renders <paramref name="content"/>, after earlier siblings initialized.</summary>
+    private protected static RenderFragment DeferredFragment(Func<Task> load, RenderFragment content) => builder =>
+    {
+        builder.OpenComponent<Deferred>(0);
+        builder.AddComponentParameter(1, nameof(Deferred.Load), load);
+        builder.AddComponentParameter(2, nameof(Deferred.Content), content);
+        builder.CloseComponent();
+    };
+
+    /// <summary>
+    /// Renders a component's root, wrapped as the response's region when this request is the client asking for that
+    /// component's rendering at the new URL (see <see cref="EmblazorRequest.RegionQueries"/>).
+    /// </summary>
+    private protected RenderFragment RootOrRegion(string id, RenderFragment root) => !PageRequest.RegionQueries.Contains(id) ? root : builder =>
+    {
+        builder.OpenComponent<EmblazorRegion>(0);
+        builder.AddComponentParameter(1, nameof(EmblazorRegion.Id), id);
+        builder.AddComponentParameter(2, nameof(EmblazorRegion.ChildContent), root);
+        builder.CloseComponent();
+    };
+
+    /// <summary>Wraps the one region an action response returns as server-rendered HTML.</summary>
+    private protected static RenderFragment RegionFragment(RenderFragment content) => builder =>
+    {
+        builder.OpenComponent<EmblazorRegion>(0);
+        builder.AddComponentParameter(1, nameof(EmblazorRegion.ChildContent), content);
+        builder.CloseComponent();
+    };
+}

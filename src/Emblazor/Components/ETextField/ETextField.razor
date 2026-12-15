@@ -1,0 +1,85 @@
+@namespace Emblazor
+@inherits EmblazorFieldBase<string?>
+
+@EmblazorAssetsFragment
+@StandaloneActionForm
+<div class="@FieldRootClass(Theme.TextField.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
+     data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
+    @if (EffectiveLabel is not null)
+    {
+        <label for="@InputId" class="@Slot(Theme.TextField.Label, Classes?.Label)">
+            @EffectiveLabel@if (IsRequired)
+            {
+                <span class="@Slot(Theme.TextField.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+            }
+        </label>
+    }
+    @if (Prefix is not null || Suffix is not null)
+    {
+        <div class="@Slot(Theme.TextField.Group, Classes?.Group)">
+            @if (Prefix is not null)
+            {
+                <span class="@Slot(Theme.TextField.Adornment, Classes?.Adornment)">@Prefix</span>
+            }
+            @Control
+            @if (Suffix is not null)
+            {
+                <span class="@Slot(Theme.TextField.Adornment, Classes?.Adornment)">@Suffix</span>
+            }
+        </div>
+    }
+    else
+    {
+        @Control
+    }
+    @if (Hint is not null)
+    {
+        <p id="@HintId" class="@Slot(Theme.TextField.Hint, Classes?.Hint)">@Hint</p>
+    }
+    <p id="@ErrorId" class="@Slot(Theme.TextField.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    @if (HasStandaloneAction)
+    {
+        <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
+    }
+</div>
+
+@code {
+    [Parameter] public TextFieldType Type { get; set; } = TextFieldType.Text;
+
+    /// <summary>Renders a textarea.</summary>
+    [Parameter] public bool Multiline { get; set; }
+
+    [Parameter] public int Rows { get; set; } = 3;
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public RenderFragment? Prefix { get; set; }
+
+    [Parameter] public RenderFragment? Suffix { get; set; }
+
+    [Parameter] public TextFieldClasses? Classes { get; set; }
+
+    private protected override string ComponentName => "ETextField";
+
+    private bool IsMultiline => Multiline || Metadata?.IsMultiline == true;
+
+    private string InputType => Type switch
+    {
+        TextFieldType.Email => "email",
+        TextFieldType.Password => "password",
+        TextFieldType.Search => "search",
+        TextFieldType.Tel => "tel",
+        TextFieldType.Url => "url",
+        _ => Metadata?.InputType is "email" or "url" or "tel" or "password" ? Metadata.InputType : "text",
+    };
+
+    private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
+
+    private RenderFragment Control => IsMultiline
+        ? @<textarea @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" rows="@Rows"
+                     placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+                     aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Textarea, Classes?.Textarea), InputExtraClass)">@CurrentInputValue</textarea>
+        : @<input @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="@InputType"
+                  value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+                  aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Input, Classes?.Input), InputExtraClass)" />;
+}

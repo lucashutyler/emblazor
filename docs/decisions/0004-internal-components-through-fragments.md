@@ -8,12 +8,12 @@ components as tags, so an `internal` component can't be written as `<ActionForm 
 
 ## Decision
 
-`KindlingComponentBase` exposes them as `private protected` `RenderFragment` members (`KindlingAssetsFragment`,
+`EmblazorComponentBase` exposes them as `private protected` `RenderFragment` members (`EmblazorAssetsFragment`,
 `ActionFormFragment(...)`, `DeferredFragment(...)`, `RegionFragment(...)`). Each builds the internal component with
-`RenderTreeBuilder.OpenComponent<T>()`. Component markup writes `@ActionFormFragment(FormName, HandleActionAsync, "KButton")`.
+`RenderTreeBuilder.OpenComponent<T>()`. Component markup writes `@ActionFormFragment(FormName, HandleActionAsync, "EButton")`.
 
 ## Consequences
 
 - The public surface stays small: consumers can't take a dependency on these pieces.
-- Every component inherits `KindlingComponentBase`, which also provides `Theme`, `Strings`, slot class merging
+- Every component inherits `EmblazorComponentBase`, which also provides `Theme`, `Strings`, slot class merging
   and stable form-name derivation.

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(EmblazorTargetFrameworks)</TargetFrameworks>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Emblazor/Emblazor.csproj" />
+    <ProjectReference Include="../../src/Emblazor.Analyzers/Emblazor.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Emblazor.Sample/Data/Person.cs;../Emblazor.Sample/Data/PeopleStore.cs;../Emblazor.Sample/Data/DocumentStore.cs;../Emblazor.Sample/Data/ImageStore.cs;../Emblazor.Sample/Data/SampleDocuments.cs;../Emblazor.Sample/Data/SampleDecks.cs;../Shared/Onboarding.cs" Link="Data/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

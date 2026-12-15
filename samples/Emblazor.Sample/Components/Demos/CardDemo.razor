@@ -1,0 +1,50 @@
+@page "/components/card"
+@attribute [Demo("Card", DemoCategory.Layout, Description = "A surface with a header, body and footer. With an Href the whole card is a link, and its title is the link's accessible name.")]
+@inject EmblazorToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Parts" Description="Title, Description and Actions form the header; ChildContent is the body; Footer sits at the bottom." Snippet="parts">
+        @* snippet:parts *@
+        <ECard Title="Team plan" Description="Billed yearly">
+            <Actions>
+                <EMenu Name="plan" AriaLabel="Plan options" Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">
+                    <Trigger>⋯</Trigger>
+                    <ChildContent>
+                        <EMenuItem Name="renew" OnClick="Renew">Renew now</EMenuItem>
+                        <EMenuItem Href="/components/card">Compare plans</EMenuItem>
+                    </ChildContent>
+                </EMenu>
+            </Actions>
+            <ChildContent>
+                <p>Up to 25 seats, priority support and single sign-on.</p>
+            </ChildContent>
+            <Footer>
+                <EButton Size="ButtonSize.Small">Upgrade</EButton>
+                <EButton Size="ButtonSize.Small" Variant="ButtonVariant.Ghost">Cancel</EButton>
+            </Footer>
+        </ECard>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Linked cards" Description="Href makes the whole card clickable. The title is the link, so a screen reader hears a short name, not the whole card. Actions and the footer stay clickable." Snippet="linked">
+        @* snippet:linked *@
+        <div class="demo-row">
+            <ECard Title="Buttons" Description="Actions and links" Href="/components/button">
+                <Header><EBadge Variant="BadgeVariant.Info">Actions</EBadge></Header>
+                <ChildContent>Server actions, confirmation and pending states.</ChildContent>
+            </ECard>
+            <ECard Title="Menus" Description="Dropdowns on the Popover API" Href="/components/menu">
+                <Header><EBadge Variant="BadgeVariant.Secondary">Overlays</EBadge></Header>
+                <ChildContent>Keyboard navigation and typeahead.</ChildContent>
+                <Footer><a href="/components/tooltip">Also see tooltips</a></Footer>
+            </ECard>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(ECard)" />
+</DemoPage>
+
+@code {
+    private void Renew() => Toasts.Success("Renewed for another year.");
+}

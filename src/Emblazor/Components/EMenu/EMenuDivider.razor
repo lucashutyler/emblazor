@@ -1,0 +1,8 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+
+<div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Divider, Menu?.Classes?.Divider)" role="separator"></div>
+
+@code {
+    [CascadingParameter] private EMenu? Menu { get; set; }
+}

@@ -10,17 +10,17 @@ rows, and several people may edit one document. The save and sync protocol is in
 
 ## Decision
 
-**Names.** The components are `KSpreadsheet`, `KDocumentEditor` and `KPresentation`. `KDocEditor` is dropped: no other
-component abbreviates, and `KDocument` would be confused with the three tools' documents. Their models are `Workbook`,
+**Names.** The components are `ESpreadsheet`, `EDocumentEditor` and `EPresentation`. `EDocEditor` is dropped: no other
+component abbreviates, and `EDocument` would be confused with the three tools' documents. Their models are `Workbook`,
 `TextDocument` and `Deck` (`SpreadsheetDocument` is the Open XML SDK's name for something else). Each component takes
 a `DocumentId`, a `DocumentProvider` and `OnSave`, and optionally an `EditorName` to show other people (0013). The
 provider is a delegate, not a value, so that a save request never opens the document just to render the page.
 
-**One package.** The tools ship inside `KindlingUI`. The runtime imports `components/{type}.js` relative to its own
-URL and only on pages that use that type (`load` in `kindling.js`), so the cost is package size, not page weight. A
+**One package.** The tools ship inside `Emblazor`. The runtime imports `components/{type}.js` relative to its own
+URL and only on pages that use that type (`load` in `emblazor.js`), so the cost is package size, not page weight. A
 second package would need a module registry across packages and could drift from the protocol's version.
 
-**Storage.** `TextDocument` and `Deck` are loaded and stored whole. A sheet can't be, so `KSpreadsheet` reads and
+**Storage.** `TextDocument` and `Deck` are loaded and stored whole. A sheet can't be, so `ESpreadsheet` reads and
 writes through `IWorkbookStore`: read a range of rows by position, read and write rows by id, insert and delete rows
 in order, a few aggregates, and the document's header, change log and check-outs (0013), with one change set written
 in one transaction. `Workbook` implements it in memory over one serialized value, which is all a small sheet needs. A
@@ -36,7 +36,7 @@ blank rows, and typing there creates the rows down to that point.
 
 **How a sheet reaches the browser.** By range. The page embeds the sheet list, the row counts, the columns and the
 first range, overscan included. After that the browser asks for more with a `range` action on the component's form
-(0013), which calls the store with a position and a count, as `KGrid`'s `ItemsProvider` is called with a page.
+(0013), which calls the store with a position and a count, as `EGrid`'s `ItemsProvider` is called with a page.
 
 **Overscan.** A read asks for well more than is visible: provisionally 100 rows when 30 show, and at least three times
 the visible rows on a taller screen, within the range cap. At rest the extra rows are split above and below; after a
@@ -69,11 +69,11 @@ cells, whose dependency graph covers only what is loaded.
 
 **HTML first, and what works without JavaScript.** Each tool renders a read-only view:
 
-- `KSpreadsheet`: a `<table>` of one range of one sheet (provisionally 100 rows by 26 columns), with row and column
+- `ESpreadsheet`: a `<table>` of one range of one sheet (provisionally 100 rows by 26 columns), with row and column
   headers, the row count and a note that formula results are as last calculated. Sheet tabs and the next and previous
   range are ordinary links, using 0007's query keys, answered by the same range read.
-- `KDocumentEditor`: the document as semantic HTML.
-- `KPresentation`: one `<section>` per slide, in reading order, printable.
+- `EDocumentEditor`: the document as semantic HTML.
+- `EPresentation`: one `<section>` per slide, in reading order, printable.
 
 Without JavaScript the tools don't edit, import or export. Download and upload as a no-JS editing path was rejected: a
 download needs a file response the page can't give, which means a library endpoint. In a static preview (0010) nothing
@@ -82,7 +82,7 @@ they need a server.
 
 **Zero client-side dependencies.** Everything in the browser is our own plain ES modules. No vendored parser and no
 WebAssembly. Module workers (`new Worker(url, { type: 'module' })`) are part of the plain-module runtime: they load
-our own files from `_content/KindlingUI/`, resolved from `import.meta.url` like component modules, so a `worker-src
+our own files from `_content/Emblazor/`, resolved from `import.meta.url` like component modules, so a `worker-src
 'self'` policy allows them. No blob or inline workers, no shared workers and no service worker (it would need a script
 at the consumer's site root). There is no main-thread fallback: every browser we support has module workers.
 
@@ -98,20 +98,20 @@ document session; what makes this work is stored with the document. Showing edit
 which means a library-owned endpoint and a connection per tab. That is left to a later ADR; a sync response is already
 what such a channel would carry.
 
-**DOM, not canvas, for all three.** `KSpreadsheet` is a virtualized DOM grid: only visible rows and cells exist as
-elements, and they are reused while scrolling. `KDocumentEditor` edits real DOM through the platform's editing
-support, with our model as the source of truth. `KPresentation` positions DOM elements, with SVG for shapes, and draws
+**DOM, not canvas, for all three.** `ESpreadsheet` is a virtualized DOM grid: only visible rows and cells exist as
+elements, and they are reused while scrolling. `EDocumentEditor` edits real DOM through the platform's editing
+support, with our model as the source of truth. `EPresentation` positions DOM elements, with SVG for shapes, and draws
 only the thumbnails in view. So every part takes slot classes from the theme, state stays in `data-` attributes, and
 in-cell editing, IME composition (issue 38), selection and assistive technology use what the platform provides. The
 spreadsheet is a `role="grid"` with `aria-rowcount`, `aria-colcount` and row and column indexes, focus on a real cell,
-and a live region for announcements. Slot names reuse `KGrid`'s where the concept is the same and follow issue 48's
+and a live region for announcements. Slot names reuse `EGrid`'s where the concept is the same and follow issue 48's
 vocabulary when it lands. A canvas layer needs a new ADR, measurements from issue 111 showing that the DOM can't meet
 a budget, and an answer for theme tokens and a parallel accessible tree.
 
 ## Consequences
 
 - Invariant 5 bends for reads. `range`, `load` and the heartbeat call the tool's own store during an action request,
-  as `KAutocomplete`'s search does, and their responses are data, not a compact result. A range is bounded
+  as `EAutocomplete`'s search does, and their responses are data, not a compact result. A range is bounded
   (provisionally 20,000 cells); other data components still skip their queries, and saves stay small.
 - Invariant 3 holds to the letter and stretches in spirit: a large sheet needs a store written by the consumer. It is
   storage code, like an `ItemsProvider`, not an endpoint, middleware or JavaScript, but it is much more of it.
@@ -142,5 +142,5 @@ What building the three tools settled or changed:
 - **Files.** A deck is exported as `*.slides.json`, and opening one adds its slides after the current one. A document is
   exported as Markdown, and opens Markdown, HTML and plain text.
 - **The clipboard** between the tools, and from other programs, is `text/html` and `text/plain` read through an
-  allow-list. `tests/KindlingUI.BrowserTests/Fixtures` holds payloads with what each has to become. They are written for
+  allow-list. `tests/Emblazor.BrowserTests/Fixtures` holds payloads with what each has to become. They are written for
   this repository after what those programs produce, not captured from them.

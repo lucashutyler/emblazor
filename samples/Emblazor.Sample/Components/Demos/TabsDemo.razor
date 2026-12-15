@@ -1,0 +1,51 @@
+@page "/components/tabs"
+@attribute [Demo("Tabs", DemoCategory.Navigation, Description = "Accessible tabs that are links first: each tab points at ?tab=name and the server shows its panel. With JavaScript, switching is instant and the URL follows along.")]
+@inject EmblazorToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Tabs" Snippet="tabs"
+                 Description="Click a tab or use the arrow keys, Home and End. The URL changes in place, so a reload or a shared link opens the same tab. Without JavaScript the tabs are plain links.">
+        @* snippet:tabs *@
+        <ETabs AriaLabel="Account">
+            <ETab Title="Profile" Name="profile">
+                <p>Your name, photo and the way others see you.</p>
+            </ETab>
+            <ETab Title="Billing" Name="billing">
+                <p>Your plan renews on the first of every month.</p>
+            </ETab>
+            <ETab Title="Notifications" Name="notifications">
+                <p>Choose which emails you get and how often.</p>
+            </ETab>
+            <ETab Title="Danger zone" Name="danger" Disabled>
+                <p>Only owners can delete the account.</p>
+            </ETab>
+        </ETabs>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Several on one page" Snippet="named"
+                 Description="Name prefixes the URL key (?project.tab=activity), so each set of tabs keeps its own state. Server actions inside any panel keep working, because every panel is rendered.">
+        @* snippet:named *@
+        <ETabs Name="project" AriaLabel="Project">
+            <ETab Title="Overview" Name="overview">
+                <p>Emblazor is on track for the next release.</p>
+            </ETab>
+            <ETab Title="Activity" Name="activity">
+                <div class="demo-row">
+                    <EButton Name="refresh-activity" OnClick="RefreshActivity" Variant="ButtonVariant.Outline">Refresh activity</EButton>
+                </div>
+            </ETab>
+            <ETab Title="Settings" Name="settings">
+                <p>Visibility, members and integrations.</p>
+            </ETab>
+        </ETabs>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(ETabs)" />
+    <DemoApi For="typeof(ETab)" />
+</DemoPage>
+
+@code {
+    private void RefreshActivity() => Toasts.Success("Activity refreshed on the server.");
+}

@@ -1,4 +1,4 @@
-# 0007: KGrid works in client mode or server mode, decided by its parameters
+# 0007: EGrid works in client mode or server mode, decided by its parameters
 
 ## Context
 

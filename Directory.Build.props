@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <KindlingTargetFrameworks>net10.0</KindlingTargetFrameworks>
-    <KindlingTargetFrameworks Condition="'$(NETCoreSdkVersion)' != '' AND $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">net10.0;net11.0</KindlingTargetFrameworks>
+    <EmblazorTargetFrameworks>net10.0</EmblazorTargetFrameworks>
+    <EmblazorTargetFrameworks Condition="'$(NETCoreSdkVersion)' != '' AND $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0'))">net10.0;net11.0</EmblazorTargetFrameworks>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -15,12 +15,12 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Authors>KindlingUI contributors</Authors>
-    <Copyright>Copyright © KindlingUI contributors</Copyright>
+    <Authors>Emblazor contributors</Authors>
+    <Copyright>Copyright © Emblazor contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/lucashutyler/kindling-ui</RepositoryUrl>
+    <RepositoryUrl>https://github.com/lucashutyler/emblazor</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>https://github.com/lucashutyler/kindling-ui</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/lucashutyler/emblazor</PackageProjectUrl>
     <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix>preview</VersionSuffix>
   </PropertyGroup>

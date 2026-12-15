@@ -1,0 +1,24 @@
+@page "/probe/tree"
+@inject EnumerationProbe Probe
+@inject PeopleStore People
+@inject EmblazorToasts Toasts
+
+<PageTitle>Tree probe</PageTitle>
+
+<ETreeView TItem="OrgNode" Name="org" Items="Departments()" Key="n => n.Id" ItemText="n => n.Name"
+           HasChildren="n => n.IsDepartment" ChildrenProvider="LoadPeople"
+           SelectionMode="TreeSelectionMode.Multiple" OnSelectionChanged="Selected" />
+
+<ETreeView TItem="OrgNode" Name="single" Items="OrgNode.Chart(People.Query())" Key="n => n.Id" ItemText="n => n.Name"
+           ChildrenOf="n => n.Children" SelectionMode="TreeSelectionMode.Single" OnSelectionChanged="Selected" />
+
+@code {
+    private IEnumerable<OrgNode> Departments() =>
+        Probe.Query().Select(p => p.Department).Distinct().AsEnumerable().Order().Select(d => OrgNode.ForDepartment(d));
+
+    private ValueTask<IEnumerable<OrgNode>> LoadPeople(ETreeChildrenRequest request) =>
+        ValueTask.FromResult(OrgNode.PeopleIn(People, request.Key));
+
+    private void Selected(TreeSelection selection) =>
+        Toasts.Info($"Selected: {string.Join(", ", selection.Keys)}");
+}

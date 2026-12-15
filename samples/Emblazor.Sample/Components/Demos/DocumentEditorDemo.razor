@@ -1,0 +1,29 @@
+@page "/components/document-editor"
+@attribute [Demo("Document editor", DemoCategory.Documents, Description = "A document editor with headings, lists, links, images and tables that saves as it's written in. A paragraph belongs to whoever is writing in it, so several people can work on one document.")]
+@inject DocumentStore Documents
+@inject ImageStore Images
+
+<DemoPage>
+    <DemoSection Title="Editing" Description="Type, or start a line with #, -, 1. or [ ] for a heading or a list. Paste from Word, Google Docs, a web page or a spreadsheet, drop in an image, or open a Markdown file. Open this page in two tabs to see the other one's changes arrive." Snippet="editing">
+        @* snippet:editing *@
+        <EDocumentEditor Name="proposal" DocumentId="proposal" Label="Proposal" DocumentProvider="OpenAsync" OnSave="Save" OnImageUpload="Images.ReceiveAsync" />
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Read-only" Description="Without OnSave nothing can be edited. What others change still shows." Snippet="readonly">
+        @* snippet:readonly *@
+        <EDocumentEditor Name="proposal-view" DocumentId="proposal" Label="Proposal, read-only" DocumentProvider="OpenAsync" />
+        @* /snippet *@
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private Task<TextDocument> OpenAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(TextDocument.Load(Documents.Read("proposal", SampleDocuments.Proposal)));
+
+    private void Save(TextDocumentChanges changes) => Documents.Update("proposal", SampleDocuments.Proposal, stored =>
+    {
+        var document = TextDocument.Load(stored);
+        return changes.ApplyTo(document) ? document.ToArray() : null;
+    });
+}

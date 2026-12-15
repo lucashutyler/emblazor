@@ -1,0 +1,17 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+
+@EmblazorAssetsFragment
+<span @attributes="AdditionalAttributes" class="@RootClass(Theme.Spinner.Root, Classes?.Root)" role="status">
+    <span class="@Css.Join(Slot(Theme.Spinner.Indicator, Classes?.Indicator), Slot(Theme.Spinner.Size(Size), Classes?.Size(Size)))" aria-hidden="true"></span>
+    <span data-e-sr-only>@(Label ?? Strings.Loading)</span>
+</span>
+
+@code {
+    [Parameter] public SpinnerSize Size { get; set; } = SpinnerSize.Medium;
+
+    /// <summary>What's loading, for assistive technology. It isn't shown. Defaults to the Loading string.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter] public SpinnerClasses? Classes { get; set; }
+}

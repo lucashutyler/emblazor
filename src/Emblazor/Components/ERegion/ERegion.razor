@@ -1,0 +1,16 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+@implements IDisposable
+
+@RootOrRegion(Id, RenderRoot)
+
+@code {
+    private void RenderRoot(RenderTreeBuilder __builder)
+    {
+        <div @attributes="AdditionalAttributes" class="@RootClass(null, null)" data-e-region data-e-id="@Id">
+            <CascadingValue Value="this" IsFixed="true">
+                @ChildContent
+            </CascadingValue>
+        </div>
+    }
+}

@@ -1,0 +1,71 @@
+@using System.ComponentModel.DataAnnotations
+
+<EForm Model="Model" Name="profile">
+    <ENumericField @bind-Value="Model.Age" />
+    <ENumericField @bind-Value="Model.Budget" />
+    <EDateField @bind-Value="Model.Birthday" />
+    <EDateTimeField @bind-Value="Model.Meeting" />
+    <ETimeField @bind-Value="Model.Alarm" />
+    <ESelect @bind-Value="Model.Tier" />
+    <ESelect @bind-Value="Model.Size" Placeholder="Pick a size">
+        <EOption Value="@("S")">Small</EOption>
+        <EOption Value="@("M")">Medium</EOption>
+        <EOption Value="@("L")" Disabled>Large</EOption>
+    </ESelect>
+    <ECheckbox @bind-Value="Model.Newsletter" />
+    <ECheckbox @bind-Value="Model.Consent" />
+    <ESwitch @bind-Value="Model.Alerts" />
+    <ERadioGroup @bind-Value="Model.Contact" />
+</EForm>
+
+@code {
+    public enum Tier
+    {
+        Free,
+        [Display(Name = "Pro plan")]
+        Pro,
+        Enterprise,
+    }
+
+    public enum ContactMethod
+    {
+        Email,
+        Phone,
+    }
+
+    public sealed class Profile
+    {
+        [Required, Range(18, 120), Display(Name = "Age")]
+        public int Age { get; set; } = 30;
+
+        [Range(typeof(decimal), "0", "5000")]
+        public decimal? Budget { get; set; }
+
+        [Required, Range(typeof(DateOnly), "1900-01-01", "2030-12-31"), Display(Name = "Birthday")]
+        public DateOnly? Birthday { get; set; } = new(1990, 5, 17);
+
+        [Range(typeof(DateTime), "2026-01-01", "2026-12-31")]
+        public DateTime? Meeting { get; set; } = new(2026, 3, 4, 9, 30, 0);
+
+        public TimeOnly Alarm { get; set; } = new(6, 45);
+
+        [Display(Name = "Plan")]
+        public Tier Tier { get; set; } = Tier.Pro;
+
+        [Required, Display(Name = "Size")]
+        public string? Size { get; set; } = "M";
+
+        [Required, Display(Name = "Send me the newsletter")]
+        public bool Newsletter { get; set; } = true;
+
+        public bool? Consent { get; set; }
+
+        [Display(Name = "Alerts")]
+        public bool Alerts { get; set; }
+
+        [Required, Display(Name = "Contact me by")]
+        public ContactMethod? Contact { get; set; }
+    }
+
+    [Parameter] public Profile Model { get; set; } = new();
+}

@@ -8,14 +8,15 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 |---|----------|
 | [0001](0001-target-frameworks.md) | Target .NET 10 (LTS) and add .NET 11 when the SDK supports it |
 | [0002](0002-action-protocol.md) | The action protocol between the runtime and the page |
-| [0003](0003-non-generic-kform.md) | KForm is not generic; generic components need an explicit type with method-group handlers |
+| [0003](0003-non-generic-eform.md) | EForm is not generic; generic components need an explicit type with method-group handlers |
 | [0004](0004-internal-components-through-fragments.md) | Internal components render through fragments on the base class |
 | [0005](0005-toasts-across-redirects.md) | Toasts survive a redirect in a short-lived cookie |
 | [0006](0006-theme-adapter-stylesheets.md) | Themes may ship an adapter stylesheet for state styling |
-| [0007](0007-grid-client-and-server-modes.md) | KGrid works in client mode or server mode, decided by its parameters |
+| [0007](0007-grid-client-and-server-modes.md) | EGrid works in client mode or server mode, decided by its parameters |
 | [0008](0008-test-runner-and-browsers.md) | Microsoft.Testing.Platform, and a configurable Chromium for browser tests |
-| [0009](0009-kui0001-handler-state-analyzer.md) | How KUI0001 decides what a handler is and which state is stale |
+| [0009](0009-emb0001-handler-state-analyzer.md) | How EMB0001 decides what a handler is and which state is stale |
 | [0010](0010-static-preview.md) | A static preview answers actions in the browser |
 | [0011](0011-region-queries.md) | State kept in the URL updates one component with a region query |
 | [0012](0012-advanced-tools.md) | How the spreadsheet, document editor and presentation fit the invariants and the package |
 | [0013](0013-live-save-protocol.md) | Live saves are change sets, the last save wins, and a heartbeat syncs |
+| [0014](0014-the-name.md) | The name is Emblazor, and what carries it |

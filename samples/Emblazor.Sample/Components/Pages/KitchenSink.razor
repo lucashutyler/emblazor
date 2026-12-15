@@ -1,0 +1,301 @@
+@page "/components"
+@using Emblazor.Sample.Components.Demos
+@using Microsoft.AspNetCore.Http
+@inject PeopleStore People
+@inject DocumentStore Documents
+@inject EmblazorToasts Toasts
+
+<PageTitle>Components · Emblazor</PageTitle>
+<article class="demo-page">
+    <header class="demo-page__header">
+        <h1 class="demo-page__title">Kitchen sink</h1>
+        <p class="demo-page__lead">Every component on one page, all of them live. Follow a title for that component's options, code and API.</p>
+    </header>
+
+    <h2 class="sink-heading">Data</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(GridDemo)" Wide>
+            <EGrid TItem="Person" Name="sink" Items="People.Query().OrderBy(p => p.Id).Take(6)" Key="p => p.Id" OnRowUpdated="SavePerson">
+                <EColumn Field="p => p.Name" Editable Sortable Filterable />
+                <EColumn Field="p => p.Department" Editable Sortable />
+                <EColumn Field="p => p.Salary" Format="C0" Editable Sortable />
+                <EColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Sortable />
+            </EGrid>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ChartDemo)" Wide>
+            <div class="demo-grid">
+                <EChart Items="_headcount" Type="ChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
+                    <EChartSeries Title="Active" Value="d => d.Active" />
+                    <EChartSeries Title="Away" Value="d => d.Away" />
+                </EChart>
+                <EChart Items="_headcount" Type="ChartType.Donut" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department">
+                    <EChartSeries Title="People" Value="d => d.Active + d.Away" />
+                </EChart>
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TreeViewDemo)">
+            <ETreeView TItem="OrgNode" Name="sink-org" Items="_organization" ChildrenOf="n => n.Children" ItemText="n => n.Name" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ChipDemo)">
+            <div class="demo-row">
+                <EChip>Design</EChip>
+                <EChip Removable>Remote</EChip>
+                <EChip Removable>Full-time</EChip>
+            </div>
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Documents</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(DocumentEditorDemo)" Wide>
+            <EDocumentEditor Name="sink-proposal" DocumentId="sink-proposal" Label="Proposal" DocumentProvider="OpenProposalAsync" OnSave="SaveProposal" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(PresentationDemo)" Wide>
+            <EPresentation Name="sink-kickoff" DocumentId="sink-kickoff" Label="Kickoff" DocumentProvider="OpenKickoffAsync" OnSave="SaveKickoff" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(SpreadsheetDemo)" Wide>
+            <ESpreadsheet Name="sink-budget" DocumentId="sink-budget" Label="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Forms</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(FormDemo)">
+            <EForm Model="Signup" Name="sink-signup" OnValidSubmit="SignUp" ResetOnSuccess>
+                <ETextField @bind-Value="Signup.Name" />
+                <ETextField @bind-Value="Signup.Email" Type="TextFieldType.Email" />
+                <EButton Type="ButtonType.Submit">Sign up</EButton>
+            </EForm>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TextFieldDemo)">
+            <div class="demo-stack">
+                <ETextField TValue="string" Name="sink-title" Label="Job title" Placeholder="Staff engineer" />
+                <ETextField TValue="string" Name="sink-notes" Label="Notes" Multiline />
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(NumericFieldDemo)">
+            <ENumericField TValue="int" Name="sink-seats" Label="Seats" Value="5" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(DateFieldDemo)">
+            <div class="demo-stack">
+                <EDateField TValue="DateOnly?" Name="sink-date" Label="Start date" />
+                <ETimeField TValue="TimeOnly?" Name="sink-time" Label="Standup" />
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(SelectDemo)">
+            <ESelect TValue="Department" Name="sink-department" Label="Department" Value="Department.Design" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(AutocompleteDemo)">
+            <EAutocomplete Name="sink-city" Label="City" Options="Cities" Placeholder="Start typing a city" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(CheckboxDemo)">
+            <div class="demo-stack">
+                <ECheckbox TValue="bool" Name="sink-newsletter" Label="Newsletter" Value="true" />
+                <ESwitch TValue="bool" Name="sink-public" Label="Public profile" />
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(RadioGroupDemo)">
+            <ERadioGroup TValue="string" Name="sink-shipping" Label="Shipping" Value="@("standard")">
+                <EOption Value="@("standard")">Standard</EOption>
+                <EOption Value="@("express")">Express</EOption>
+                <EOption Value="@("pickup")">Pick up</EOption>
+            </ERadioGroup>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(FileUploadDemo)">
+            <EFileUpload TValue="IFormFile" Name="sink-notes-file" Label="Notes" Accept=".txt,.md" MaxFileSize="64 * 1024" OnUpload="Uploaded" />
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Actions and overlays</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(ButtonDemo)">
+            <div class="demo-row">
+                <EButton Name="sink-greet" OnClick="Greet">Say hello</EButton>
+                <EButton Variant="ButtonVariant.Secondary">Secondary</EButton>
+                <EButton Variant="ButtonVariant.Outline">Outline</EButton>
+                <EButton Variant="ButtonVariant.Danger">Danger</EButton>
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(DialogDemo)">
+            <EButton OpenDialog="sink-terms" Variant="ButtonVariant.Outline">Read the terms</EButton>
+            <EDialog Name="sink-terms" Title="Terms of service">
+                <p>Be kind, ship small changes, and write tests for them.</p>
+            </EDialog>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(MenuDemo)">
+            <EMenu Name="sink-document" Text="Document">
+                <EMenuItem Name="publish" OnClick="Publish">Publish</EMenuItem>
+                <EMenuDivider />
+                <EMenuItem Href="/components/menu">More menus</EMenuItem>
+            </EMenu>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TooltipDemo)">
+            <ETooltip Text="Copies the page's link to the clipboard">
+                <EButton Variant="ButtonVariant.Outline">Copy link</EButton>
+            </ETooltip>
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Feedback</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(AlertDemo)">
+            <EAlert Level="AlertLevel.Info" Title="Scheduled maintenance" Dismissible>Saturday from 02:00 to 04:00 UTC.</EAlert>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ToastDemo)">
+            <EButton Name="sink-toast" Variant="ButtonVariant.Outline" OnClick="ShowToast">Show a toast</EButton>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(BadgeDemo)">
+            <div class="demo-row">
+                <EBadge>New</EBadge>
+                <EBadge Variant="BadgeVariant.Success">Active</EBadge>
+                <EBadge Variant="BadgeVariant.Warning">Pending</EBadge>
+                <EBadge Variant="BadgeVariant.Danger">Overdue</EBadge>
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ProgressDemo)">
+            <EProgress Value="45" Label="Uploading report.pdf" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(SpinnerDemo)">
+            <ESpinner />
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Layout and navigation</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(AppShellDemo)" Wide>
+            <iframe class="sink-frame" src="/components/app-shell/preview" title="App shell preview" loading="lazy"></iframe>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(CardDemo)">
+            <ECard Title="Team plan" Description="Billed yearly">
+                <ChildContent>Up to 25 seats and priority support.</ChildContent>
+                <Footer><EButton Size="ButtonSize.Small">Upgrade</EButton></Footer>
+            </ECard>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(AccordionDemo)">
+            <EAccordion Exclusive>
+                <EAccordionItem Title="Shipping" Open>Orders ship within two business days.</EAccordionItem>
+                <EAccordionItem Title="Returns">Return anything within 30 days.</EAccordionItem>
+            </EAccordion>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TabsDemo)">
+            <ETabs AriaLabel="Account">
+                <ETab Title="Profile" Name="profile"><p>Your name and photo.</p></ETab>
+                <ETab Title="Billing" Name="billing"><p>Renews on the first of the month.</p></ETab>
+            </ETabs>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(NavMenuDemo)">
+            <ENavMenu AriaLabel="Example">
+                <ENavLink Href="/components" Match="NavLinkMatch.All" Icon="DemoIcons.Home">Kitchen sink</ENavLink>
+                <ENavLink Href="/components/nav-menu" Icon="DemoIcons.Inbox" Badge="12">Nav menu</ENavLink>
+            </ENavMenu>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(BreadcrumbsDemo)">
+            <EBreadcrumbs>
+                <EBreadcrumb Href="/" Text="Overview" />
+                <EBreadcrumb Text="Components" />
+            </EBreadcrumbs>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(PaginationDemo)">
+            <ERegion Name="sink-people">
+                <ul class="demo-list">
+                    @foreach (var person in People.Query().OrderBy(p => p.Name).Skip((Page - 1) * PageSize).Take(PageSize))
+                    {
+                        <li>@person.Name</li>
+                    }
+                </ul>
+            </ERegion>
+            <EPagination Page="Page" PageSize="PageSize" TotalItems="People.Query().Count()" Window="1" Target="sink-people" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(StepperDemo)" Wide>
+            <EStepper Name="sink-setup" Linear FinishHref="/components">
+                <EStep Title="Install"><p>Add the <code>Emblazor</code> package.</p></EStep>
+                <EStep Title="Register"><p>Call <code>AddEmblazor()</code>.</p></EStep>
+                <EStep Title="Build"><p>Put components on a page.</p></EStep>
+            </EStepper>
+        </KitchenSinkTile>
+    </div>
+</article>
+
+@code {
+    private Task<IWorkbookStore> OpenBudgetAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IWorkbookStore>(Workbook.Load(Documents.Read("sink-budget", SampleDocuments.Budget)));
+
+    private Task<TextDocument> OpenProposalAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(TextDocument.Load(Documents.Read("sink-proposal", SampleDocuments.Proposal)));
+
+    private void SaveProposal(TextDocumentChanges changes) => Documents.Update("sink-proposal", SampleDocuments.Proposal, stored =>
+    {
+        var document = TextDocument.Load(stored);
+        return changes.ApplyTo(document) ? document.ToArray() : null;
+    });
+
+    private Task<Deck> OpenKickoffAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(Deck.Load(Documents.Read("sink-kickoff", SampleDecks.Kickoff)));
+
+    private void SaveKickoff(DeckChanges changes) => Documents.Update("sink-kickoff", SampleDecks.Kickoff, stored =>
+    {
+        var deck = Deck.Load(stored);
+        return changes.ApplyTo(deck) ? deck.ToArray() : null;
+    });
+
+    private void SaveBudget(WorkbookChanges changes) => Documents.Update("sink-budget", SampleDocuments.Budget, stored =>
+    {
+        var workbook = Workbook.Load(stored);
+        return changes.ApplyTo(workbook) ? workbook.ToArray() : null;
+    });
+
+    private const int PageSize = 4;
+
+    private static readonly string[] Cities = ["Amsterdam", "Berlin", "Lisbon", "Paris", "Zürich"];
+
+    private IReadOnlyList<DepartmentHeadcount> _headcount = [];
+    private IReadOnlyList<OrgNode> _organization = [];
+
+    [SupplyParameterFromQuery(Name = "page")] private int? RequestedPage { get; set; }
+
+    private int Page => Math.Max(1, RequestedPage ?? 1);
+
+    private SignupInput Signup { get; } = new();
+
+    protected override void OnInitialized()
+    {
+        var people = People.Query().ToList();
+        _organization = OrgNode.Chart(people);
+        _headcount = people.GroupBy(p => p.Department).OrderBy(g => g.Key)
+            .Select(g => new DepartmentHeadcount(OrgNode.DisplayName(g.Key), g.Count(p => p.Active), g.Count(p => !p.Active)))
+            .ToList();
+    }
+
+    private void SavePerson(RowUpdate<Person> update)
+    {
+        if (People.Find((int)update.Key) is not { } person)
+        {
+            update.AddError("That person no longer exists.");
+            return;
+        }
+
+        update.ApplyTo(person);
+        People.Save(person);
+    }
+
+    private void SignUp() => Toasts.Success($"Welcome, {Signup.Name}!");
+
+    private void Uploaded(FileUpload upload) => Toasts.Success(upload.Files[0].FileName, "Uploaded");
+
+    private void Greet() => Toasts.Success("Hello from the server.");
+
+    private void Publish() => Toasts.Success("Published.");
+
+    private void ShowToast() => Toasts.Info("Your export is being prepared.");
+
+    private sealed record DepartmentHeadcount(string Name, int Active, int Away);
+
+    private sealed class SignupInput
+    {
+        [Required, StringLength(60, MinimumLength = 2)]
+        public string? Name { get; set; }
+
+        [Required, EmailAddress]
+        public string? Email { get; set; }
+    }
+}

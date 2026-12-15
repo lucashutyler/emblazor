@@ -32,27 +32,27 @@ jobs:
           node-version: 22
 
       - name: Build
-        run: dotnet build KindlingUI.slnx -c Release -warnaserror
+        run: dotnet build Emblazor.slnx -c Release -warnaserror
 
       - name: Tailwind class manifest is up to date
-        run: git diff --exit-code -- src/KindlingUI/wwwroot/kindling-tailwind.txt
+        run: git diff --exit-code -- src/Emblazor/wwwroot/emblazor-tailwind.txt
 
       - name: Unit tests
-        run: dotnet test --project tests/KindlingUI.Tests -c Release --no-build
+        run: dotnet test --project tests/Emblazor.Tests -c Release --no-build
 
       - name: Script tests
-        run: node --test "tests/KindlingUI.ScriptTests/*.test.mjs"
+        run: node --test "tests/Emblazor.ScriptTests/*.test.mjs"
 
       - name: Integration tests
-        run: dotnet test --project tests/KindlingUI.IntegrationTests -c Release --no-build
+        run: dotnet test --project tests/Emblazor.IntegrationTests -c Release --no-build
 
       - name: Install Playwright Chromium
-        run: pwsh tests/KindlingUI.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+        run: pwsh tests/Emblazor.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
 
       - name: Browser tests
-        run: dotnet test --project tests/KindlingUI.BrowserTests -c Release --no-build
+        run: dotnet test --project tests/Emblazor.BrowserTests -c Release --no-build
         env:
-          KINDLING_PERFORMANCE_LOG: ${{ github.workspace }}/performance.jsonl
+          EMBLAZOR_PERFORMANCE_LOG: ${{ github.workspace }}/performance.jsonl
 
       - name: Performance summary
         if: always()
@@ -68,7 +68,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Pack
-        run: dotnet pack src/KindlingUI -c Release --no-build -o artifacts
+        run: dotnet pack src/Emblazor -c Release --no-build -o artifacts
 
       - uses: actions/upload-artifact@v7
         with:

@@ -1,0 +1,50 @@
+@inherits EmblazorTestContext
+
+@code {
+    [Fact]
+    public void Items_are_details_elements_with_a_summary_and_open_starts_them_expanded()
+    {
+        var accordion = Render(@<EAccordion>
+                                   <EAccordionItem Title="First" Open>One</EAccordionItem>
+                                   <EAccordionItem Title="Second">Two</EAccordionItem>
+                               </EAccordion>);
+
+        var items = accordion.FindAll("[data-e-accordion] > details");
+        Assert.Equal(2, items.Count);
+        Assert.True(items[0].HasAttribute("open"));
+        Assert.False(items[1].HasAttribute("open"));
+        Assert.Equal(["First", "Second"], accordion.FindAll("details > summary").Select(s => s.TextContent.Trim()));
+        Assert.Equal("Two", items[1].QuerySelector(":scope > div")!.TextContent.Trim());
+        Assert.Equal("true", accordion.Find("summary svg").GetAttribute("aria-hidden"));
+    }
+
+    [Fact]
+    public void Items_of_an_accordion_that_is_not_exclusive_have_no_name()
+    {
+        var accordion = Render(@<EAccordion><EAccordionItem Title="A">a</EAccordionItem></EAccordion>);
+
+        Assert.Null(accordion.Find("details").GetAttribute("name"));
+    }
+
+    [Fact]
+    public void Exclusive_items_share_a_name_that_differs_from_other_accordions()
+    {
+        var page = Render(@<div>
+                               <EAccordion Exclusive><EAccordionItem Title="A">a</EAccordionItem><EAccordionItem Title="B">b</EAccordionItem></EAccordion>
+                               <EAccordion Exclusive><EAccordionItem Title="C">c</EAccordionItem></EAccordion>
+                           </div>);
+
+        var names = page.FindAll("details").Select(d => d.GetAttribute("name")).ToList();
+        Assert.All(names, Assert.NotNull);
+        Assert.Equal(names[0], names[1]);
+        Assert.NotEqual(names[0], names[2]);
+    }
+
+    [Fact]
+    public void An_item_outside_an_accordion_is_rejected()
+    {
+        RenderFragment item = @<EAccordionItem Title="A">a</EAccordionItem>;
+
+        Assert.Throws<InvalidOperationException>(() => Render(item));
+    }
+}

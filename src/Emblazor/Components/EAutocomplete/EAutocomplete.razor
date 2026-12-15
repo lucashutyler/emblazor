@@ -1,0 +1,90 @@
+@namespace Emblazor
+@typeparam TValue
+@inherits EmblazorFieldBase<TValue>
+
+@EmblazorAssetsFragment
+@StandaloneActionForm
+@if (IsActionRequest)
+{
+    @SearchFormTemplate
+    return;
+}
+@{
+    var theme = Theme.Autocomplete;
+    var options = BuildOptions();
+}
+<div class="@FieldRootClass(theme.Root, Classes?.Root)" data-e="autocomplete" data-e-field data-e-action-form="@StandaloneFormId"
+     data-e-mode="@(IsServerSearch ? "server" : "static")" data-e-min-length="@MinSearchLength" data-e-allow-custom="@AllowCustomValue"
+     data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
+    @if (EffectiveLabel is not null)
+    {
+        <label id="@LabelId" for="@InputId" class="@Slot(theme.Label, Classes?.Label)">
+            @EffectiveLabel@if (IsRequired)
+            {
+                <span class="@Slot(theme.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+            }
+        </label>
+    }
+    <input type="text" name="@InputName" form="@StandaloneFormId" value="@CurrentInputValue" required="@IsRequired" disabled
+           tabindex="-1" aria-hidden="true" autocomplete="off" data-e-sr-only data-e-value />
+    @if (IsServerSearch || AllowCustomValue)
+    {
+        <input @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="text" value="@CurrentInputValue"
+               list="@(IsServerSearch ? null : DatalistId)" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+               aria-describedby="@DescribedBy" class="@Css.Join(Slot(theme.Input, Classes?.Input), InputExtraClass)" data-e-fallback />
+        @if (!IsServerSearch)
+        {
+            <datalist id="@DatalistId">
+                @foreach (var option in options)
+                {
+                    <option value="@option.Value">@option.Text</option>
+                }
+            </datalist>
+        }
+    }
+    else
+    {
+        <select @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" disabled="@Disabled"
+                aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@DescribedBy"
+                class="@Css.Join(Slot(theme.Select, Classes?.Select), InputExtraClass)" data-e-fallback>
+            <option value="">@Placeholder</option>
+            @foreach (var option in options)
+            {
+                <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+            }
+        </select>
+    }
+    <input @attributes="AdditionalAttributes" id="@ComboboxId" type="text" role="combobox" value="@DisplayText" placeholder="@Placeholder"
+           required="@IsRequired" disabled="@Disabled" hidden autocomplete="off" aria-autocomplete="list" aria-expanded="false"
+           aria-controls="@ListboxId" aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@DescribedBy"
+           class="@Css.Join(Slot(theme.Input, Classes?.Input), InputExtraClass)" data-e-combobox />
+    <div id="@PopupId" popover="manual" class="@Slot(theme.Popup, Classes?.Popup)" data-e-popover data-e-popup>
+        <div id="@ListboxId" role="listbox" aria-labelledby="@(EffectiveLabel is null ? null : LabelId)"
+             class="@Slot(theme.Listbox, Classes?.Listbox)" data-e-listbox>
+            @if (!IsServerSearch)
+            {
+                for (var i = 0; i < options.Count; i++)
+                {
+                    var option = options[i];
+                    <div id="@($"{ListboxId}-{i}")" role="option" class="@Slot(theme.Option, Classes?.Option)" data-value="@option.Value"
+                         data-selected="@option.Selected">@option.Text</div>
+                }
+            }
+        </div>
+        <div role="status" class="@Slot(theme.Status, Classes?.Status)" data-e-status hidden></div>
+    </div>
+    @if (IsServerSearch)
+    {
+        <template data-e-option><div role="option" class="@Slot(theme.Option, Classes?.Option)"></div></template>
+        @SearchFormTemplate
+    }
+    @if (Hint is not null)
+    {
+        <p id="@HintId" class="@Slot(theme.Hint, Classes?.Hint)">@Hint</p>
+    }
+    <p id="@ErrorId" class="@Slot(theme.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    @if (HasStandaloneAction)
+    {
+        <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
+    }
+</div>

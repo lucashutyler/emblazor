@@ -1,0 +1,115 @@
+@namespace Emblazor
+@typeparam TItem
+@inherits EmblazorComponentBase
+
+@EmblazorAssetsFragment
+@if (HasActions)
+{
+    @ActionFormFragment(FormName, HandleActionAsync, "ETreeView", Name is not null, refreshAfterPlainPost: true)
+}
+@if (IsActionRequest)
+{
+    if (_region is { } region)
+    {
+        @RegionFragment(builder => RenderGroup(builder, region.Children, region.Level))
+    }
+}
+else
+{
+    var theme = Theme.TreeView;
+    <ul @attributes="AdditionalAttributes" role="tree" class="@RootClass(theme.Root, Classes?.Root)" data-e="tree" data-e-id="@FormName"
+        data-e-action-form="@(HasActions ? ActionFormId : null)" data-e-selection="@SelectionName"
+        data-e-report-selection="@(HasSelection && OnSelectionChanged.HasDelegate)" data-e-loading="@Strings.Loading"
+        aria-multiselectable="@(SelectionMode == TreeSelectionMode.Multiple ? "true" : null)">
+        @foreach (var item in _roots)
+        {
+            RenderNode(__builder, item, 1);
+        }
+    </ul>
+    @if (HasSelection && OnSelectionChanged.HasDelegate)
+    {
+        <noscript>
+            <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@Slot(theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
+        </noscript>
+    }
+}
+
+@code {
+    private void RenderNode(RenderTreeBuilder __builder, TItem item, int level)
+    {
+        var theme = Theme.TreeView;
+        var key = KeyText(item);
+        var children = ChildrenFor(item, key);
+        var lazy = children is null && (HasChildren?.Invoke(item) ?? false);
+        var branch = lazy || children is { Count: > 0 };
+        var expanded = branch && !lazy && ((key is not null && _loaded.ContainsKey(key)) || (IsExpanded?.Invoke(item) ?? false));
+        var selected = HasSelection && (IsSelected?.Invoke(item) ?? false);
+        <li role="treeitem" class="@Slot(theme.Item, Classes?.Item)" aria-level="@level" aria-expanded="@(branch ? (expanded ? "true" : "false") : null)"
+            aria-selected="@(HasSelection ? (selected ? "true" : "false") : null)" data-e-key="@key" data-e-lazy="@lazy">
+            @if (branch)
+            {
+                <details class="@Slot(theme.Branch, Classes?.Branch)" open="@expanded">
+                    <summary class="@Slot(theme.Row, Classes?.Row)" data-e-row data-selected="@selected">
+                        @{ RenderLabel(__builder, item, key, selected, isBranch: true); }
+                    </summary>
+                    @if (lazy)
+                    {
+                        <ul role="group" class="@Slot(theme.Group, Classes?.Group)" data-e-placeholder>
+                            <li role="none" class="@Slot(theme.Placeholder, Classes?.Placeholder)">
+                                <a class="@Slot(theme.LoadLink, Classes?.LoadLink)" href="@OpenHref(key!)" data-e-load>@Strings.ShowChildren</a>
+                            </li>
+                        </ul>
+                    }
+                    else
+                    {
+                        RenderGroup(__builder, children!, level + 1);
+                    }
+                </details>
+            }
+            else
+            {
+                <div class="@Slot(theme.Row, Classes?.Row)" data-e-row data-selected="@selected">
+                    @{ RenderLabel(__builder, item, key, selected, isBranch: false); }
+                </div>
+            }
+        </li>
+    }
+
+    private void RenderGroup(RenderTreeBuilder __builder, IReadOnlyList<TItem> children, int level)
+    {
+        <ul role="group" class="@Slot(Theme.TreeView.Group, Classes?.Group)">
+            @foreach (var child in children)
+            {
+                RenderNode(__builder, child, level);
+            }
+        </ul>
+    }
+
+    private void RenderLabel(RenderTreeBuilder __builder, TItem item, string? key, bool selected, bool isBranch)
+    {
+        var theme = Theme.TreeView;
+        <span class="@Slot(theme.Toggle, Classes?.Toggle)" aria-hidden="true" data-e-toggle>
+            @if (isBranch)
+            {
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m9 18 6-6-6-6" />
+                </svg>
+            }
+        </span>
+        @if (HasSelection)
+        {
+            <label class="@Slot(theme.Label, Classes?.Label)" data-e-label>
+                <input type="@(SelectionMode == TreeSelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
+                       form="@ActionFormId" name="e.selected" value="@key" checked="@selected" data-e-select />
+                @NodeContent(item)
+            </label>
+        }
+        else
+        {
+            <span class="@Slot(theme.Label, Classes?.Label)" data-e-label>@NodeContent(item)</span>
+        }
+    }
+
+    private RenderFragment NodeContent(TItem item) =>
+        ChildContent?.Invoke(item) ?? (builder => builder.AddContent(0, ItemText?.Invoke(item) ?? item?.ToString()));
+}
