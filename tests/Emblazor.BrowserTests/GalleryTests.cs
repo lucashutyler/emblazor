@@ -71,4 +71,21 @@ public sealed class GalleryTests(SampleServer server)
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(dialog).ToBeHiddenAsync();
     }
+
+    [Theory]
+    [InlineData(ColorScheme.Light)]
+    [InlineData(ColorScheme.Dark)]
+    public async Task Tokens_set_on_root_by_a_stylesheet_that_loads_first_win(ColorScheme scheme)
+    {
+        var page = await server.OpenAsync("/components/button");
+        await page.EmulateMediaAsync(new() { ColorScheme = scheme });
+
+        await page.EvaluateAsync("""
+            () => document.head.insertAdjacentHTML("afterbegin", "<style>:root { --e-primary: #123456; --e-chart-1: #654321; }</style>")
+            """);
+
+        Assert.Equal(["#123456", "#654321"], await page.EvaluateAsync<string[]>("""
+            () => ["--e-primary", "--e-chart-1"].map(name => getComputedStyle(document.documentElement).getPropertyValue(name).trim())
+            """));
+    }
 }

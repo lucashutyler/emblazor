@@ -1,0 +1,53 @@
+@page "/projects"
+@inject Workspace Workspace
+@inject EmblazorToasts Toasts
+@inject NavigationManager Navigation
+
+<PageTitle>Projects · @Workspace.Settings.Name</PageTitle>
+
+<PageHeader Title="Projects">
+    <Actions>
+        <EButton OpenDialog="new-project">New project</EButton>
+    </Actions>
+</PageHeader>
+
+<div class="cards">
+    @foreach (var project in Workspace.Projects)
+    {
+        var tasks = Workspace.Tasks.Where(t => t.ProjectId == project.Id).ToList();
+        var done = tasks.Count(t => t.Status == WorkStatus.Done);
+        <ECard Title="@project.Name" Description="@project.Client" Href="@($"/projects/{project.Id}")">
+            <p>@project.Summary</p>
+            <EProgress Value="done" Max="Math.Max(1, tasks.Count)" Label="@($"{done} of {tasks.Count} tasks done")" />
+        </ECard>
+    }
+</div>
+
+<EDialog Name="new-project" Title="New project" Description="It starts with a brief and a budget you can write in.">
+    <EForm Model="Input" Name="new-project-form" OnValidSubmit="Add">
+        <ETextField @bind-Value="Input.Name" />
+        <ETextField @bind-Value="Input.Client" />
+        <ETextField @bind-Value="Input.Summary" Multiline />
+        <EDateField @bind-Value="Input.Due" />
+        <div class="actions">
+            <EButton Type="ButtonType.Submit">Create project</EButton>
+        </div>
+    </EForm>
+</EDialog>
+
+@code {
+    private Project Input { get; } = new();
+
+    private void Add(FormSubmission submission)
+    {
+        if (Workspace.Projects.Any(p => string.Equals(p.Name, Input.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            submission.AddError(() => Input.Name, "There's already a project with that name.");
+            return;
+        }
+
+        var project = Workspace.Save(Input);
+        Toasts.Success("Project created.", project.Name);
+        Navigation.NavigateTo($"/projects/{project.Id}");
+    }
+}

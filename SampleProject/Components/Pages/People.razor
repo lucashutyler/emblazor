@@ -1,0 +1,81 @@
+@page "/people"
+@inject Workspace Workspace
+@inject EmblazorToasts Toasts
+@inject NavigationManager Navigation
+
+<PageTitle>People · @Workspace.Settings.Name</PageTitle>
+
+<PageHeader Title="People" Lead="Who tasks can be assigned to.">
+    <Actions>
+        <EButton OpenDialog="new-person">Add someone</EButton>
+    </Actions>
+</PageHeader>
+
+<EGrid TItem="Person" Name="people" Items="Workspace.People.AsQueryable()" Key="p => p.Id" OnRowUpdated="Save" OnRowAction="Run">
+    <EColumn Field="p => p.Name" Editable Sortable InitialSort="SortDirection.Ascending" />
+    <EColumn Field="p => p.Role" Editable Sortable />
+    <EColumn Field="p => p.Email" Editable />
+    <ERowAction Name="remove" Text="Remove" Danger Confirm="Remove this person? Their tasks stay, assigned to nobody." />
+</EGrid>
+
+<EDialog Name="new-person" Title="Add someone">
+    <EForm Model="Input" Name="new-person-form" OnValidSubmit="Add">
+        <ETextField @bind-Value="Input.Name" />
+        <ETextField @bind-Value="Input.Role" />
+        <ETextField @bind-Value="Input.Email" Type="TextFieldType.Email" />
+        <div class="actions">
+            <EButton Type="ButtonType.Submit">Add</EButton>
+        </div>
+    </EForm>
+</EDialog>
+
+@code {
+    private Person Input { get; } = new();
+
+    private void Add(FormSubmission submission)
+    {
+        if (IsTaken(Input))
+        {
+            submission.AddError(() => Input.Email, "Someone already uses that address.");
+            return;
+        }
+
+        Workspace.Save(Input);
+        Toasts.Success($"{Input.Name} can be given tasks now.");
+        Navigation.NavigateTo("/people");
+    }
+
+    private void Save(RowUpdate<Person> update)
+    {
+        if (Workspace.FindPerson((int)update.Key) is not { } person)
+        {
+            update.AddError("Someone removed this person.");
+            return;
+        }
+
+        update.ApplyTo(person);
+        if (IsTaken(person))
+        {
+            update.AddError(p => p.Email, "Someone already uses that address.");
+            return;
+        }
+
+        Workspace.Save(person);
+    }
+
+    private void Run(RowAction<Person> action)
+    {
+        if (action.Name == "remove" && Workspace.DeletePerson((int)action.Key))
+        {
+            action.RemoveRow();
+            Toasts.Info("Removed.");
+        }
+        else
+        {
+            action.Fail("Someone already removed this person.");
+        }
+    }
+
+    private bool IsTaken(Person person) =>
+        Workspace.People.Any(p => p.Id != person.Id && string.Equals(p.Email, person.Email, StringComparison.OrdinalIgnoreCase));
+}

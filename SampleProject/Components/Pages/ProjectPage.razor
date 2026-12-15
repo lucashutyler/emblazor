@@ -1,0 +1,97 @@
+@page "/projects/{Id:int}"
+@inject Workspace Workspace
+@inject EmblazorToasts Toasts
+@inject NavigationManager Navigation
+
+@if (Project is null)
+{
+    return;
+}
+
+<PageTitle>@Project.Name · @Workspace.Settings.Name</PageTitle>
+
+<EBreadcrumbs>
+    <EBreadcrumb Href="/projects" Text="Projects" />
+    <EBreadcrumb Text="@Project.Name" />
+</EBreadcrumbs>
+
+<PageHeader Title="@Project.Name" Lead="@($"For {Project.Client}{(Project.Due is { } due ? $", due {due:MMMM d}" : "")}")">
+    <Actions>
+        <EButton Name="delete-project" Variant="ButtonVariant.Outline" OnClick="Delete" ConfirmTitle="Delete this project?"
+                 Confirm="Its tasks, brief and budget are deleted too.">Delete project</EButton>
+    </Actions>
+</PageHeader>
+
+<ETabs Name="project">
+    <ETab Name="tasks" Title="Tasks">
+        <TaskGrid ProjectId="Id" />
+    </ETab>
+    <ETab Name="brief" Title="Brief">
+        <EDocumentEditor DocumentId="@Workspace.BriefOf(Id)" Label="Brief" DocumentProvider="OpenBriefAsync" OnSave="SaveBrief" />
+    </ETab>
+    <ETab Name="budget" Title="Budget">
+        <ESpreadsheet DocumentId="@Workspace.BudgetOf(Id)" Label="Budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
+    </ETab>
+    <ETab Name="details" Title="Details">
+        <div class="narrow">
+            <EForm Model="Project" Name="project-form" OnValidSubmit="Save">
+                <ETextField @bind-Value="Project.Name" />
+                <ETextField @bind-Value="Project.Client" />
+                <ETextField @bind-Value="Project.Summary" Multiline />
+                <EDateField @bind-Value="Project.Due" />
+                <div class="actions">
+                    <EButton Type="ButtonType.Submit">Save changes</EButton>
+                </div>
+            </EForm>
+        </div>
+    </ETab>
+</ETabs>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Project? Project { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Project = Workspace.FindProject(Id);
+        if (Project is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private void Save()
+    {
+        Workspace.Save(Project!);
+        Toasts.Success("Changes saved.");
+        Navigation.NavigateTo($"/projects/{Id}?project.tab=details");
+    }
+
+    private void Delete()
+    {
+        Workspace.DeleteProject(Id);
+        Toasts.Info("Project deleted.");
+        Navigation.NavigateTo("/projects");
+    }
+
+    private Task<TextDocument> OpenBriefAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(TextDocument.Load(Workspace.ReadDocument(Workspace.BriefOf(Id), NewBrief)));
+
+    private void SaveBrief(TextDocumentChanges changes) => Workspace.UpdateDocument(Workspace.BriefOf(Id), NewBrief, stored =>
+    {
+        var document = TextDocument.Load(stored);
+        return changes.ApplyTo(document) ? document.ToArray() : null;
+    });
+
+    private Task<IWorkbookStore> OpenBudgetAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IWorkbookStore>(Workbook.Load(Workspace.ReadDocument(Workspace.BudgetOf(Id), SampleData.Budget)));
+
+    private void SaveBudget(WorkbookChanges changes) => Workspace.UpdateDocument(Workspace.BudgetOf(Id), SampleData.Budget, stored =>
+    {
+        var workbook = Workbook.Load(stored);
+        return changes.ApplyTo(workbook) ? workbook.ToArray() : null;
+    });
+
+    private byte[] NewBrief() => SampleData.Brief(Workspace.FindProject(Id)!);
+}

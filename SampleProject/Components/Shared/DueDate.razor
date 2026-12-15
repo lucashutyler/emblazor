@@ -1,0 +1,10 @@
+@if (Task.Due is { } due)
+{
+    <span class="@(Task.IsLate(Today) ? "late" : null)">@due.ToString("MMM d")@(Task.IsLate(Today) ? " (late)" : "")</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public WorkItem Task { get; set; } = default!;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+}

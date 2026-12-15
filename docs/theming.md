@@ -39,6 +39,10 @@ Retheme it by overriding tokens:
 }
 ```
 
+The order your stylesheet loads in doesn't matter. Your values apply in light and dark mode alike, so give a color its
+dark value too, under `@media (prefers-color-scheme: dark)` or the `data-e-mode` or class you switch with.
+[`SampleProject/wwwroot/app.css`](../SampleProject/wwwroot/app.css) does both.
+
 The full token list is at the top of section 2 in
 [`emblazor.css`](../src/Emblazor/wwwroot/emblazor.css): surfaces (`--e-bg`, `--e-surface`, `--e-muted`, ...),
 text, borders, the `primary`/`danger`/`success`/`warning`/`info` scales, radii, shadows and fonts.

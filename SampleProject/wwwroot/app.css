@@ -1,0 +1,163 @@
+/* Emblazor's Default theme styles the components. These tokens give it this app's colors. */
+:root {
+    --e-primary: #146c5b;
+    --e-primary-hover: #0f5447;
+    --e-primary-soft: #e6f2ef;
+    --e-chart-1: #146c5b;
+    --e-chart-2: #57b39c;
+    --e-chart-3: #c9962c;
+}
+
+:root[data-e-mode="dark"] {
+    --e-primary: #2a9d85;
+    --e-primary-hover: #3cb79d;
+    --e-primary-soft: #0f2f29;
+    --e-chart-1: #2a9d85;
+    --e-chart-2: #8fd6c5;
+    --e-chart-3: #c9962c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-e-mode="light"]) {
+        --e-primary: #2a9d85;
+        --e-primary-hover: #3cb79d;
+        --e-primary-soft: #0f2f29;
+        --e-chart-1: #2a9d85;
+        --e-chart-2: #8fd6c5;
+        --e-chart-3: #c9962c;
+    }
+}
+
+body {
+    margin: 0;
+    background: var(--e-bg);
+    color: var(--e-fg);
+    font-family: var(--e-font);
+    line-height: 1.5;
+}
+
+a {
+    color: var(--e-primary);
+}
+
+h1:focus {
+    outline: none;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: inherit;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.brand-mark {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.4rem;
+    background: var(--e-primary);
+    color: var(--e-primary-fg);
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0.5rem 0 1.5rem;
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 1.625rem;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+
+.page-header p {
+    max-width: 60ch;
+    margin: 0.25rem 0 0;
+    color: var(--e-muted-fg);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.columns,
+.cards {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    margin-top: 1.25rem;
+}
+
+.cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+}
+
+@media (max-width: 60rem) {
+    .columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.narrow {
+    max-width: 36rem;
+}
+
+.stack {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
+}
+
+.task-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.task-list li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--e-border);
+}
+
+.task-list li:last-child {
+    border-bottom: 0;
+}
+
+.task-list .quiet {
+    grid-row: 2;
+    font-size: 0.875rem;
+}
+
+.quiet {
+    color: var(--e-muted-fg);
+}
+
+.late {
+    color: var(--e-danger);
+    white-space: nowrap;
+}
+
+.late-task:not(:last-child) {
+    margin-right: 1rem;
+}

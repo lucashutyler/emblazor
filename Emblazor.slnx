@@ -4,6 +4,7 @@
     <Project Path="src/Emblazor.Analyzers/Emblazor.Analyzers.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="SampleProject/SampleProject.csproj" />
     <Project Path="samples/Emblazor.Sample/Emblazor.Sample.csproj" />
     <Project Path="samples/Emblazor.Sample.Bootstrap/Emblazor.Sample.Bootstrap.csproj" />
     <Project Path="samples/Emblazor.Sample.Tailwind/Emblazor.Sample.Tailwind.csproj" />

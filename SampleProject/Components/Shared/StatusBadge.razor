@@ -1,0 +1,19 @@
+<EBadge Variant="Variant">@Text</EBadge>
+
+@code {
+    [Parameter, EditorRequired] public WorkStatus Status { get; set; }
+
+    private string Text => Status switch
+    {
+        WorkStatus.ToDo => "To do",
+        WorkStatus.InProgress => "In progress",
+        _ => "Done",
+    };
+
+    private BadgeVariant Variant => Status switch
+    {
+        WorkStatus.ToDo => BadgeVariant.Secondary,
+        WorkStatus.InProgress => BadgeVariant.Info,
+        _ => BadgeVariant.Success,
+    };
+}

@@ -1,0 +1,62 @@
+@page "/"
+@inject Workspace Workspace
+
+<PageTitle>Overview · @Workspace.Settings.Name</PageTitle>
+
+<PageHeader Title="Overview" Lead="@Summary" />
+
+@if (Late.Count > 0)
+{
+    <EAlert Level="AlertLevel.Warning" Title="@(Late.Count == 1 ? "One task is late" : $"{Late.Count} tasks are late")">
+        @foreach (var task in Late)
+        {
+            <a class="late-task" href="@($"/tasks/{task.Id}")">@task.Title</a>
+        }
+    </EAlert>
+}
+
+<div class="columns">
+    <ECard Title="Work by project">
+        <EChart TItem="ProjectWork" Items="Work" Type="ChartType.Bar" Label="w => w.Project" Title="Tasks in each project" LabelTitle="Project" Height="380">
+            <EChartSeries Title="Done" Value="w => w.Done" />
+            <EChartSeries Title="In progress" Value="w => w.InProgress" />
+            <EChartSeries Title="To do" Value="w => w.ToDo" />
+        </EChart>
+    </ECard>
+
+    <ECard Title="Due next">
+        @if (Next.Count == 0)
+        {
+            <p class="quiet">Nothing has a date yet.</p>
+        }
+        <ul class="task-list">
+            @foreach (var task in Next)
+            {
+                <li>
+                    <a href="@($"/tasks/{task.Id}")">@task.Title</a>
+                    <span class="quiet">@Workspace.FindProject(task.ProjectId)?.Name</span>
+                    <DueDate Task="task" />
+                </li>
+            }
+        </ul>
+    </ECard>
+</div>
+
+@code {
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    private List<WorkItem> Open => Workspace.Tasks.Where(t => t.Status != WorkStatus.Done).OrderBy(t => t.Due ?? DateOnly.MaxValue).ToList();
+
+    private List<WorkItem> Late => Open.Where(t => t.IsLate(Today)).ToList();
+
+    private List<WorkItem> Next => Open.Where(t => t.Due >= Today).Take(6).ToList();
+
+    private string Summary => $"{Workspace.Projects.Count} projects and {Open.Count} open tasks, {Open.Count(t => t.Due >= Today && t.Due <= Today.AddDays(7))} of them due within a week.";
+
+    private IEnumerable<ProjectWork> Work =>
+        from project in Workspace.Projects
+        join task in Workspace.Tasks on project.Id equals task.ProjectId into tasks
+        select new ProjectWork(project.Name, tasks.Count(t => t.Status == WorkStatus.Done), tasks.Count(t => t.Status == WorkStatus.InProgress), tasks.Count(t => t.Status == WorkStatus.ToDo));
+
+    private sealed record ProjectWork(string Project, int Done, int InProgress, int ToDo);
+}

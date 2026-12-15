@@ -1,0 +1,83 @@
+@page "/tasks/{Id:int}"
+@inject Workspace Workspace
+@inject EmblazorToasts Toasts
+@inject NavigationManager Navigation
+
+@if (Item is null)
+{
+    return;
+}
+
+<PageTitle>@Item.Title · @Workspace.Settings.Name</PageTitle>
+
+<EBreadcrumbs>
+    <EBreadcrumb Href="/projects" Text="Projects" />
+    <EBreadcrumb Href="@($"/projects/{Item.ProjectId}")" Text="@Workspace.FindProject(Item.ProjectId)?.Name" />
+    <EBreadcrumb Text="@Item.Title" />
+</EBreadcrumbs>
+
+<PageHeader Title="@Item.Title">
+    <Actions>
+        <EButton Name="delete-task" Variant="ButtonVariant.Outline" OnClick="Delete" Confirm="Delete this task?">Delete task</EButton>
+    </Actions>
+</PageHeader>
+
+<div class="narrow">
+    <EForm Model="Item" Name="task-form" OnValidSubmit="Save">
+        <ETextField @bind-Value="Item.Title" />
+        <ETextField @bind-Value="Item.Notes" Multiline Rows="5" />
+        <ERadioGroup @bind-Value="Item.Status" Orientation="Orientation.Horizontal" />
+        <div class="form-row">
+            <ESelect @bind-Value="Item.Priority" />
+            <EDateField @bind-Value="Item.Due" />
+        </div>
+        <EAutocomplete @bind-Value="Item.PersonId" OnSearch="SearchPeople" OptionText="id => Workspace.FindPerson(id)?.Name" Placeholder="Type a name" />
+        <div class="actions">
+            <EButton Type="ButtonType.Submit">Save changes</EButton>
+        </div>
+    </EForm>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private WorkItem? Item { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Item = Workspace.FindTask(Id);
+        if (Item is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private void SearchPeople(AutocompleteSearch search)
+    {
+        foreach (var person in Workspace.People.Where(p => p.Name.Contains(search.Query, StringComparison.OrdinalIgnoreCase)))
+        {
+            search.Add(person.Id, person.Name);
+        }
+    }
+
+    private void Save(FormSubmission submission)
+    {
+        if (Item!.PersonId is not null && Workspace.FindPerson(Item.PersonId) is null)
+        {
+            submission.AddError(() => Item.PersonId, "That person is no longer in the workspace.");
+            return;
+        }
+
+        Workspace.Save(Item);
+        Toasts.Success("Changes saved.");
+        Navigation.NavigateTo($"/projects/{Item.ProjectId}");
+    }
+
+    private void Delete()
+    {
+        var projectId = Workspace.FindTask(Id)?.ProjectId;
+        Workspace.DeleteTask(Id);
+        Toasts.Info("Task deleted.");
+        Navigation.NavigateTo(projectId is null ? "/tasks" : $"/projects/{projectId}");
+    }
+}

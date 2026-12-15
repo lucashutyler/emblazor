@@ -1,0 +1,53 @@
+@inject Workspace Workspace
+@inject EmblazorToasts Toasts
+@inject NavigationManager Navigation
+
+@* In the layout, so a task can be added from any page. *@
+<EDialog Name="new-task" Title="New task">
+    <EForm Model="Input" Name="new-task-form" OnValidSubmit="Add">
+        <ETextField @bind-Value="Input.Title" />
+        <ESelect @bind-Value="Input.ProjectId" Placeholder="Choose a project">
+            @foreach (var project in Workspace.Projects)
+            {
+                <EOption TValue="int?" Value="project.Id">@project.Name</EOption>
+            }
+        </ESelect>
+        <div class="form-row">
+            <ESelect @bind-Value="Input.Priority" />
+            <EDateField @bind-Value="Input.Due" />
+        </div>
+        <div class="actions">
+            <EButton Type="ButtonType.Submit">Add task</EButton>
+        </div>
+    </EForm>
+</EDialog>
+
+@code {
+    private NewTask Input { get; } = new();
+
+    private void Add(FormSubmission submission)
+    {
+        if (Input.ProjectId is not { } projectId || Workspace.FindProject(projectId) is not { } project)
+        {
+            submission.AddError(() => Input.ProjectId, "That project no longer exists.");
+            return;
+        }
+
+        var task = Workspace.Save(new WorkItem { Title = Input.Title!, ProjectId = project.Id, Priority = Input.Priority, Due = Input.Due });
+        Toasts.Success($"Added to {project.Name}.", task.Title);
+        Navigation.NavigateTo($"/tasks/{task.Id}");
+    }
+
+    private sealed class NewTask
+    {
+        [Required, StringLength(100, MinimumLength = 2)]
+        public string? Title { get; set; }
+
+        [Required(ErrorMessage = "Choose a project."), Display(Name = "Project")]
+        public int? ProjectId { get; set; }
+
+        public Priority Priority { get; set; } = Priority.Normal;
+
+        public DateOnly? Due { get; set; }
+    }
+}

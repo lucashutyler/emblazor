@@ -1,0 +1,45 @@
+@page "/settings"
+@inject Workspace Workspace
+@inject EmblazorToasts Toasts
+@inject NavigationManager Navigation
+
+<PageTitle>Settings · @Workspace.Settings.Name</PageTitle>
+
+<PageHeader Title="Settings" />
+
+<div class="narrow stack">
+    <ECard Title="Workspace">
+        <EForm Model="Input" Name="settings-form" OnValidSubmit="Save">
+            <ETextField @bind-Value="Input.Name" />
+            <ERadioGroup @bind-Value="Input.Appearance" />
+            <div class="actions">
+                <EButton Type="ButtonType.Submit">Save settings</EButton>
+            </div>
+        </EForm>
+    </ECard>
+
+    <ECard Title="Sample data" Description="Puts back the projects, tasks and people this app came with.">
+        <EButton Name="reset" Variant="ButtonVariant.Danger" OnClick="Reset" ConfirmTitle="Start over?"
+                 Confirm="Everything you've added or changed is deleted.">Start over</EButton>
+    </ECard>
+</div>
+
+@code {
+    private Settings Input { get; set; } = new();
+
+    protected override void OnInitialized() => Input = Workspace.Settings;
+
+    private void Save()
+    {
+        Workspace.Save(Input);
+        Toasts.Success("Settings saved.");
+        Navigation.NavigateTo("/settings", forceLoad: true);
+    }
+
+    private void Reset()
+    {
+        Workspace.Reset();
+        Toasts.Info("The sample data is back.");
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+}
