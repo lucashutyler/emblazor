@@ -54,4 +54,19 @@ public sealed class FormActionTests(SampleApp app)
         Assert.Contains("value=\"Grace\"", html);
         Assert.Contains("aria-invalid=\"true\"", html);
     }
+
+    [Theory]
+    [InlineData("ebutton-delete", "Deleted")]
+    [InlineData("echip-tag", "Tag removed")]
+    [InlineData("eform-edit", "Saved Ada")]
+    public async Task Actions_inside_a_form_post_on_their_own_and_leave_the_form_working(string formName, string answer)
+    {
+        var session = app.Open();
+        var html = await session.GetAsync("/probe/form-actions");
+
+        Assert.DoesNotMatch("<form(?:(?!</form>).)*<form", html.ReplaceLineEndings(" "));
+        var result = await session.ActionAsync(formName, ("Input.Name", "Ada"));
+        Assert.True(result.Ok, result.Body);
+        Assert.Contains(answer, result.Body);
+    }
 }

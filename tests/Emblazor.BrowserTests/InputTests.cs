@@ -83,4 +83,26 @@ public sealed class InputTests(SampleServer server)
         await Assertions.Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("newsletter False, terms True, mentor False");
         Assert.Empty(server.ErrorsOn(page));
     }
+
+    [Fact]
+    public async Task Buttons_menus_and_chips_with_actions_work_inside_a_form_and_so_does_its_submit()
+    {
+        var page = await server.OpenAsync("/probe/form-actions");
+        var toasts = page.Locator("[data-e-toasts]");
+
+        await page.GetByLabel("Name").FillAsync("Ada");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
+        await Assertions.Expect(toasts).ToContainTextAsync("Deleted");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "More" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new() { Name = "Archive" }).ClickAsync();
+        await Assertions.Expect(toasts).ToContainTextAsync("Archived");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Remove" }).ClickAsync();
+        await Assertions.Expect(toasts).ToContainTextAsync("Tag removed");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await Assertions.Expect(toasts).ToContainTextAsync("Saved Ada");
+        Assert.Empty(server.ErrorsOn(page));
+    }
 }

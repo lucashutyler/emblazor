@@ -1,3 +1,4 @@
+using Emblazor.Actions;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace Emblazor.Forms;
@@ -37,6 +38,8 @@ internal sealed class EFormContext
     public EditContext EditContext { get; private set; }
 
     public EmblazorStrings Strings { get; }
+
+    public ActionFormOutlet ActionForms { get; } = new();
 
     public bool Submitted { get; private set; }
 

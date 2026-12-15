@@ -54,7 +54,7 @@ public abstract class EmblazorComponentBase : ComponentBase
     };
 
     /// <summary>The hidden form this component's server actions post through.</summary>
-    private protected RenderFragment ActionFormFragment(string formName, Func<EmblazorAction, Task> onAction, string owner, bool hasExplicitName, bool refreshAfterPlainPost = false) => builder =>
+    private protected RenderFragment ActionFormFragment(string formName, Func<EmblazorAction, Task> onAction, string owner, bool hasExplicitName, bool refreshAfterPlainPost = false, bool inPlace = false) => builder =>
     {
         builder.OpenComponent<ActionForm>(0);
         builder.AddComponentParameter(1, nameof(ActionForm.FormName), formName);
@@ -62,6 +62,7 @@ public abstract class EmblazorComponentBase : ComponentBase
         builder.AddComponentParameter(3, nameof(ActionForm.Owner), owner);
         builder.AddComponentParameter(4, nameof(ActionForm.HasExplicitName), hasExplicitName);
         builder.AddComponentParameter(5, nameof(ActionForm.RefreshAfterPlainPost), refreshAfterPlainPost);
+        builder.AddComponentParameter(6, nameof(ActionForm.InPlace), inPlace);
         builder.CloseComponent();
     };
 

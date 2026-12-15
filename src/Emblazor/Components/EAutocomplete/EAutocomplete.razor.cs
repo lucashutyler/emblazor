@@ -110,7 +110,7 @@ public partial class EAutocomplete<TValue>
     {
         builder.OpenElement(0, "template");
         builder.AddAttribute(1, "data-e-search-form");
-        builder.AddContent(2, ActionFormFragment(SearchFormName, HandleSearchAsync, ComponentName, Name is not null));
+        builder.AddContent(2, ActionFormFragment(SearchFormName, HandleSearchAsync, ComponentName, Name is not null, inPlace: true));
         builder.CloseElement();
     }
 

@@ -53,6 +53,13 @@ public partial class EForm
 
     private string? State => !Context.Submitted ? null : Context.HasErrors ? "invalid" : "submitted";
 
+    private RenderFragment ActionFormsFragment => builder =>
+    {
+        builder.OpenComponent<ActionFormOutlet.Target>(0);
+        builder.AddComponentParameter(1, nameof(ActionFormOutlet.Target.Outlet), Context.ActionForms);
+        builder.CloseComponent();
+    };
+
     protected override void OnParametersSet()
     {
         ArgumentNullException.ThrowIfNull(Model);
