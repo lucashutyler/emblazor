@@ -57,6 +57,15 @@ export function shownReferences(formula, model, sheet) {
         .map(({ match, on }) => ({ sheet: on ? model.sheetNamed(unquote(on)) : sheet, column: columnIndex(match[3]), row: Number(match[5]) - 1 }));
 }
 
+/** The last column that each reference in a typed formula names, whole columns included. */
+export function shownColumns(formula, model, sheet) {
+    const sheetOf = rangeSheets(formula);
+    return [...formula.matchAll(SHOWN)]
+        .filter(match => match[3] !== undefined || match[7] !== undefined)
+        .map(match => ({ match, on: sheetOf(match[1], match.index, match[0]) }))
+        .map(({ match, on }) => ({ sheet: on ? model.sheetNamed(unquote(on)) : sheet, column: match[3] ? columnIndex(match[3]) : Math.max(columnIndex(match[7]), columnIndex(match[9])) }));
+}
+
 function unquote(name) {
     return name.startsWith("'") ? name.slice(1, -1).replaceAll("''", "'") : name;
 }
@@ -94,6 +103,19 @@ export function shiftedReferences(formula, rows, model, sheet) {
             return { sheet: target, row: (target?.positionOf(match[5]) ?? NaN) + rows };
         })
         .filter(({ row }) => row >= 0);
+}
+
+/** The columns a copied formula will refer to, as `shiftedReferences` has the rows. */
+export function shiftedColumns(formula, columns, model, sheet) {
+    const sheetOf = rangeSheets(formula);
+    return [...formula.matchAll(STORED)]
+        .filter(match => match[3] !== undefined)
+        .map(match => ({ match, on: sheetOf(match[1], match.index, match[0]) }))
+        .filter(({ match }) => !match[2])
+        .map(({ match, on }) => {
+            const target = on ? model.sheet(on) : sheet;
+            return { sheet: target, column: (target?.columnIndexes.get(match[3]) ?? NaN) + columns };
+        });
 }
 
 /** A formula as it reads after being copied some rows down and columns right. */
