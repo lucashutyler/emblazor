@@ -140,7 +140,8 @@
     pointer-events: none;
 }
 
-[data-k="menu"] .dropdown-menu:popover-open {
+[data-k="menu"] .dropdown-menu:popover-open,
+.k-bs-editor .dropdown-menu:popover-open {
     display: block;
 }
 
