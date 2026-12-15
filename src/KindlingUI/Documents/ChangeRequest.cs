@@ -18,31 +18,31 @@ internal sealed record ChangeRequest(string Client, long Sequence, long Since, l
         var sequence = ParseNumber(action, "k.seq");
         if (sequence < 1)
         {
-            throw new DocumentFormatException("The change set's number isn't valid.");
+            throw new BadRequestException("The change set's number isn't valid.");
         }
 
         return new ChangeRequest(client, sequence, ParseNumber(action, SinceField), ParseNumber(action, "k.from"), action.Single("k.guard") == "1", editorName);
     }
 
     public static string ParseClient(KindlingAction action) =>
-        action.Single(ClientField) is { } client && DocumentJson.IsId(client) ? client : throw new DocumentFormatException("The client id isn't valid.");
+        action.Single(ClientField) is { } client && DocumentJson.IsId(client) ? client : throw new BadRequestException("The client id isn't valid.");
 
     public static long ParseNumber(KindlingAction action, string field) =>
         long.TryParse(action.Single(field), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
             ? value
-            : throw new DocumentFormatException($"The field {field} isn't a number.");
+            : throw new BadRequestException($"The field {field} isn't a number.");
 
     /// <summary>The posted operations, refused by size before they are parsed.</summary>
     public static async Task<IReadOnlyList<TOperation>> ReadOperationsAsync<TOperation>(KindlingAction action, Func<TOperation, bool> isValid, CancellationToken cancellationToken)
     {
         if (action.Form.Files[OperationsField] is not { } file)
         {
-            throw new DocumentFormatException("The change set has no operations.");
+            throw new BadRequestException("The change set has no operations.");
         }
 
         if (file.Length > DocumentLimits.MaxChangeSetBytes)
         {
-            throw new DocumentFormatException("The change set is too large.");
+            throw new BadRequestException("The change set is too large.");
         }
 
         var content = new byte[file.Length];
@@ -60,12 +60,12 @@ internal sealed record ChangeRequest(string Client, long Sequence, long Since, l
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            throw new DocumentFormatException("The change set isn't valid.", ex);
+            throw new BadRequestException("The change set isn't valid.", ex);
         }
 
         return operations is { Count: > 0 and <= DocumentLimits.MaxOperations } && operations.TrueForAll(o => o is not null && isValid(o))
             ? operations
-            : throw new DocumentFormatException("The change set isn't valid.");
+            : throw new BadRequestException("The change set isn't valid.");
     }
 }
 

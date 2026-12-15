@@ -1,0 +1,31 @@
+@page "/probe/spreadsheet"
+@inject DocumentStore Documents
+
+<PageTitle>Spreadsheet probe</PageTitle>
+<KSpreadsheet DocumentId="@Doc" EditorName="@Editor" DocumentProvider="OpenAsync" OnSave="Save" Label="Probe" />
+<a href="/probe">Elsewhere</a>
+
+@code {
+    /// <summary>A document of its own for each test.</summary>
+    [SupplyParameterFromQuery] public string Doc { get; set; } = "probe";
+
+    [SupplyParameterFromQuery] public string? Editor { get; set; }
+
+    private Task<IWorkbookStore> OpenAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IWorkbookStore>(Workbook.Load(Documents.Read(Doc, SampleDocuments.SmallSheet)));
+
+    private void Save(WorkbookChanges changes)
+    {
+        if (changes.Operations.OfType<SetCells>().Any(o => o.Cells.Any(c => c.Cell.Value is "reject me")))
+        {
+            changes.Reject("That word isn't allowed.");
+            return;
+        }
+
+        Documents.Update(Doc, SampleDocuments.SmallSheet, stored =>
+        {
+            var workbook = Workbook.Load(stored);
+            return changes.ApplyTo(workbook) ? workbook.ToArray() : null;
+        });
+    }
+}

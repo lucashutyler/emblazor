@@ -583,3 +583,142 @@ a.k-bs-stepper__link:hover {
     z-index: 10;
     min-width: 8rem;
 }
+
+.k-bs-editor {
+    overflow: hidden;
+}
+
+.k-bs-editor-button[aria-pressed="true"] {
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+}
+
+.k-bs-editor-button[data-k-command="bold"] {
+    font-weight: 700;
+}
+
+.k-bs-editor-button[data-k-command="italic"] {
+    font-style: italic;
+}
+
+.k-bs-editor-button[data-k-command="underline"] {
+    text-decoration: underline;
+}
+
+.k-bs-editor-color > input {
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.k-bs-editor[data-state="retrying"] > .card-footer {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis) !important;
+}
+
+.k-bs-editor[data-state="disconnected"] > .card-footer {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis) !important;
+}
+
+.k-bs-sheet-name {
+    flex: 0 0 5rem;
+}
+
+.k-bs-sheet-grid {
+    height: 32rem;
+    font-size: 0.875rem;
+}
+
+.k-bs-sheet-header,
+.k-bs-sheet-cell {
+    border: solid var(--bs-border-color);
+    border-width: 0 1px 1px 0;
+    line-height: 27px;
+}
+
+.k-bs-sheet-header {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-align: center;
+}
+
+.k-bs-sheet-header[data-selected] {
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+}
+
+.k-bs-sheet-row[data-state="loading"] {
+    opacity: 0.4;
+}
+
+.k-bs-sheet-cell {
+    padding: 0 0.375rem;
+    background: var(--bs-body-bg);
+}
+
+.k-bs-sheet-cell[data-align="center"] {
+    text-align: center;
+}
+
+.k-bs-sheet-cell[data-align="right"] {
+    text-align: right;
+}
+
+.k-bs-sheet-cell[data-bold] {
+    font-weight: 700;
+}
+
+.k-bs-sheet-cell[data-italic] {
+    font-style: italic;
+}
+
+.k-bs-sheet-cell[data-underline] {
+    text-decoration: underline;
+}
+
+.k-bs-sheet-cell[data-stale] {
+    color: var(--bs-secondary-color);
+}
+
+.k-bs-sheet-cell[data-selected] {
+    background: var(--bs-primary-bg-subtle);
+}
+
+.k-bs-sheet-cell[data-active] {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: -2px;
+}
+
+.k-bs-sheet-cell[data-taken] {
+    outline: 2px solid var(--bs-warning);
+    outline-offset: -2px;
+}
+
+.k-bs-sheet-editor {
+    padding: 0 0.25rem;
+    border: 2px solid var(--bs-primary);
+    background: var(--bs-body-bg);
+    color: inherit;
+    line-height: 24px;
+    box-shadow: var(--bs-box-shadow);
+    outline: none;
+}
+
+.k-bs-sheet-grid [data-k-sheet-handle] {
+    background: var(--bs-primary);
+}
+
+.k-bs-sheet-tab {
+    flex: none;
+}
+
+.k-bs-sheet-tab[aria-selected="true"],
+.k-bs-sheet-tab[aria-current="page"] {
+    background: var(--bs-primary);
+    color: var(--bs-white);
+}

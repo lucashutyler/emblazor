@@ -38,6 +38,8 @@ public static class KindlingThemes
         TreeView = TreeViewClasses.Default,
         Stepper = StepperClasses.Default,
         Chart = ChartClasses.Default,
+        Editor = EditorClasses.Default,
+        Spreadsheet = SpreadsheetClasses.Default,
     };
 
     /// <summary>Bootstrap 5.3 classes and variables. Bring Bootstrap's CSS the way you already do.</summary>
@@ -76,6 +78,8 @@ public static class KindlingThemes
         TreeView = TreeViewClasses.Bootstrap,
         Stepper = StepperClasses.Bootstrap,
         Chart = ChartClasses.Bootstrap,
+        Editor = EditorClasses.Bootstrap,
+        Spreadsheet = SpreadsheetClasses.Bootstrap,
     };
 
     /// <summary>Tailwind CSS v4 utilities. Point <c>@source</c> at the class manifest so Tailwind generates them.</summary>
@@ -113,6 +117,8 @@ public static class KindlingThemes
         TreeView = TreeViewClasses.Tailwind,
         Stepper = StepperClasses.Tailwind,
         Chart = ChartClasses.Tailwind,
+        Editor = EditorClasses.Tailwind,
+        Spreadsheet = SpreadsheetClasses.Tailwind,
     };
 
     /// <summary>The shadcn/ui look: Tailwind utilities on shadcn's CSS variable tokens (<c>--primary</c>, <c>--muted</c>, ...).</summary>
@@ -150,6 +156,8 @@ public static class KindlingThemes
         TreeView = TreeViewClasses.Shadcn,
         Stepper = StepperClasses.Shadcn,
         Chart = ChartClasses.Shadcn,
+        Editor = EditorClasses.Shadcn,
+        Spreadsheet = SpreadsheetClasses.Shadcn,
     };
 
     public static IReadOnlyList<KindlingTheme> All { get; } = [Default, Bootstrap, Tailwind, Shadcn];

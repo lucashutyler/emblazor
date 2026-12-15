@@ -68,7 +68,7 @@ internal static partial class IntlNumberFormat
 
     // Intl needs an ISO currency code. When the app has changed the culture's symbol, the region's code would show
     // a different currency than the server does, so there's no translation.
-    private static string? CurrencyOf(CultureInfo culture)
+    internal static string? CurrencyOf(CultureInfo culture)
     {
         RegionInfo region;
         try
