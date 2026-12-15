@@ -5,7 +5,7 @@ namespace KindlingUI.BrowserTests;
 [Collection(nameof(SampleServer))]
 public sealed class GalleryTests(SampleServer server)
 {
-    public static TheoryData<string> Routes() => new(DemoCatalog.All.Select(e => e.Route).Prepend("/"));
+    public static TheoryData<string> Routes() => new(DemoCatalog.All.Select(e => e.Route).Prepend(DemoCatalog.KitchenSinkRoute).Prepend("/"));
 
     [Theory]
     [MemberData(nameof(Routes))]
