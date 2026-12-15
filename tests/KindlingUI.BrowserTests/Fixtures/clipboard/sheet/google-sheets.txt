@@ -1,0 +1,3 @@
+Item	Qty	Twice
+Pens	12	24
+Ink	3.5	7

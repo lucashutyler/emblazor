@@ -1,3 +1,4 @@
+import { classStyles } from '../../core/text/styles.js';
 import { rows as csvRows } from './csv.js';
 
 export const MARKER = 'data-kindling-copy';
@@ -13,7 +14,7 @@ export function readHtml(html, parser = new DOMParser()) {
         return null;
     }
     const grid = [];
-    const styles = readStyles(page);
+    const styles = classStyles(page);
     [...table.rows].forEach((row, y) => {
         grid[y] ??= [];
         let x = 0;
@@ -51,9 +52,10 @@ function rectangular(grid) {
 
 function textOf(cell) {
     const copy = cell.cloneNode(true);
-    copy.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
     copy.querySelectorAll('style, script').forEach(element => element.remove());
-    return copy.textContent.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/^\s+|\s+$/g, '');
+    // A line break in the markup is only a space; the cell's own are elements.
+    copy.querySelectorAll('br').forEach(br => br.replaceWith('\u2028'));
+    return copy.textContent.replace(/[^\S\u2028]+/g, ' ').replace(/ ?\u2028 ?/g, '\n').trim();
 }
 
 /** Excel, Google Sheets and LibreOffice each put the unformatted value somewhere else. */
@@ -97,15 +99,6 @@ export function fromR1C1(formula, row, column, columnName) {
         const x = fixedColumn ? Number(fixedColumn) - 1 : column + Number(columnOffset ?? 0);
         return x < 0 || y < 0 ? '#REF!' : `${fixedColumn ? '$' : ''}${columnName(x)}${fixedRow ? '$' : ''}${y + 1}`;
     });
-}
-
-// Excel keeps its formats in a style sheet, by class.
-function readStyles(page) {
-    const styles = new Map();
-    for (const [, name, body] of [...page.querySelectorAll('style')].map(style => style.textContent).join('\n').matchAll(/\.([\w-]+)\s*\{([^}]*)\}/g)) {
-        styles.set(name, (styles.get(name) ?? '') + body);
-    }
-    return styles;
 }
 
 function formatOf(cell, styles) {

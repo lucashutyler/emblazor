@@ -1,0 +1,3 @@
+Name	Score
+Ada	99.25
+Grace	87.50

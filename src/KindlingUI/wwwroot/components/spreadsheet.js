@@ -928,14 +928,19 @@ class Spreadsheet {
         }
         event.preventDefault();
         const file = event.clipboardData.files[0];
-        const html = event.clipboardData.getData('text/html');
-        const text = event.clipboardData.getData('text/plain');
         const valuesOnly = this.#pasteValues;
         this.#pasteValues = false;
-        if (file && !html && !text) {
+        if (file && !event.clipboardData.types.some(type => type.startsWith('text/'))) {
             await this.#import(file);
             return;
         }
+        await this.#take(event.clipboardData, valuesOnly);
+    }
+
+    /** Writes what was copied or dragged here at the selection. */
+    async #take(transfer, valuesOnly) {
+        const html = transfer.getData('text/html');
+        const text = transfer.getData('text/plain');
         const { top, left } = this.view.selection;
         const copied = this.#copied && html.includes(`${MARKER}="${this.#copied.id}"`) ? this.#copied : null;
         if (copied) {
@@ -1613,11 +1618,18 @@ class Spreadsheet {
         on(this.root, 'copy', event => this.#onCopy(event, false));
         on(this.root, 'cut', event => this.#onCopy(event, true));
         on(this.root, 'paste', event => this.#onPaste(event));
-        on(container, 'dragover', event => event.dataTransfer.types.includes('Files') && event.preventDefault());
+        on(container, 'dragover', event => event.dataTransfer.types.some(type => type === 'Files' || type.startsWith('text/')) && event.preventDefault());
         on(container, 'drop', event => {
+            event.preventDefault();
             if (event.dataTransfer.files.length > 0) {
-                event.preventDefault();
                 void this.#import(event.dataTransfer.files[0]);
+                return;
+            }
+            const { row, column } = this.view.hit(event.clientX, event.clientY);
+            if (row !== null && column !== null && !this.#editing && !this.readOnly && this.live.isEditable) {
+                this.view.select({ row, column });
+                this.#focusGrid();
+                void this.#take(event.dataTransfer, false);
             }
         });
         on(this.bar, 'focus', () => this.#openEditor({ inBar: true }));

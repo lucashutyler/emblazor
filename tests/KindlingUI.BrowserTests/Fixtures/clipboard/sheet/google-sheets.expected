@@ -1,0 +1,9 @@
+A3 "Item" bold
+B3 "Qty" bold
+C3 "Twice" bold
+A4 "Pens"
+B4 12 align:Right
+C4 24 (formula) align:Right
+A5 "Ink"
+B5 3.5 align:Right
+C5 7 (formula) align:Right

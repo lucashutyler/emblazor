@@ -64,6 +64,16 @@ public sealed class SpreadsheetTests(SampleServer server)
     }
 
     [Fact]
+    public async Task Many_columns_do_not_widen_a_grid_the_spreadsheet_is_in()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+
+        await tab.Root.EvaluateAsync("root => { const grid = document.createElement('div'); grid.style.cssText = 'display: grid; width: 600px'; root.replaceWith(grid); grid.append(root); }");
+
+        Assert.Equal(600d, (await tab.Root.BoundingBoxAsync())!.Width, 1d);
+    }
+
+    [Fact]
     public async Task The_formula_bar_edits_the_selected_cell()
     {
         var tab = await SpreadsheetPage.OpenAsync(server);

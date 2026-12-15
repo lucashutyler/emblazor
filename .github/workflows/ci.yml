@@ -27,6 +27,10 @@ jobs:
             10.0.x
             11.0.x
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
       - name: Build
         run: dotnet build KindlingUI.slnx -c Release -warnaserror
 
@@ -36,6 +40,9 @@ jobs:
       - name: Unit tests
         run: dotnet test --project tests/KindlingUI.Tests -c Release --no-build
 
+      - name: Script tests
+        run: node --test "tests/KindlingUI.ScriptTests/*.test.mjs"
+
       - name: Integration tests
         run: dotnet test --project tests/KindlingUI.IntegrationTests -c Release --no-build
 
@@ -44,6 +51,21 @@ jobs:
 
       - name: Browser tests
         run: dotnet test --project tests/KindlingUI.BrowserTests -c Release --no-build
+        env:
+          KINDLING_PERFORMANCE_LOG: ${{ github.workspace }}/performance.jsonl
+
+      - name: Performance summary
+        if: always()
+        run: |
+          [ -f performance.jsonl ] || exit 0
+          { echo '| Measurement | Actual | Budget |'; echo '|---|---:|---:|'; jq -r '"| \(.name) | \(.actual) \(.unit) | \(.budget) \(.unit) |"' performance.jsonl; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: performance
+          path: performance.jsonl
+          if-no-files-found: ignore
 
       - name: Pack
         run: dotnet pack src/KindlingUI -c Release --no-build -o artifacts

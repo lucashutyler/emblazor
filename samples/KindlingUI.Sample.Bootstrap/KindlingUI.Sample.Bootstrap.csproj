@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../KindlingUI.Sample/Data/Person.cs;../KindlingUI.Sample/Data/PeopleStore.cs;../Shared/Onboarding.cs" Link="Data/%(Filename)%(Extension)" />
+    <Compile Include="../KindlingUI.Sample/Data/Person.cs;../KindlingUI.Sample/Data/PeopleStore.cs;../KindlingUI.Sample/Data/DocumentStore.cs;../KindlingUI.Sample/Data/ImageStore.cs;../KindlingUI.Sample/Data/SampleDocuments.cs;../KindlingUI.Sample/Data/SampleDecks.cs;../Shared/Onboarding.cs" Link="Data/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,49 @@
+@page "/documents"
+@inject DocumentStore Store
+@inject ImageStore Images
+
+<PageTitle>Documents · Tailwind</PageTitle>
+
+<h1 class="text-2xl font-semibold tracking-tight">Documents</h1>
+<p class="mt-1 mb-6 text-sm text-zinc-500 dark:text-zinc-400">Each one saves as it's edited. Open this page in a second tab to see changes arrive.</p>
+
+<KTabs Name="documents">
+    <KTab Name="budget" Title="Budget">
+        <KSpreadsheet DocumentId="budget" Label="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
+    </KTab>
+    <KTab Name="proposal" Title="Proposal">
+        <KDocumentEditor DocumentId="proposal" Label="Proposal" DocumentProvider="OpenProposalAsync" OnSave="SaveProposal" OnImageUpload="Images.ReceiveAsync" />
+    </KTab>
+    <KTab Name="kickoff" Title="Kickoff">
+        <KPresentation DocumentId="kickoff" Label="Kickoff" DocumentProvider="OpenKickoffAsync" OnSave="SaveKickoff" OnImageUpload="Images.ReceiveAsync" />
+    </KTab>
+</KTabs>
+
+@code {
+    private Task<IWorkbookStore> OpenBudgetAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IWorkbookStore>(Workbook.Load(Store.Read("budget", SampleDocuments.Budget)));
+
+    private void SaveBudget(WorkbookChanges changes) => Store.Update("budget", SampleDocuments.Budget, stored =>
+    {
+        var workbook = Workbook.Load(stored);
+        return changes.ApplyTo(workbook) ? workbook.ToArray() : null;
+    });
+
+    private Task<TextDocument> OpenProposalAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(TextDocument.Load(Store.Read("proposal", SampleDocuments.Proposal)));
+
+    private void SaveProposal(TextDocumentChanges changes) => Store.Update("proposal", SampleDocuments.Proposal, stored =>
+    {
+        var document = TextDocument.Load(stored);
+        return changes.ApplyTo(document) ? document.ToArray() : null;
+    });
+
+    private Task<Deck> OpenKickoffAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(Deck.Load(Store.Read("kickoff", SampleDecks.Kickoff)));
+
+    private void SaveKickoff(DeckChanges changes) => Store.Update("kickoff", SampleDecks.Kickoff, stored =>
+    {
+        var deck = Deck.Load(stored);
+        return changes.ApplyTo(deck) ? deck.ToArray() : null;
+    });
+}
