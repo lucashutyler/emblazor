@@ -7,13 +7,13 @@ import { setFlag, slot } from '../core/dom.js';
  */
 export function init(root) {
     const svg = root.querySelector('svg[data-k-plot]');
-    const tooltip = root.querySelector('[data-k-tooltip]');
+    const tooltip = root.querySelector('[data-k-chart-tooltip]');
     if (!svg || !tooltip) {
         return {};
     }
     const canvas = root.querySelector('[data-k-chart-canvas]');
     const crosshair = svg.querySelector('[data-k-crosshair]');
-    const rowTemplate = tooltip.querySelector('template[data-k-tooltip-row]');
+    const rowTemplate = tooltip.querySelector('template[data-k-chart-tooltip-row]');
     const type = root.dataset.kType;
     const columns = type === 'line' || type === 'area';
     const left = Number(svg.dataset.kLeft);

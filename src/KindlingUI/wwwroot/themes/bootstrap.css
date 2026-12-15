@@ -579,7 +579,7 @@ a.k-bs-stepper__link:hover {
     height: 2px;
 }
 
-.k-bs-chart [data-k-tooltip] {
+.k-bs-chart [data-k-chart-tooltip] {
     z-index: 10;
     min-width: 8rem;
 }

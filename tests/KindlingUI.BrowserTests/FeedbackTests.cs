@@ -36,6 +36,19 @@ public sealed class FeedbackTests(SampleServer server)
     }
 
     [Fact]
+    public async Task Long_tooltip_text_wraps_at_the_themes_maximum_width()
+    {
+        var page = await server.OpenAsync("/probe/overlays");
+        var tooltip = page.Locator("[role=tooltip]");
+        await tooltip.EvaluateAsync("element => { element.textContent = 'A long explanation of the button. '.repeat(10); }");
+
+        await page.Locator("#copy").HoverAsync();
+        await Assertions.Expect(tooltip).ToBeVisibleAsync();
+
+        Assert.True(await tooltip.EvaluateAsync<bool>("element => element.scrollWidth <= element.clientWidth"));
+    }
+
+    [Fact]
     public async Task The_alert_dismiss_button_appears_with_javascript_and_removes_the_alert()
     {
         var page = await server.OpenAsync("/probe/overlays");

@@ -2599,7 +2599,7 @@ a.k-stepper__link:hover .k-stepper__title {
     overflow: visible;
 }
 
-[data-k-tooltip] {
+[data-k-chart-tooltip] {
     position: absolute;
     top: 0;
     left: 0;
