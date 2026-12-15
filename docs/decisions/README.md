@@ -17,3 +17,5 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0009](0009-kui0001-handler-state-analyzer.md) | How KUI0001 decides what a handler is and which state is stale |
 | [0010](0010-static-preview.md) | A static preview answers actions in the browser |
 | [0011](0011-region-queries.md) | State kept in the URL updates one component with a region query |
+| [0012](0012-advanced-tools.md) | How the spreadsheet, document editor and presentation fit the invariants and the package |
+| [0013](0013-live-save-protocol.md) | Live saves are change sets, the last save wins, and a heartbeat syncs |
