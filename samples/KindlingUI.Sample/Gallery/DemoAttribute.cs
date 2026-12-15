@@ -3,6 +3,7 @@ namespace KindlingUI.Sample.Gallery;
 public enum DemoCategory
 {
     Data,
+    Documents,
     Forms,
     Actions,
     Overlays,

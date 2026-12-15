@@ -14,7 +14,7 @@ public static class SampleDocuments
             ["Marketing", 88000, 120500, 97000, 134000, "=SUM(B4:E4)"],
             ["Support", 51000, 52500, 55000, 58500, "=SUM(B5:E5)"],
             ["Total", "=SUM(B2:B5)", "=SUM(C2:C5)", "=SUM(D2:D5)", "=SUM(E2:E5)", "=SUM(F2:F5)"],
-            ["Share of the largest", "=MAX(B2:B5)/B6", "=MAX(C2:C5)/C6", "=MAX(D2:D5)/D6", "=MAX(E2:E5)/E6", "=MAX(F2:F5)/F6"],
+            ["Largest share", "=ROUND(MAX(B2:B5)/B6,3)", "=ROUND(MAX(C2:C5)/C6,3)", "=ROUND(MAX(D2:D5)/D6,3)", "=ROUND(MAX(E2:E5)/E6,3)", "=ROUND(MAX(F2:F5)/F6,3)"],
         ], columns: 12);
         workbook.AddSheet("Assumptions",
         [

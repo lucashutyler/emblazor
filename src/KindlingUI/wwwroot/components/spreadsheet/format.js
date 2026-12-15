@@ -51,8 +51,13 @@ export class CellFormat {
             case 'date':
                 return value > 0 && value < 2958466 ? this.date.format(fromSerial(value)) : this.#plain(value);
             default:
-                return decimals === null ? this.#plain(value) : intl(this.language, { ...digits(decimals), useGrouping: false }).format(value);
+                return decimals === null ? this.#general(value) : intl(this.language, { ...digits(decimals), useGrouping: false }).format(value);
         }
+    }
+
+    // Ten digits hide what binary fractions leave behind, as in 633.52 - 678.32, without hiding anything typed.
+    #general(value) {
+        return this.#plain(Number.isInteger(value) || Math.abs(value) >= 1e10 ? value : Number(value.toPrecision(10)));
     }
 
     #plain(value) {

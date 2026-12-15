@@ -64,7 +64,7 @@ export function* rows(text, delimiter = ',') {
                 end++;
             }
             const rest = nextBreak(text, end, delimiter);
-            field = pieces + text.slice(end, rest);
+            field = (pieces + text.slice(end, rest)).replace(/\r\n?/g, '\n');
             position = rest;
         } else {
             const end = nextBreak(text, position, delimiter);

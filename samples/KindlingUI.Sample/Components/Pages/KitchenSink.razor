@@ -2,6 +2,7 @@
 @using KindlingUI.Sample.Components.Demos
 @using Microsoft.AspNetCore.Http
 @inject PeopleStore People
+@inject DocumentStore Documents
 @inject KindlingToasts Toasts
 
 <PageTitle>Components · KindlingUI</PageTitle>
@@ -41,6 +42,13 @@
                 <KChip Removable>Remote</KChip>
                 <KChip Removable>Full-time</KChip>
             </div>
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Documents</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(SpreadsheetDemo)" Wide>
+            <KSpreadsheet Name="sink-budget" DocumentId="sink-budget" Label="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
         </KitchenSinkTile>
     </div>
 
@@ -203,6 +211,15 @@
 </article>
 
 @code {
+    private Task<IWorkbookStore> OpenBudgetAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IWorkbookStore>(Workbook.Load(Documents.Read("sink-budget", SampleDocuments.Budget)));
+
+    private void SaveBudget(WorkbookChanges changes) => Documents.Update("sink-budget", SampleDocuments.Budget, stored =>
+    {
+        var workbook = Workbook.Load(stored);
+        return changes.ApplyTo(workbook) ? workbook.ToArray() : null;
+    });
+
     private const int PageSize = 4;
 
     private static readonly string[] Cities = ["Amsterdam", "Berlin", "Lisbon", "Paris", "Zürich"];

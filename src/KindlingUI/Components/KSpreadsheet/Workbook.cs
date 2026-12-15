@@ -81,7 +81,8 @@ public sealed partial class Workbook : IWorkbookStore
 
     /// <summary>
     /// Adds a sheet, with its values by row. Text starting with <c>=</c> is a formula in the usual notation, such as
-    /// <c>=SUM(B2:B9)</c>, and has no result until a browser calculates it.
+    /// <c>=SUM(B2:B9)</c> or <c>=Budget!F6*2</c>, where the other sheet has been added before. It has no result until a
+    /// browser calculates it.
     /// </summary>
     public SheetInfo AddSheet(string name, IEnumerable<IReadOnlyList<object?>> rows, int columns = 26)
     {
@@ -219,26 +220,35 @@ public sealed partial class Workbook : IWorkbookStore
         return Enumerable.Range(1, int.MaxValue).Select(i => i == 1 ? name : $"{name} ({i})").First(candidate => !names.Contains(candidate));
     }
 
-    private static SheetCell ToCell(object? value, int columns, int rows) =>
+    private SheetCell ToCell(object? value, int columns, int rows) =>
         value is string text && text.StartsWith('=') ? new SheetCell { Formula = ToStoredFormula(text, columns, rows) } : new SheetCell { Value = value };
 
-    private static string ToStoredFormula(string formula, int columns, int rows) => Reference().Replace(formula, match =>
+    private string ToStoredFormula(string formula, int columns, int rows) => Reference().Replace(formula, match =>
     {
         if (!match.Groups["column"].Success)
         {
             return match.Value;
         }
 
-        var column = match.Groups["column"].Value.Aggregate(0, (number, letter) => (number * 26) + char.ToUpperInvariant(letter) - 'A' + 1);
-        var row = int.Parse(match.Groups["row"].Value, System.Globalization.CultureInfo.InvariantCulture);
-        return column <= columns && row >= 1 && row <= rows
-            ? $"{{{match.Groups["fixedColumn"].Value}c{column}.{match.Groups["fixedRow"].Value}r{row}}}"
+        var column = match.Groups["column"].Value.Aggregate(0, (number, letter) => (number * 26) + char.ToUpperInvariant(letter) - 'A' + 1) - 1;
+        var row = int.Parse(match.Groups["row"].Value, System.Globalization.CultureInfo.InvariantCulture) - 1;
+        var (prefix, columnId, rowId) = ("", column < columns ? $"c{column + 1}" : null, row >= 0 && row < rows ? $"r{row + 1}" : null);
+        if (match.Groups["sheet"] is { Success: true, Value: var quoted })
+        {
+            var name = quoted.StartsWith('\'') ? quoted[1..^1].Replace("\'\'", "\'", StringComparison.Ordinal) : quoted;
+            var other = Sheets.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ArgumentException($"'{formula}' refers to the sheet '{name}', which hasn't been added yet.", nameof(formula));
+            (prefix, columnId, rowId) = ($"{other.Id}!", other.Columns.ElementAtOrDefault(column)?.Id, _rows[other.Id].Rows.ElementAtOrDefault(row)?.Id);
+        }
+
+        return columnId is not null && rowId is not null
+            ? $"{{{prefix}{match.Groups["fixedColumn"].Value}{columnId}.{match.Groups["fixedRow"].Value}{rowId}}}"
             : throw new ArgumentException($"'{match.Value}' in '{formula}' is outside the sheet.", nameof(formula));
     });
 
     // Text in quotes matches first, so what looks like a reference inside it is left alone.
     [GeneratedRegex("""
-        "(?:[^"]|"")*"|(?<![\w.])(?<fixedColumn>\$?)(?<column>[A-Za-z]{1,3})(?<fixedRow>\$?)(?<row>[0-9]{1,7})(?![\w(.])
+        "(?:[^"]|"")*"|(?<![\w.$'])(?:(?<sheet>'(?:[^']|'')+'|[\p{L}_][\w.]*)!)?(?<fixedColumn>\$?)(?<column>[A-Za-z]{1,3})(?<fixedRow>\$?)(?<row>[0-9]{1,7})(?![\w(.])
         """)]
     private static partial Regex Reference();
 

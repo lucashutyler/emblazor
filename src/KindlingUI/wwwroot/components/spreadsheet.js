@@ -1380,6 +1380,7 @@ class Spreadsheet {
             for (const command of group) {
                 const item = button(this.text[command], this.classes.menuItem, () => {
                     menu.hidePopover();
+                    this.#focusGrid();
                     this.#run(command);
                 });
                 item.setAttribute('role', 'menuitem');
@@ -1486,14 +1487,16 @@ class Spreadsheet {
         this.#importing = true;
         const worker = new Worker(new URL('./spreadsheet/files-worker.js', import.meta.url), { type: 'module' });
         const name = file.name.replace(/\.[^.]+$/, '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80) || this.text.sheet;
-        const sheets = new Map();
+        // Sheets get new ids here. A formula can name one that comes later in the file, so ids are given out on first use.
+        const ids = new Map();
+        const idOf = source => ids.get(source) ?? ids.set(source, randomId()).get(source);
         let current = null;
         let count = 0;
         const outcome = await new Promise(resolve => {
             worker.onerror = () => resolve('error');
             worker.onmessage = async ({ data }) => {
                 if (data.type === 'sheet') {
-                    const id = randomId();
+                    const id = idOf(data.source);
                     const columns = data.columns.map(column => column.id ?? randomId());
                     const op = { op: 'insertSheet', sheet: id, name: this.model.uniqueName(data.name?.trim() || name), columns };
                     const sizes = data.columns.filter(column => column.width >= 16 && column.width <= 2000).map(column => ({ op: 'colSize', sheet: id, column: column.id, size: column.width }));
@@ -1503,10 +1506,9 @@ class Spreadsheet {
                         return;
                     }
                     current = { id, columns, last: null };
-                    sheets.set(data.source, id);
                     this.#open(this.model.sheet(id));
                 } else if (data.type === 'rows') {
-                    if (!this.#importRows(current, data.rows, sheets)) {
+                    if (!this.#importRows(current, data.rows, idOf)) {
                         resolve('stopped');
                         return;
                     }
@@ -1538,15 +1540,14 @@ class Spreadsheet {
         this.dropped = false;
     }
 
-    #importRows(target, rows, sheets) {
+    #importRows(target, rows, idOf) {
         const ids = rows.map(row => row.id ?? randomId());
         const cells = [];
         const sizes = [];
         rows.forEach((row, y) => {
             row.cells.forEach((wire, x) => {
                 if (wire !== null && wire !== undefined && wire !== '') {
-                    // Sheets got new ids here, and formulas name other sheets by id.
-                    const cell = wire.f ? { ...wire, f: wire.f.replace(/\{([\w-]+)!/g, (match, id) => `{${sheets.get(id) ?? id}!`) } : wire;
+                    const cell = wire.f ? { ...wire, f: wire.f.replace(/\{([\w-]+)!/g, (match, id) => `{${idOf(id)}!`) } : wire;
                     cells.push([ids[y], target.columns[x], cell]);
                 }
             });

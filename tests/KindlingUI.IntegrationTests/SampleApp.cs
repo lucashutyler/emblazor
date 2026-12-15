@@ -49,11 +49,19 @@ public sealed partial class PageSession(HttpClient client)
         return new ActionResult(response.StatusCode, JsonDocument.Parse(body).RootElement, body);
     }
 
+    /// <summary>Posts a change set of a document tool, with its operations as a file part as the runtime sends them.</summary>
+    public async Task<ActionResult> SaveAsync(string formName, string operations, params (string Name, string Value)[] fields)
+    {
+        var response = await PostAsync(formName, [("k.action", "save"), .. fields], action: true, operations: operations);
+        var body = await response.Content.ReadAsStringAsync();
+        return new ActionResult(response.StatusCode, JsonDocument.Parse(body).RootElement, body);
+    }
+
     /// <summary>Posts as a plain form would without JavaScript.</summary>
     public Task<HttpResponseMessage> PlainPostAsync(string formName, params (string Name, string Value)[] fields) =>
         PostAsync(formName, fields, action: false);
 
-    public async Task<HttpResponseMessage> PostAsync(string formName, (string Name, string Value)[] fields, bool action, bool includeToken = true)
+    public async Task<HttpResponseMessage> PostAsync(string formName, (string Name, string Value)[] fields, bool action, bool includeToken = true, string? operations = null)
     {
         var content = new MultipartFormDataContent { { new StringContent(formName), "_handler" } };
         if (includeToken)
@@ -64,6 +72,11 @@ public sealed partial class PageSession(HttpClient client)
         foreach (var (name, value) in fields)
         {
             content.Add(new StringContent(value), name);
+        }
+
+        if (operations is not null)
+        {
+            content.Add(new StringContent(operations, System.Text.Encoding.UTF8, "application/json"), "k.ops", "blob");
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, _path) { Content = content };
