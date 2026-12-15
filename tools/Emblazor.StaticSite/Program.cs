@@ -134,7 +134,9 @@ async Task<string?> GetPageAsync(HttpClient client, string path)
         return null;
     }
 
-    return RootPageLinks(await response.Content.ReadAsStringAsync());
+    // Components build their links from the current address, which here is the server being exported.
+    var html = (await response.Content.ReadAsStringAsync()).Replace($"=\"{server.GetLeftPart(UriPartial.Authority)}/", "=\"/", StringComparison.Ordinal);
+    return RootPageLinks(html);
 }
 
 // A base-relative link resolves against <base href>, which every variant shares, so it would lead from bootstrap/ back
@@ -164,6 +166,11 @@ string StaticUrl(string url, Variant variant)
 
 void WritePage(Variant variant, string path, string html)
 {
+    if (html.Contains(server.Authority, StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException($"{path} still refers to {server.Authority}, which visitors can't reach.");
+    }
+
     var file = PageFile(variant, path);
     Directory.CreateDirectory(Path.GetDirectoryName(file)!);
     File.WriteAllText(file, html);
