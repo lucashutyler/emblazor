@@ -264,6 +264,7 @@ dark:data-[selected]:bg-blue-950/50
 dark:data-[selected]:text-blue-100
 dark:data-[state=dragover]:bg-blue-950
 dark:data-[state=failed]:border-red-900
+dark:data-[state=loading]:after:via-white/10
 dark:data-[variant=danger]:focus:bg-destructive/20
 dark:data-[variant=danger]:focus:bg-red-950
 dark:data-[variant=danger]:hover:bg-red-950
@@ -365,7 +366,18 @@ data-[state=dragover]:border-blue-500
 data-[state=dragover]:border-primary
 data-[state=failed]:border-destructive/50
 data-[state=failed]:border-red-300
-data-[state=loading]:opacity-40
+data-[state=loading]:after:absolute
+data-[state=loading]:after:animate-[k-sheet-wipe_1.6s_ease-in-out_150ms_infinite_backwards]
+data-[state=loading]:after:bg-linear-to-r
+data-[state=loading]:after:from-25%
+data-[state=loading]:after:from-transparent
+data-[state=loading]:after:inset-0
+data-[state=loading]:after:pointer-events-none
+data-[state=loading]:after:to-75%
+data-[state=loading]:after:to-transparent
+data-[state=loading]:after:via-foreground/10
+data-[state=loading]:after:via-zinc-950/10
+data-[state=loading]:after:z-2
 data-[state=pending]:opacity-60
 data-[state=uploading]:opacity-70
 data-[variant=danger]:focus:bg-destructive/10
@@ -608,6 +620,7 @@ ml-0.5
 ml-3.5
 ml-[1.125rem]
 ml-auto
+motion-reduce:data-[state=loading]:after:animate-none
 mt-0.5
 mt-1
 mt-2

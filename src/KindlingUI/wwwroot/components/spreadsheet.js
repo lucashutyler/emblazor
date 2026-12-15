@@ -8,7 +8,7 @@ import { LiveDocument, randomId } from '../core/live-document.js';
 import { fromR1C1, MARKER, readHtml, readText, write as writeClipboard } from './spreadsheet/clipboard.js';
 import { field as csvField } from './spreadsheet/csv.js';
 import { CellFormat } from './spreadsheet/format.js';
-import { GridView, ROW_HEIGHT } from './spreadsheet/grid-view.js';
+import { GridView, MAX_NEW_ROWS, ROW_HEIGHT } from './spreadsheet/grid-view.js';
 import { contentOf, WorkbookModel } from './spreadsheet/model.js';
 import { columnName, followMoved, shift, shiftedReferences, shownReferences, shrinkRanges, toShown, toStored } from './spreadsheet/references.js';
 
@@ -19,7 +19,6 @@ const RETRY_WAIT = 1000;
 const MAX_RETRY_WAIT = 30000;
 const LARGE_SAVE_WAIT = 60000;
 const MAX_EDIT_CELLS = 100000;
-const MAX_NEW_ROWS = 100000;
 const CELLS_PER_OPERATION = 2000;
 const MAX_FILE = 100 * 1024 * 1024;
 const EXPORT_ROWS = 2000;
@@ -61,6 +60,7 @@ class Spreadsheet {
             classes: this.classes,
             format: this.format,
             editable: !this.readOnly,
+            loads: !this.preview,
             taken: target => this.live?.others.get(target) ?? null,
             onScroll: () => this.#onScroll(),
         });

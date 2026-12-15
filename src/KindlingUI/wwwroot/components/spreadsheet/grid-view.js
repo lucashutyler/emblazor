@@ -1,13 +1,15 @@
 import { alignment } from './format.js';
 import { columnName } from './references.js';
 
+/** How far below its last row a sheet can be written in. */
+export const MAX_NEW_ROWS = 100000;
 export const ROW_HEIGHT = 28;
 export const COLUMN_WIDTH = 100;
 const HEADER_WIDTH = 56;
 // Browsers stop laying elements out correctly somewhere past this height, so a longer sheet's track is scaled.
 const MAX_TRACK = 8000000;
-const BLANK_ROWS = 50;
-const MIN_ROWS = 100;
+const BLANK_ROWS = 1000;
+const EXTEND_WITHIN = 200;
 
 /**
  * Draws the part of a sheet that's in view. The scroll container holds a track as tall as the sheet and a sticky layer
@@ -20,14 +22,17 @@ export class GridView {
     #pool = [];
     #offset = 0;
     #ratio = 1;
+    #limit = 0;
+    #blank = BLANK_ROWS;
     #abort = new AbortController();
     #observer;
 
-    constructor(container, { classes, format, editable, taken, onScroll }) {
+    constructor(container, { classes, format, editable, loads, taken, onScroll }) {
         this.container = container;
         this.classes = classes;
         this.format = format;
         this.editable = editable;
+        this.loads = loads;
         this.taken = taken;
         this.onScroll = onScroll;
         this.sheet = null;
@@ -70,13 +75,14 @@ export class GridView {
         this.active = this.head = { row: 0, column: 0 };
         this.kind = 'cells';
         this.#offset = 0;
+        this.#blank = BLANK_ROWS;
         this.container.scrollTo(0, 0);
         this.draw();
     }
 
-    /** Rows shown, with some blank ones to type in below the last. */
+    /** Rows shown, with blank ones to type in below the last. More of those are added as the view comes near the end. */
     get rowTotal() {
-        return this.editable ? Math.max(this.sheet.rowCount + BLANK_ROWS, MIN_ROWS) : Math.max(1, this.sheet.rowCount);
+        return this.editable ? this.sheet.rowCount + this.#blank : Math.max(1, this.sheet.rowCount);
     }
 
     get selection() {
@@ -164,9 +170,9 @@ export class GridView {
 
     #measure() {
         const { clientHeight, clientWidth } = this.container;
-        const scrolled = this.rowTotal - this.sheet.frozenRows;
-        // The last row can be scrolled to the top, so rows taller than usual never hide the end.
-        const full = Math.max(0, scrolled - 1) * ROW_HEIGHT + clientHeight;
+        this.#limit = this.#lastOffset();
+        this.#offset = Math.min(this.#offset, this.#limit);
+        const full = Math.ceil(this.#limit) + clientHeight;
         const track = Math.min(full, MAX_TRACK);
         this.#ratio = track > clientHeight ? (full - clientHeight) / (track - clientHeight) : 1;
         this.track.style.height = `${track}px`;
@@ -175,18 +181,46 @@ export class GridView {
         this.layer.style.height = `${clientHeight}px`;
     }
 
+    /** The offset that puts the end of the last row at the bottom of the view, with rows as tall as they are known to be. */
+    #lastOffset() {
+        const { frozenRows } = this.sheet;
+        let space = Math.max(ROW_HEIGHT, this.container.clientHeight - ROW_HEIGHT - sum(Math.min(frozenRows, this.rowTotal), i => this.height(i)));
+        for (let row = this.rowTotal - 1; row >= frozenRows; row--) {
+            const height = this.height(row);
+            if (height >= space) {
+                return (row - frozenRows + (height - space) / height) * ROW_HEIGHT;
+            }
+            space -= height;
+        }
+        return 0;
+    }
+
     #scrollToOffset(offset) {
         this.#offset = Math.max(0, offset);
+        this.#extend();
         this.#measure();
         this.container.scrollTop = this.#offset / this.#ratio;
         this.draw();
     }
 
+    /** Adds blank rows when the view is near the last of them. Returns whether it did. */
+    #extend() {
+        const room = this.rowTotal - (this.#offset + this.container.clientHeight) / ROW_HEIGHT;
+        if (!this.editable || room > EXTEND_WITHIN || this.#blank >= MAX_NEW_ROWS) {
+            return false;
+        }
+        this.#blank = Math.min(MAX_NEW_ROWS, this.#blank + BLANK_ROWS);
+        return true;
+    }
+
     #onScroll() {
-        const offset = this.container.scrollTop * this.#ratio;
+        const offset = Math.min(Math.max(0, this.container.scrollTop * this.#ratio), this.#limit);
         // On a scaled track one pixel can be many rows: keep the exact place that a wheel turn or a jump asked for.
         if (Math.abs(offset - this.#offset) > this.#ratio) {
             this.#offset = offset;
+        }
+        if (this.#extend()) {
+            this.#scrollToOffset(this.#offset);
         }
         this.draw();
         this.onScroll();
@@ -198,8 +232,7 @@ export class GridView {
         }
         event.preventDefault();
         const scale = event.deltaMode === 1 ? ROW_HEIGHT : event.deltaMode === 2 ? this.container.clientHeight : 1;
-        const limit = Math.max(0, this.rowTotal - this.sheet.frozenRows - 1) * ROW_HEIGHT;
-        this.#scrollToOffset(Math.min(limit, this.#offset + event.deltaY * scale));
+        this.#scrollToOffset(this.#offset + event.deltaY * scale);
         this.onScroll();
     }
 
@@ -368,7 +401,7 @@ export class GridView {
         row.style.cssText = `transform:translateY(${y}px);height:${height}px`;
         row.toggleAttribute('data-frozen', frozen);
         row.setAttribute('aria-rowindex', String(index + 2));
-        if (data || index >= this.sheet.rowCount) {
+        if (data || index >= this.sheet.rowCount || !this.loads) {
             delete row.dataset.state;
         } else {
             row.dataset.state = 'loading';

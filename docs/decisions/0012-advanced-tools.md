@@ -132,6 +132,9 @@ What building the three tools settled or changed:
 - **The budgets** are in `docs/performance.md`. The DOM meets them all, so there is no case for a canvas.
 - **The spreadsheet's range index.** Finding the formulas that depend on a cell by looking at every range took over two
   seconds for 5,000 formulas. Ranges are filed by column and by stretches of rows instead.
+- **Blank rows.** The margin below the last row starts at 1,000 rows and grows as the view comes near its end, up to
+  100,000, which is as far down as typing can create rows in one go. A sheet scrolls until its last row is at the
+  bottom of the view and no further. Rows on their way are drawn as empty cells with a wipe across them.
 - **The reference store** in the sample, `LedgerStore`, is in memory. One over SQLite was dropped because its native
   package has a known high-severity vulnerability and the build refuses it.
 - **Slides** are 960 by 540 units, laid out at that size and scaled, so lines break in the same places on the stage, in
