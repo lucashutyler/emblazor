@@ -21,10 +21,17 @@ internal static class SheetCellText
         SheetNumberFormat.Number => number.ToString("N" + (format.Decimals ?? 2), culture),
         SheetNumberFormat.Currency => number.ToString("C" + format.Decimals, culture),
         SheetNumberFormat.Percent => number.ToString("P" + (format.Decimals ?? 0), culture),
-        SheetNumberFormat.Date when number is > 0 and < 2958466 => DateTime.FromOADate(number).ToString("d", culture),
+        SheetNumberFormat.Date when number is > 0 and < 2958466 => FormatDate(DateTime.FromOADate(number), culture),
         _ when format?.Decimals is { } decimals => number.ToString("F" + decimals, culture),
         _ => number.ToString(double.IsInteger(number) || Math.Abs(number) >= 1e10 ? "G15" : "G10", culture),
     };
+
+    // Some calendars, such as Saudi Arabia's, cover less than two centuries and can't write other dates.
+    private static string FormatDate(DateTime date, CultureInfo culture)
+    {
+        var calendar = culture.DateTimeFormat.Calendar;
+        return date.ToString("d", date >= calendar.MinSupportedDateTime && date <= calendar.MaxSupportedDateTime ? culture : CultureInfo.InvariantCulture);
+    }
 }
 
 /// <summary>The rows that stored formulas refer to, so their positions can be sent along.</summary>

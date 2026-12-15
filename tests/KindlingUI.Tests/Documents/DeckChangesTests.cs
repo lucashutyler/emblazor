@@ -124,4 +124,29 @@ public class DeckChangesTests
         Save("a", 2, [new SetSlide { Slide = "s2", Background = "", Notes = "" }]);
         Assert.Equal((null, null), (_deck.Slides[1].Background, _deck.Slides[1].Notes));
     }
+
+    [Fact]
+    public void A_group_with_one_member_that_does_not_fit_changes_nothing()
+    {
+        var elements = Enumerable.Range(0, Deck.MaxElements - 2).Select(i => new InsertElement { Slide = "s1", Element = new() { Id = $"n{i}", Box = Box } });
+        Save("a", 1, [.. elements]);
+
+        var full = Save("a", 2, [Set("e1", box: Elsewhere, group: 1), new InsertElement { Slide = "s1", Element = new() { Id = "one-more", Box = Box }, Group = 1 }]);
+        var wrongKind = Save("a", 3, [Set("e1", box: Elsewhere, group: 1), Set("e2", text: [], group: 1) with { Image = new() { Source = "/a.png" } }]);
+
+        Assert.Equal([DropReasons.Group, DropReasons.Limit], full.Dropped!.Select(d => d.Why));
+        Assert.Equal([DropReasons.Group, DropReasons.Limit], wrongKind.Dropped!.Select(d => d.Why));
+        Assert.Equal(Box, _deck.Slides[0].Elements[0].Box);
+    }
+
+    [Fact]
+    public void Slides_added_after_others_were_removed_get_ids_nobody_has()
+    {
+        Save("a", 1, [new RemoveSlide { Slide = "s1" }]);
+
+        _deck.Add(new Slide()).Add(new Slide { Elements = [new() { Id = "e2", Kind = ElementKind.Shape, Box = Box }, new() { Kind = ElementKind.Shape, Box = Box }] });
+
+        Assert.Equal(["s2", "s3", "s4"], _deck.Slides.Select(s => s.Id).Order());
+        Assert.Equal(["e2", "e3"], _deck.Slides[2].Elements.Select(e => e.Id));
+    }
 }

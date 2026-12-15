@@ -42,7 +42,7 @@ public sealed record DocumentBlock
         new() { Kind = BlockKind.ListItem, List = list, Level = indent == 0 ? null : indent, Text = TextRun.Of(text) };
 
     [JsonIgnore]
-    internal bool IsValid => DocumentJson.IsId(Id) && Enum.IsDefined(Kind) && Kind switch
+    internal bool IsValid => DocumentJson.IsId(Id) && Enum.IsDefined(Kind) && (List is not { } list || Enum.IsDefined(list)) && (Align is not { } align || Enum.IsDefined(align)) && Kind switch
     {
         BlockKind.Image => Image is { IsValid: true } && Text is null && Table is null,
         BlockKind.Table => Table is { IsValid: true } && Text is null && Image is null,

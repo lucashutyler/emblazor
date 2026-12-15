@@ -6,19 +6,31 @@ internal sealed class TextDocumentChangeSession(ChangeRequest request, TextDocum
     : ChangeSession<DocumentOperation>(request, document.History.Sync, document.History.Revision, now)
 {
     private readonly List<StoredBlock> _blocks = document.Stored;
+    private readonly Dictionary<string, StoredBlock> _byId = document.Stored.ToDictionary(b => b.Block.Id, StringComparer.Ordinal);
+    private readonly HashSet<string> _new = new(StringComparer.Ordinal);
+    private int _growth;
+    private int _lastFound;
 
-    protected override string? CheckWhole(DocumentOperation operation, IReadOnlyList<DocumentOperation> operations, int groupStart, int index)
+    protected override void BeginGroup()
     {
-        bool IsNew(string id) => operations.Skip(groupStart).Take(index - groupStart).OfType<InsertBlock>().Any(o => o.Block.Id == id);
+        _new.Clear();
+        _growth = 0;
+    }
 
-        return operation switch
+    protected override string? CheckWhole(DocumentOperation operation)
+    {
+        switch (operation)
         {
-            SetBlock set => IsNew(set.Block.Id) ? null : Problem(set.Block.Id),
-            RemoveBlock remove => Find(remove.Id) < 0 ? null : Problem(remove.Id),
-            MoveBlock move => IsNew(move.Id) ? null : Problem(move.Id),
-            CheckOutBlock checkOut => IsNew(checkOut.Id) ? null : Find(checkOut.Id) < 0 ? DropReasons.Deleted : HeldProblem(checkOut.Id),
-            _ => null,
-        };
+            case SetBlock set: return _new.Contains(set.Block.Id) ? null : Problem(set.Block.Id);
+            case RemoveBlock remove:
+                _growth -= _byId.ContainsKey(remove.Id) || _new.Remove(remove.Id) ? 1 : 0;
+                return _byId.ContainsKey(remove.Id) ? Problem(remove.Id) : null;
+            case MoveBlock move: return _new.Contains(move.Id) ? null : Problem(move.Id);
+            case CheckOutBlock checkOut when !_new.Contains(checkOut.Id): return _byId.ContainsKey(checkOut.Id) ? HeldProblem(checkOut.Id) : DropReasons.Deleted;
+            case InsertBlock insert when !_byId.ContainsKey(insert.Block.Id) && _new.Add(insert.Block.Id):
+                return _blocks.Count + _growth++ >= TextDocument.MaxBlocks ? DropReasons.Limit : null;
+            default: return null;
+        }
     }
 
     protected override void ApplyOne(DocumentOperation operation, int index)
@@ -26,17 +38,19 @@ internal sealed class TextDocumentChangeSession(ChangeRequest request, TextDocum
         switch (operation)
         {
             case SetBlock set when Allowed(set.Block.Id, index):
-                _blocks[Find(set.Block.Id)] = Changed(set.Block);
+                var changed = _byId[set.Block.Id];
+                (changed.Block, changed.Revision, changed.By) = (set.Block, NextRevision, Request.Client);
                 Log(set);
                 break;
-            case InsertBlock insert when Find(insert.Block.Id) < 0: Insert(insert, index); break;
-            case RemoveBlock remove when Find(remove.Id) is var at and >= 0 && Allowed(remove.Id, index):
-                _blocks.RemoveAt(at);
+            case InsertBlock insert when !_byId.ContainsKey(insert.Block.Id): Insert(insert, index); break;
+            case RemoveBlock remove when _byId.ContainsKey(remove.Id) && Allowed(remove.Id, index):
+                _blocks.RemoveAt(IndexOf(remove.Id));
+                _byId.Remove(remove.Id);
                 State.CheckOuts.RemoveAll(c => c.Target == remove.Id);
                 Log(remove);
                 break;
             case MoveBlock move when Allowed(move.Id, index): Move(move); break;
-            case CheckOutBlock checkOut when Find(checkOut.Id) < 0: Drop(index, DropReasons.Deleted); break;
+            case CheckOutBlock checkOut when !_byId.ContainsKey(checkOut.Id): Drop(index, DropReasons.Deleted); break;
             case CheckOutBlock checkOut: CheckOut(checkOut.Id, index); break;
             case CheckInBlock checkIn: CheckIn(checkIn.Id); break;
         }
@@ -51,15 +65,18 @@ internal sealed class TextDocumentChangeSession(ChangeRequest request, TextDocum
         }
 
         var position = PositionAfter(operation.After, operation.At);
-        _blocks.Insert(position, Changed(operation.Block));
+        var added = new StoredBlock(operation.Block, NextRevision, Request.Client);
+        _blocks.Insert(position, added);
+        _byId.Add(operation.Block.Id, added);
+        _lastFound = position;
         Log(operation with { At = position });
     }
 
     // Order is a unit of its own: moving a block doesn't count as changing what it says.
     private void Move(MoveBlock operation)
     {
-        var block = _blocks[Find(operation.Id)];
-        _blocks.Remove(block);
+        var block = _byId[operation.Id];
+        _blocks.RemoveAt(IndexOf(operation.Id));
         var position = PositionAfter(operation.After, operation.At);
         _blocks.Insert(position, block);
         Log(operation with { At = position });
@@ -76,16 +93,24 @@ internal sealed class TextDocumentChangeSession(ChangeRequest request, TextDocum
         return false;
     }
 
-    private string? Problem(string id) => Find(id) is var at and >= 0 ? BlockedBy(id, new ChangedUnit(_blocks[at].Revision, _blocks[at].By)) : DropReasons.Deleted;
+    private string? Problem(string id) => _byId.TryGetValue(id, out var block) ? BlockedBy(id, new ChangedUnit(block.Revision, block.By)) : DropReasons.Deleted;
 
     private string? HeldProblem(string id) => State.HeldByOther(id, Request.Client) is null ? null : DropReasons.CheckedOut;
 
     private int PositionAfter(string? after, int fallback) =>
-        after is null ? 0 : Find(after) is var anchor and >= 0 ? anchor + 1 : Math.Min(fallback, _blocks.Count);
+        after is null ? 0 : _byId.ContainsKey(after) ? IndexOf(after) + 1 : Math.Min(fallback, _blocks.Count);
 
-    private int Find(string id) => _blocks.FindIndex(b => b.Block.Id == id);
+    // An import names the block it has just added each time, so the last place is tried before looking through them all.
+    private int IndexOf(string id)
+    {
+        if (_lastFound >= _blocks.Count || _blocks[_lastFound].Block.Id != id)
+        {
+            var block = _byId[id];
+            _lastFound = _blocks.FindIndex(b => ReferenceEquals(b, block));
+        }
 
-    private StoredBlock Changed(DocumentBlock block) => new(block, NextRevision, Request.Client);
+        return _lastFound;
+    }
 
     private void Log(DocumentOperation operation) => Applied.Add(operation with { Group = null });
 }

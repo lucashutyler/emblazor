@@ -1,4 +1,5 @@
 import { actionForm } from '../core/action.js';
+import { chunk } from '../core/chunk.js';
 import { confirmAction } from '../core/confirm.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
 import { slot } from '../core/dom.js';
@@ -8,12 +9,15 @@ import { fromR1C1, MARKER, readHtml, readText, write as writeClipboard } from '.
 import { field as csvField } from './spreadsheet/csv.js';
 import { CellFormat } from './spreadsheet/format.js';
 import { GridView, ROW_HEIGHT } from './spreadsheet/grid-view.js';
-import { chunk, contentOf, WorkbookModel } from './spreadsheet/model.js';
-import { columnName, shift, shiftedReferences, shownReferences, shrinkRanges, toShown, toStored } from './spreadsheet/references.js';
+import { contentOf, WorkbookModel } from './spreadsheet/model.js';
+import { columnName, followMoved, shift, shiftedReferences, shownReferences, shrinkRanges, toShown, toStored } from './spreadsheet/references.js';
 
 const OVERSCAN_ROWS = 100;
 const MAX_RANGE_CELLS = 20000;
 const SETTLE = 150;
+const RETRY_WAIT = 1000;
+const MAX_RETRY_WAIT = 30000;
+const LARGE_SAVE_WAIT = 60000;
 const MAX_EDIT_CELLS = 100000;
 const MAX_NEW_ROWS = 100000;
 const CELLS_PER_OPERATION = 2000;
@@ -118,7 +122,7 @@ class Spreadsheet {
             explode: op => model.explode(op),
             implode: units => model.implode(units),
             invert: op => model.invert(op),
-            prefixes: op => model.prefixes(op),
+            removes: op => model.removes(op),
             apply: (op, { foreign = false } = {}) => {
                 if (op.op === 'checkout' || op.op === 'checkin') {
                     return;
@@ -217,6 +221,8 @@ class Spreadsheet {
             void this.#readInput(message);
         } else if (message.type === 'total') {
             void this.#readTotal(message);
+        } else if (message.type === 'locate') {
+            void this.#locate(message);
         }
     }
 
@@ -242,11 +248,32 @@ class Spreadsheet {
         this.view.draw();
     }
 
+    /** Formulas wait for what the engine asked for, so it is asked for until there's an answer. Null when there can't be. */
+    async #readForEngine(action, fields) {
+        for (let wait = RETRY_WAIT; !this.preview && !this.#abort.signal.aborted; wait = Math.min(wait * 2, MAX_RETRY_WAIT)) {
+            const ready = action === 'aggregate' ? this.live.isSaved : !this.live.hasUnsavedStructure;
+            const data = ready || await this.live.flush() ? await this.live.request(action, fields()) : null;
+            if (data && !this.live.hasUnsavedStructure) {
+                return data;
+            }
+            await new Promise(resolve => setTimeout(resolve, wait));
+        }
+        return null;
+    }
+
+    async #locate({ sheet, row }) {
+        const data = await this.#readForEngine('range', () => ({ 'k.sheet': sheet, 'k.anchor': row, 'k.before': 0, 'k.count': 1 }));
+        if (data?.rows?.[0]?.id === row) {
+            this.#place(data, false);
+        }
+        this.#queueMirror({ type: 'located', sheet, row });
+    }
+
     async #readInput({ sheet, from, to }) {
-        for (let top = from; top <= to;) {
+        for (let top = from; top <= to && this.model.sheet(sheet);) {
             const count = Math.min(to - top + 1, this.#rowsPerRead(this.model.sheet(sheet)));
-            const data = await this.live.request('range', { 'k.sheet': sheet, 'k.top': top, 'k.count': count });
-            if (!data?.rows?.length || this.live.hasUnsavedStructure) {
+            const data = await this.#readForEngine('range', () => ({ 'k.sheet': sheet, 'k.top': top, 'k.count': count }));
+            if (!data?.rows?.length) {
                 return;
             }
             this.#place(data, false);
@@ -254,20 +281,20 @@ class Spreadsheet {
         }
     }
 
-    async #readTotal({ key, sheet: sheetId, top, bottom, columns }) {
-        const sheet = this.model.sheet(sheetId);
-        const ends = await Promise.all([this.#rowIdAt(sheet, top), this.#rowIdAt(sheet, bottom)]);
+    // The store adds up what it has, so what was typed here has to be saved first.
+    async #readTotal({ key, token, sheet, top, bottom, columns }) {
+        const ends = [await this.#rowIdAt(sheet, top), await this.#rowIdAt(sheet, bottom)];
         const data = ends.every(Boolean)
-            ? await this.live.request('aggregate', { 'k.sheet': sheetId, 'k.first': ends[0], 'k.last': ends[1], 'k.columns': columns.join(' ') })
+            ? await this.#readForEngine('aggregate', () => ({ 'k.sheet': sheet, 'k.first': ends[0], 'k.last': ends[1], 'k.columns': columns.join(' ') }))
             : null;
-        this.#send({ type: 'total', key, total: data?.aggregate ?? null });
+        this.#send({ type: 'total', key, token, total: data?.aggregate ?? null });
     }
 
-    async #rowIdAt(sheet, position) {
-        if (!sheet.at(position)) {
-            this.#place(await this.live.request('range', { 'k.sheet': sheet.id, 'k.top': position, 'k.count': 1 }) ?? {}, false);
+    async #rowIdAt(sheetId, position) {
+        if (!this.model.sheet(sheetId)?.at(position)) {
+            this.#place(await this.#readForEngine('range', () => ({ 'k.sheet': sheetId, 'k.top': position, 'k.count': 1 })) ?? {}, false);
         }
-        return sheet.at(position)?.id ?? null;
+        return this.model.sheet(sheetId)?.at(position)?.id ?? null;
     }
 
     // ── Reading rows as they come near ──
@@ -390,13 +417,12 @@ class Spreadsheet {
             'k.header': '1',
         });
         if (!data || this.live.hasUnsavedStructure) {
-            setTimeout(() => this.#reload(), 1000);
-            return;
+            return false;
         }
         this.view.keepPlace(() => {
             if (data.sheets) {
                 this.model.adopt(data.sheets);
-                this.#queueMirror({ type: 'adopt', sheets: data.sheets });
+                this.#queueMirror({ type: 'reset', sheets: data.sheets });
             }
             for (const each of this.model.sheets) {
                 each.clear(row => !this.#isHeld(each, row));
@@ -872,10 +898,7 @@ class Spreadsheet {
             this.shell.tell(fill(this.text.pasteTooBig, MAX_EDIT_CELLS.toLocaleString(this.format.language)));
             return false;
         }
-        const missing = left + grid[0].length - sheet.columns.length;
-        if (missing > 0) {
-            this.edit([{ op: 'insertCols', sheet: sheet.id, after: sheet.columns.at(-1).id, at: sheet.columns.length, columns: Array.from({ length: missing }, () => randomId()) }], { undoable: false });
-        }
+        this.#ensureColumns(sheet, left + grid[0].length);
         if (!await this.#ensureRows(sheet, range(top, top + grid.length - 1))) {
             return false;
         }
@@ -884,11 +907,28 @@ class Spreadsheet {
                 cells.push([sheet.at(top + y).id, sheet.columns[left + x].id, plain(cell)]);
             }
         }));
-        const done = this.edit([...extra, ...split([{ op: 'cells', sheet: sheet.id, cells }])], { group });
+        const writes = split([{ op: 'cells', sheet: sheet.id, cells }]);
+        const whole = !group || this.live.fitsOneSet([...extra, ...writes]);
+        const done = this.edit(whole ? [...extra, ...writes] : writes, { group });
+        if (done && !whole) {
+            // Too much for one change set: the rest, which empties where a move came from, waits until the copy is safe.
+            const { lostCount } = this.live;
+            if (!await this.live.flush(LARGE_SAVE_WAIT) || this.live.lostCount !== lostCount || !this.edit(extra)) {
+                this.shell.tell(this.text.moveIncomplete);
+                return false;
+            }
+        }
         if (done && sheet === this.sheet) {
             this.view.select({ row: top, column: left }, { row: top + grid.length - 1, column: left + grid[0].length - 1 });
         }
         return done;
+    }
+
+    #ensureColumns(sheet, count) {
+        const missing = count - sheet.columns.length;
+        if (missing > 0) {
+            this.edit([{ op: 'insertCols', sheet: sheet.id, after: sheet.columns.at(-1).id, at: sheet.columns.length, columns: Array.from({ length: missing }, () => randomId()) }], { undoable: false });
+        }
     }
 
     // ── Clipboard ──
@@ -971,7 +1011,9 @@ class Spreadsheet {
         const source = this.#tile(copied.grid);
         const height = copied.grid.length;
         const width = copied.grid[0].length;
-        const down = (row, y) => row - (copied.top + y % height);
+        // Rows and columns may have come or gone since the copy, and the references count from where the cells are now.
+        const down = (row, y) => row - (copied.sheet.positionOf(copied.rowIds[y % height]) ?? copied.top + y % height);
+        const across = (column, x) => column - (copied.sheet.columnIndexes.get(copied.columnIds[x % width]) ?? copied.left + x % width);
         if (!valuesOnly) {
             const needed = source.flatMap((line, y) => line.flatMap(cell => cell?.f ? shiftedReferences(cell.f, down(top + y, y), this.model, copied.sheet) : []));
             for (const target of new Set(needed.map(reference => reference.sheet))) {
@@ -985,16 +1027,25 @@ class Spreadsheet {
             if (valuesOnly) {
                 return { v: cell.v };
             }
-            const f = cell.f ? shift(cell.f, down(top + y, y), left + x - (copied.left + x % width), this.model, copied.sheet) : undefined;
-            return { v: cell.f ? null : cell.v, f: f && copied.sheet !== sheet ? this.#qualify(f, copied.sheet, sheet) : f, s: cell.s ?? {} };
+            const f = cell.f ? shift(cell.f, down(top + y, y), across(left + x, x), this.model, copied.sheet) : undefined;
+            return { v: cell.f ? null : cell.v, f, s: cell.s ?? {} };
         }));
+        if (!valuesOnly && copied.sheet !== sheet) {
+            this.#ensureColumns(sheet, left + source[0].length);
+            await this.#qualify(grid, copied.sheet, sheet);
+        }
         await this.#writeBlock(sheet, top, left, grid);
     }
 
-    /** A formula pasted into another sheet refers to the same cells of that sheet, as in other spreadsheets. */
-    #qualify(formula, from, to) {
-        const text = toShown(formula, this.model, from);
-        return toStored(text, this.model, to);
+    /** Formulas pasted into another sheet refer to the same cells of that sheet, as in other spreadsheets. */
+    async #qualify(grid, from, to) {
+        const cells = grid.flat().filter(cell => cell.f);
+        const shown = cells.map(({ f }) => toShown(f, this.model, from));
+        const needed = shown.flatMap(formula => shownReferences(formula, this.model, to)).filter(({ sheet }) => sheet === to);
+        await this.#ensureRows(to, [...new Set(needed.map(({ row }) => row))]);
+        cells.forEach((cell, i) => {
+            cell.f = toStored(shown[i], this.model, to);
+        });
     }
 
     /** Repeats a block over a selection that is a multiple of its size. */
@@ -1012,6 +1063,7 @@ class Spreadsheet {
         if (!rowIds.every(id => !id || from.rows.has(id)) || !columnIds.every(id => from.columnIndexes.has(id)) || !await this.#ensureRows(sheet, range(top, top + grid.length - 1))) {
             return;
         }
+        this.#ensureColumns(sheet, left + grid[0].length);
         const moved = new Map();
         rowIds.forEach((rowId, y) => columnIds.forEach((columnId, x) => {
             const [toRow, toColumn] = [sheet.at(top + y)?.id, sheet.columns[left + x]?.id];
@@ -1020,13 +1072,9 @@ class Spreadsheet {
             }
         }));
         const targets = new Set([...moved.values()].map(({ sheet: id, row, column }) => `${id}/${row}/${column}`));
-        const follow = (formula, own) => formula.replace(/\{(?:([\w-]+)!)?(\$?)([\w-]+)\.(\$?)([\w-]+)\}/g, (match, sheetId, fixedColumn, column, fixedRow, row) => {
-            const to = moved.get(`${sheetId ?? own.id}/${row}/${column}`);
-            return to ? `{${sheetId || to.sheet !== own.id ? `${to.sheet}!` : ''}${fixedColumn}${to.column}.${fixedRow}${to.row}}` : match;
-        });
-        const formulas = this.#rewriteFormulas(follow, (own, row, column) => moved.has(`${own.id}/${row}/${column}`) || targets.has(`${own.id}/${row}/${column}`));
+        const formulas = this.#rewriteFormulas((formula, own) => followMoved(formula, moved, own.id), (own, row, column) => moved.has(`${own.id}/${row}/${column}`) || targets.has(`${own.id}/${row}/${column}`));
         const sources = [...moved.keys()].filter(key => !targets.has(key)).flatMap(key => [{ key, value: null }, { key: `${key}#f`, value: null }]);
-        const cells = grid.map(line => line.map(cell => ({ v: cell?.f ? null : cell?.v ?? null, f: cell?.f ? follow(cell.f, from === sheet ? sheet : from) : undefined, s: cell?.s ?? {} })));
+        const cells = grid.map(line => line.map(cell => ({ v: cell?.f ? null : cell?.v ?? null, f: cell?.f ? followMoved(cell.f, moved, from.id, sheet.id) : undefined, s: cell?.s ?? {} })));
         if (await this.#writeBlock(sheet, top, left, cells, { extra: [...formulas, ...split(this.model.implode(sources))], group: true })) {
             this.#copied = null;
         }
@@ -1563,7 +1611,7 @@ class Spreadsheet {
             const parts = ['﻿'];
             let count = 0;
             for await (const row of this.#allRows(sheet, false)) {
-                parts.push(`${sheet.columns.map(({ id }) => csvField(this.format.display(row.cells.get(id)))).join(',').replace(/,+$/, '')}\r\n`);
+                parts.push(`${sheet.columns.map(({ id }) => csvField(this.format.display(row.cells.get(id)), typeof row.cells.get(id)?.v === 'number')).join(',').replace(/,+$/, '')}\r\n`);
                 if (++count % 10000 === 0) {
                     this.shell.tell(fill(this.text.exporting, count.toLocaleString(this.format.language)));
                 }

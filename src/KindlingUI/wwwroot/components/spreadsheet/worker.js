@@ -9,15 +9,17 @@ const handlers = {
     open({ sheets }) {
         engine = new Engine(sheets, {
             need: (sheet, from, to) => postMessage({ type: 'need', sheet, from, to }),
+            locate: (sheet, row) => postMessage({ type: 'locate', sheet, row }),
             total: request => postMessage({ type: 'total', ...request }),
         });
     },
-    adopt: ({ sheets }) => engine.model.adopt(sheets),
+    reset: ({ sheets }) => engine.reset(sheets),
     remember: ({ sheet, positions }) => engine.model.sheet(sheet)?.remember(positions),
     place: ({ sheet, top, rows, viewed, rowCount }) => engine.place(sheet, top, rows, viewed, rowCount),
     write: ({ units }) => engine.write(units),
     apply: ({ op }) => engine.apply(op),
-    total: ({ key, total }) => engine.setTotal(key, total),
+    total: ({ key, token, total }) => engine.setTotal(key, token, total),
+    located: ({ sheet, row }) => engine.setLocated(sheet, row),
 };
 
 onmessage = ({ data }) => {

@@ -146,10 +146,14 @@ public sealed class SpreadsheetActionTests(SampleApp app)
             """, [.. common, ("k.seq", "1"), ("k.from", "0")]);
         var range = await page.ActionAsync("kspreadsheet-ledger", [("k.action", "range"), .. common, ("k.sheet", "ledger"), ("k.top", "699997"), ("k.count", "5")]);
         var total = await page.ActionAsync("kspreadsheet-ledger", [("k.action", "aggregate"), .. common, ("k.sheet", "ledger"), ("k.first", "r1"), ("k.last", "r1000000"), ("k.columns", "c4")]);
+        var repeated = await page.ActionAsync("kspreadsheet-ledger", [("k.action", "aggregate"), .. common, ("k.sheet", "ledger"), ("k.first", "r1"), ("k.last", "r2"), ("k.columns", "c4 c4")]);
+        var unknown = await page.ActionAsync("kspreadsheet-ledger", [("k.action", "aggregate"), .. common, ("k.sheet", "ledger"), ("k.first", "r1"), ("k.last", "r2"), ("k.columns", "nope")]);
 
         Assert.True(saved.Ok, saved.Body);
         Assert.Equal(["r699999", "r700000", "new1", "new2", "r700001"], range.Json.GetProperty("data").GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("id").GetString()));
         Assert.Equal(1000000d, total.Json.GetProperty("data").GetProperty("aggregate").GetProperty("max").GetDouble());
         Assert.Equal(999999, total.Json.GetProperty("data").GetProperty("aggregate").GetProperty("count").GetInt64());
+        Assert.False(repeated.Ok, repeated.Body);
+        Assert.False(unknown.Json.GetProperty("data").TryGetProperty("aggregate", out _), unknown.Body);
     }
 }

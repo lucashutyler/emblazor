@@ -44,29 +44,67 @@ internal sealed class DeckChangeSession(ChangeRequest request, Deck deck, DateTi
     : ChangeSession<DeckOperation>(request, deck.History.Sync, deck.History.Revision, now)
 {
     private readonly List<StoredSlide> _slides = deck.Stored;
+    private readonly HashSet<string> _newSlides = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Slide, string Element), SlideElement> _newElements = [];
+    private readonly Dictionary<string, int> _elementGrowth = new(StringComparer.Ordinal);
+    private int _slideGrowth;
 
     public static string Target(string slide, string element) => $"{slide}/{element}";
 
-    protected override string? CheckWhole(DeckOperation operation, IReadOnlyList<DeckOperation> operations, int groupStart, int index)
+    protected override void BeginGroup()
     {
-        var earlier = operations.Skip(groupStart).Take(index - groupStart).ToList();
-        bool IsNewSlide(string id) => earlier.OfType<InsertSlide>().Any(o => o.Slide.Id == id);
-        bool IsNew(string slide, string element) => IsNewSlide(slide) || earlier.OfType<InsertElement>().Any(o => o.Slide == slide && o.Element.Id == element);
+        _newSlides.Clear();
+        _newElements.Clear();
+        _elementGrowth.Clear();
+        _slideGrowth = 0;
+    }
 
-        return operation switch
+    protected override string? CheckWhole(DeckOperation operation)
+    {
+        bool IsNew(string slide, string element) => _newElements.ContainsKey((slide, element));
+
+        switch (operation)
         {
-            InsertElement insert => IsNewSlide(insert.Slide) ? null : FindSlide(insert.Slide) is null ? DropReasons.Deleted : null,
-            SetSlide set => IsNewSlide(set.Slide) ? null : SlideGuard(set.Slide),
-            RemoveSlide remove => FindSlide(remove.Slide) is null ? null : SlideProblem(remove.Slide),
-            MoveSlide move => IsNewSlide(move.Slide) || FindSlide(move.Slide) is not null ? null : DropReasons.Deleted,
-            SetElement set => IsNew(set.Slide, set.Element) ? null : ElementProblem(set.Slide, set.Element),
-            RemoveElement remove => FindElement(remove.Slide, remove.Element) is null ? null : ElementProblem(remove.Slide, remove.Element),
-            MoveElement move => IsNew(move.Slide, move.Element) || FindElement(move.Slide, move.Element) is not null ? null : DropReasons.Deleted,
-            CheckOutElement checkOut => IsNew(checkOut.Slide, checkOut.Element) ? null
-                : FindElement(checkOut.Slide, checkOut.Element) is null ? DropReasons.Deleted
-                : State.HeldByOther(Target(checkOut.Slide, checkOut.Element), Request.Client) is null ? null : DropReasons.CheckedOut,
-            _ => null,
-        };
+            case InsertSlide insert when FindSlide(insert.Slide.Id) is null && _newSlides.Add(insert.Slide.Id):
+                foreach (var element in insert.Slide.Elements)
+                {
+                    _newElements[(insert.Slide.Id, element.Id)] = element;
+                }
+
+                _elementGrowth[insert.Slide.Id] = insert.Slide.Elements.Count;
+                return _slides.Count + _slideGrowth++ >= Deck.MaxSlides ? DropReasons.Limit : null;
+            case InsertElement insert:
+                var into = FindSlide(insert.Slide);
+                if (into is null && !_newSlides.Contains(insert.Slide))
+                {
+                    return DropReasons.Deleted;
+                }
+
+                if (FindElement(insert.Slide, insert.Element.Id) is not null || !_newElements.TryAdd((insert.Slide, insert.Element.Id), insert.Element))
+                {
+                    return null;
+                }
+
+                var growth = _elementGrowth.GetValueOrDefault(insert.Slide);
+                _elementGrowth[insert.Slide] = growth + 1;
+                return (into?.Elements.Count ?? 0) + growth >= Deck.MaxElements ? DropReasons.Limit : null;
+            case SetSlide set: return _newSlides.Contains(set.Slide) ? null : SlideGuard(set.Slide);
+            case RemoveSlide remove when FindSlide(remove.Slide) is not null:
+                _slideGrowth--;
+                return SlideProblem(remove.Slide);
+            case MoveSlide move: return _newSlides.Contains(move.Slide) || FindSlide(move.Slide) is not null ? null : DropReasons.Deleted;
+            case SetElement set:
+                return IsNew(set.Slide, set.Element) ? Merge(_newElements[(set.Slide, set.Element)], set).IsValid ? null : DropReasons.Limit
+                    : ElementProblem(set.Slide, set.Element) ?? (Merge(FindElement(set.Slide, set.Element)!.Element, set).IsValid ? null : DropReasons.Limit);
+            case RemoveElement remove when FindElement(remove.Slide, remove.Element) is not null:
+                _elementGrowth[remove.Slide] = _elementGrowth.GetValueOrDefault(remove.Slide) - 1;
+                return ElementProblem(remove.Slide, remove.Element);
+            case MoveElement move: return IsNew(move.Slide, move.Element) || FindElement(move.Slide, move.Element) is not null ? null : DropReasons.Deleted;
+            case CheckOutElement checkOut when !IsNew(checkOut.Slide, checkOut.Element):
+                return FindElement(checkOut.Slide, checkOut.Element) is null ? DropReasons.Deleted
+                    : State.HeldByOther(Target(checkOut.Slide, checkOut.Element), Request.Client) is null ? null : DropReasons.CheckedOut;
+            default: return null;
+        }
     }
 
     protected override void ApplyOne(DeckOperation operation, int index)
@@ -147,14 +185,7 @@ internal sealed class DeckChangeSession(ChangeRequest request, Deck deck, DateTi
     {
         var elements = FindSlide(operation.Slide)!.Elements;
         var at = elements.FindIndex(e => e.Element.Id == operation.Element);
-        var element = elements[at].Element;
-        var changed = element with
-        {
-            Box = operation.Box ?? element.Box,
-            Text = operation.Text is null ? element.Text : operation.Text.Count == 0 ? null : operation.Text,
-            Style = operation.Style ?? element.Style,
-            Image = operation.Image ?? element.Image,
-        };
+        var changed = Merge(elements[at].Element, operation);
 
         // Text for an image, or the other way round: each is valid by itself, but not on this element.
         if (!changed.IsValid)
@@ -166,6 +197,14 @@ internal sealed class DeckChangeSession(ChangeRequest request, Deck deck, DateTi
         elements[at] = new StoredElement(changed, NextRevision, Request.Client);
         Log(operation);
     }
+
+    private static SlideElement Merge(SlideElement element, SetElement operation) => element with
+    {
+        Box = operation.Box ?? element.Box,
+        Text = operation.Text is null ? element.Text : operation.Text.Count == 0 ? null : operation.Text,
+        Style = operation.Style ?? element.Style,
+        Image = operation.Image ?? element.Image,
+    };
 
     private static string? Changed(string? posted, string? current) => posted is null ? current : posted.Length == 0 ? null : posted;
 

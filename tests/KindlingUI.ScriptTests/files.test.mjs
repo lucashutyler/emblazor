@@ -69,3 +69,9 @@ test('binary fractions leave no trace in an unformatted cell', () => {
     assert.equal(format.display({ v: 633.52 - 678.32 }), '-44.8');
     assert.equal(format.display({ v: 12345678901234 }), '12345678901234');
 });
+
+test('a negative number is exported as a number however it is written', () => {
+    assert.equal(field('-1,234.50', true), '"-1,234.50"');
+    assert.equal(field('-$5.00', true), '-$5.00');
+    assert.equal(field('-5%'), "'-5%");
+});

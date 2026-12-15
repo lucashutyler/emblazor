@@ -61,7 +61,7 @@ public sealed record SheetCellFormat
     public string? Fill { get; init; }
 
     internal bool IsValid =>
-        Decimals is null or (>= 0 and <= 10) && (Color is null || DocumentJson.IsColor(Color)) && (Fill is null || DocumentJson.IsColor(Fill));
+        Decimals is null or (>= 0 and <= 10) && (Align is not { } align || Enum.IsDefined(align)) && (Number is not { } number || Enum.IsDefined(number)) && (Color is null || DocumentJson.IsColor(Color)) && (Fill is null || DocumentJson.IsColor(Fill));
 
     internal SheetCellFormat? OrNullIfEmpty() => this == new SheetCellFormat() ? null : this;
 }

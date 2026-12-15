@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Engine } from '../../src/KindlingUI/wwwroot/components/spreadsheet/engine.js';
 import { WorkbookModel } from '../../src/KindlingUI/wwwroot/components/spreadsheet/model.js';
-import { shift, shrinkRanges, toShown, toStored } from '../../src/KindlingUI/wwwroot/components/spreadsheet/references.js';
+import { followMoved, shift, shiftedReferences, shownReferences, shrinkRanges, toShown, toStored } from '../../src/KindlingUI/wwwroot/components/spreadsheet/references.js';
 
 function info(rowCount, columns = 5) {
     return [{ id: 's1', name: 'Main', rowCount, columns: Array.from({ length: columns }, (_, i) => ({ id: `c${i + 1}` })) }, { id: 's2', name: 'Other sheet', rowCount: 2, columns: [{ id: 'x1' }] }];
@@ -40,7 +40,7 @@ const data = [['a', 10, true], ['b', 20, false], ['a', 30, true], ['B', '7', nul
 for (const [formula, expected] of [
     ['=1+2*3', 7], ['=(1+2)*3', 9], ['=2^3^2', 64], ['=-2^2', 4], ['=10%', 0.1], ['=1/0', '#DIV/0!'], ['="a"&1&TRUE', 'a1TRUE'],
     ['=1=1', true], ['="A"="a"', true], ['=2>10', false], ['="2">10', true], ['=""=A1', true], ['=0=A1', true],
-    ['=SUM(B2:B5)', 60], ['=SUM(B2:B5,5,"3")', 68], ['=SUM(B:B)', 60], ['=COUNT(A2:C5)', 3], ['=COUNTA(A2:C5)', 11], ['=COUNTBLANK(A2:C5)', 1],
+    ['=SUM(B2:B5)', 60], ['=SUM(B2:B5,5,"3")', 68], ['=SUM(B:B)', 60], ['=COUNT(A2:C5)', 3], ['=SUM(B2,A2,C2)', 10], ['=MAX(B2,A2)', 10], ['=COUNT(A2)', 0], ['=PRODUCT(B2,A2)', 10], ['=SUM("x")', '#VALUE!'], ['=AND(A2:C2)', true], ['=OR(C3,A2)', false], ['=COUNTA(A2:C5)', 11], ['=COUNTBLANK(A2:C5)', 1],
     ['=AVERAGE(B2:B4)', 20], ['=AVERAGE(A2:A5)', '#DIV/0!'], ['=MIN(B2:B4)', 10], ['=MAX(A2:A5)', 0], ['=MEDIAN(B2:B4,40)', 25],
     ['=STDEV(B2:B4)', 10], ['=LARGE(B2:B4,2)', 20], ['=RANK(20,B2:B4)', 2],
     ['=IF(B2>5,"yes",1/0)', 'yes'], ['=IF(FALSE,1)', false], ['=IFERROR(1/0,"oops")', 'oops'], ['=IFNA(MATCH("z",A2:A5,0),"none")', 'none'], ['=ISERROR(1/0)', true],
@@ -113,7 +113,7 @@ test('a total over a range too large to load is asked for', () => {
     const cell = row => engine.model.sheet('s1').rows.get(row).cells.get('c2');
     assert.equal(cell('r2').e, '#LIMIT!');
 
-    engine.setTotal(asked[0].key, { sum: 10, count: 4, min: 1, max: 4 });
+    engine.setTotal(asked[0].key, asked[0].token, { sum: 10, count: 4, min: 1, max: 4 });
     engine.recalculate();
     assert.equal(cell('r1').v, 5);
 });
@@ -164,4 +164,48 @@ test('a range outlives the rows and columns at its ends', () => {
 
     assert.equal(shrinkRanges('=SUM({c1.r1}:{c2.r5})', sheet, new Set(['r5', 'r4']), new Set(['c1']), true), '=SUM({c2.r1}:{c2.r3})');
     assert.equal(shrinkRanges('=SUM({c1.r1}:{c1.r2})', sheet, new Set(['r1', 'r2']), new Set(), true), '=SUM({c1.r1}:{c1.r2})');
+});
+
+test('both ends of a range are on the sheet it names', () => {
+    const model = new WorkbookModel(info(5));
+    const [sheet, other] = model.sheets;
+    sheet.place(0, [1, 2, 3].map(i => ({ id: `r${i}`, cells: {} })));
+    other.place(0, [1, 2].map(i => ({ id: `y${i}`, cells: {} })));
+    const shown = "=SUM('Other sheet'!A1:A2)+A1";
+
+    const stored = toStored(shown, model, sheet);
+    assert.equal(stored, '=SUM({s2!x1.y1}:{x1.y2})+{c1.r1}');
+    assert.equal(toShown(stored, model, sheet), shown);
+    assert.equal(shift('=SUM({s2!x1.y1}:{x1.y1})', 1, 0, model, sheet), '=SUM({s2!x1.y2}:{x1.y2})');
+    assert.deepEqual(shownReferences(shown, model, sheet).map(reference => reference.sheet), [other, other, sheet]);
+    assert.deepEqual(shiftedReferences('=SUM({s2!x1.y1}:{x1.y2})', 1, model, sheet).map(reference => reference.sheet), [other, other]);
+});
+
+test('copying a formula that has lost a cell does not give it another', () => {
+    const model = new WorkbookModel(info(5));
+    const sheet = model.sheet('s1');
+    sheet.place(0, [1, 2, 3].map(i => ({ id: `r${i}`, cells: {} })));
+    assert.equal(shift('={c1.deleted}', 1, 0, model, sheet), '=#REF!');
+});
+
+test('formulas follow cells that move, and those that move keep what they refer to', () => {
+    const moved = new Map([['s1/r1/c1', { sheet: 's2', row: 'y1', column: 'x1' }], ['s1/r2/c1', { sheet: 's2', row: 'y2', column: 'x1' }]]);
+
+    assert.equal(followMoved('={c1.r1}+{$c2.r1}&"{c1.r1}"', moved, 's1'), '={s2!x1.y1}+{$c2.r1}&"{c1.r1}"');
+    assert.equal(followMoved('={c1.r1}+{$c2.r1}', moved, 's1', 's2'), '={x1.y1}+{s1!$c2.r1}');
+    assert.equal(followMoved('=SUM({c1.r1}:{c1.r2})', moved, 's1'), '=SUM({s2!x1.y1}:{x1.y2})');
+    assert.equal(followMoved('=SUM({c1.r1}:{c1.r3})', moved, 's1', 's2'), '=SUM({s1!c1.r1}:{c1.r3})');
+    assert.equal(followMoved('=SUM({s1!c1.r1}:{c1.r2})', moved, 's3'), '=SUM({s2!x1.y1}:{x1.y2})');
+});
+
+test('undoing an added column, row or sheet would take away what others wrote there', () => {
+    const model = new WorkbookModel(info(5));
+    const taken = (op, key) => model.removes({ sheet: 's1', ...op })(key);
+
+    assert.ok(taken({ op: 'deleteCols', columns: ['c2'] }, 's1/r1/c2'));
+    assert.ok(taken({ op: 'deleteCols', columns: ['c2'] }, 's1/r1/c2#f'));
+    assert.ok(!taken({ op: 'deleteCols', columns: ['c2'] }, 's1/r1/c1'));
+    assert.ok(taken({ op: 'deleteRows', rows: ['r1'] }, 's1/r1/c1'));
+    assert.ok(!taken({ op: 'deleteSheet' }, 's2/y1/x1'));
+    assert.equal(model.removes({ op: 'freeze', sheet: 's1' }), null);
 });

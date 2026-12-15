@@ -59,7 +59,8 @@ internal abstract class ChangeSession<TOperation>(ChangeRequest request, SyncSta
         var isGroup = operations[start].Group is not null;
         if (isGroup)
         {
-            var reasons = Enumerable.Range(start, end - start).Select(i => (Index: i, Why: CheckWhole(operations[i], operations, start, i))).ToList();
+            BeginGroup();
+            var reasons = Enumerable.Range(start, end - start).Select(i => (Index: i, Why: CheckWhole(operations[i]))).ToList();
             if (reasons.Any(r => r.Why is not null))
             {
                 _dropped.AddRange(reasons.Select(r => new DroppedOperation(r.Index, r.Why ?? DropReasons.Group)));
@@ -75,11 +76,14 @@ internal abstract class ChangeSession<TOperation>(ChangeRequest request, SyncSta
 
     protected void Drop(int index, string why, IReadOnlyList<int>? items = null) => _dropped.Add(new DroppedOperation(index, why, items));
 
+    /// <summary>Forgets what the members of the group before would have created.</summary>
+    protected abstract void BeginGroup();
+
     /// <summary>
-    /// Why this member of a group can't be applied in full, or null. Earlier members haven't been applied yet, so ids
-    /// they create count as existing.
+    /// Why this member of a group can't be applied in full, or null. It is called for each member in order. Earlier
+    /// ones haven't been applied yet, so what they create or remove has to be kept track of.
     /// </summary>
-    protected abstract string? CheckWhole(TOperation operation, IReadOnlyList<TOperation> operations, int groupStart, int index);
+    protected abstract string? CheckWhole(TOperation operation);
 
     /// <summary>Applies an operation, or the part of it that can be, and reports the rest with <see cref="Drop"/>.</summary>
     protected abstract void ApplyOne(TOperation operation, int index);

@@ -62,7 +62,7 @@ class Presentation {
         if (embedded) {
             this.#show();
         } else {
-            void this.#reload();
+            void this.live.reload();
         }
     }
 
@@ -105,7 +105,7 @@ class Presentation {
             explode: op => model.explode(op),
             implode: units => model.implode(units),
             invert: op => model.invert(op),
-            prefixes: op => model.prefixes(op),
+            removes: op => model.removes(op),
             apply: op => model.apply(op),
             checkOut: target => ({ op: 'checkout', ...partsOf(target) }),
             checkIn: target => ({ op: 'checkin', ...partsOf(target) }),
@@ -141,8 +141,7 @@ class Presentation {
     async #reload() {
         const data = await this.live.request('load', {});
         if (!data?.content || this.live.hasUnsavedStructure) {
-            setTimeout(() => this.#abort.signal.aborted || this.#reload(), 1000);
-            return;
+            return false;
         }
         // What isn't saved yet stays as it was typed.
         const kept = [];
@@ -794,10 +793,17 @@ class Presentation {
     /** The page's own slides are as old as the page, so the ones printed are drawn when printing starts. */
     #drawPages() {
         const pages = slot(this.root, 'static');
-        pages.replaceChildren(...this.model.slides.map(slide => {
+        pages.replaceChildren(...this.model.slides.map((slide, i, { length }) => {
             const page = document.createElement('section');
             page.dataset.kSlidePage = '';
+            page.setAttribute('aria-label', fill(this.text.slideNumber, i + 1, length));
             page.append(renderSlide(slide, this.classes));
+            if (slide.notes) {
+                const notes = document.createElement('p');
+                notes.className = this.classes.printedNotes ?? '';
+                notes.textContent = slide.notes;
+                page.append(notes);
+            }
             return page;
         }));
     }

@@ -1,3 +1,5 @@
+using KindlingUI.Sample.Data;
+using Microsoft.Extensions.DependencyInjection;
 using static Microsoft.Playwright.Assertions;
 
 namespace KindlingUI.BrowserTests;
@@ -400,5 +402,96 @@ public sealed class DocumentEditorTests(SampleServer server)
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = Title })).ToBeVisibleAsync();
         await Expect(page.Locator("article li")).ToHaveTextAsync(["Item one", "Item two"]);
         await Expect(page.GetByRole(AriaRole.Toolbar)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task An_input_method_keeps_its_place_while_the_paragraph_is_reserved()
+    {
+        var tab = await DocumentPage.OpenAsync(server);
+        await tab.CaretAsync(First, 5);
+        var session = await tab.Page.Context.NewCDPSessionAsync(tab.Page);
+
+        await session.SendAsync("Input.imeSetComposition", new() { ["text"] = "に", ["selectionStart"] = 1, ["selectionEnd"] = 1 });
+        await tab.Page.WaitForTimeoutAsync(1500);
+        Assert.Equal(6, await tab.Page.EvaluateAsync<int>("getSelection().focusOffset"));
+        await session.SendAsync("Input.imeSetComposition", new() { ["text"] = "にほ", ["selectionStart"] = 2, ["selectionEnd"] = 2 });
+        await session.SendAsync("Input.insertText", new() { ["text"] = "日本" });
+
+        await tab.ShowsAsync(Title, "First日本 paragraph.", Second, "Item one", "Item two");
+        Assert.Equal("Paragraph: First日本 paragraph.", (await tab.SavedBlocksAsync())[1]);
+    }
+
+    [Fact]
+    public async Task Text_cut_out_of_a_line_goes_back_with_its_spaces()
+    {
+        var tab = await DocumentPage.OpenAsync(server);
+        await tab.CaretAsync(First, 5, First, 15);
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+x");
+        await tab.ShowsAsync(Title, "First.", Second, "Item one", "Item two");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+v");
+
+        await tab.ShowsAsync(Title, First, Second, "Item one", "Item two");
+        Assert.Equal($"Paragraph: {First}", (await tab.SavedBlocksAsync())[1]);
+    }
+
+    [Fact]
+    public async Task Undo_gives_back_a_paragraph_that_backspace_was_held_through()
+    {
+        var tab = await DocumentPage.OpenAsync(server);
+        await tab.CaretAsync(Second, 2);
+        for (var i = 0; i < 3; i++)
+        {
+            await tab.Page.Keyboard.PressAsync("Backspace");
+        }
+
+        await tab.ShowsAsync(Title, "First paragraph.cond paragraph.", "Item one", "Item two");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+z");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+z");
+        await tab.ShowsAsync(Title, First, Second, "Item one", "Item two");
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task A_paragraph_joined_away_by_the_person_who_has_it_disappears_for_others()
+    {
+        var first = await DocumentPage.OpenAsync(server, editor: "Ada");
+        var second = await first.OpenAnotherAsync("Grace");
+        await first.CaretAsync(Second, 0);
+        await first.Page.Keyboard.TypeAsync("My ");
+        await Expect(second.Block(Second)).ToHaveAttributeAsync("data-taken", "Ada", new() { Timeout = 15000 });
+
+        await first.CaretAsync("My Second paragraph.", 0);
+        await first.Page.Keyboard.PressAsync("Backspace");
+
+        await second.ShowsAsync(Title, "First paragraph.My Second paragraph.", "Item one", "Item two");
+        await second.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task An_empty_document_can_be_written_in()
+    {
+        var document = Guid.NewGuid().ToString("N");
+        server.Services.GetRequiredService<DocumentStore>().Read($"text/{document}", () => new TextDocument().ToArray());
+        var tab = await DocumentPage.OpenAsync(server, document);
+
+        await tab.Surface.FocusAsync();
+        await tab.Page.Keyboard.TypeAsync("Hello");
+
+        await tab.ShowsAsync("Hello");
+        Assert.Equal(["Paragraph: Hello"], await tab.SavedBlocksAsync());
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task Pasted_text_too_long_for_one_paragraph_is_divided_and_saved()
+    {
+        var tab = await DocumentPage.OpenAsync(server);
+        await tab.CaretAsync(First, First.Length);
+
+        await tab.PasteAsync("x", $"<pre>{string.Join('\n', Enumerable.Range(0, 4000).Select(i => $"line {i:0000}"))}</pre>");
+
+        var blocks = await tab.SavedBlocksAsync();
+        Assert.Equal(2, blocks.Count(block => block.StartsWith("Code: line", StringComparison.Ordinal)));
+        Assert.Contains(blocks, block => block.EndsWith("line 3999", StringComparison.Ordinal));
     }
 }

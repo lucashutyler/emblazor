@@ -1,5 +1,5 @@
 import { randomId } from '../live-document.js';
-import { Draft, isText, MAX_INDENT, MAX_TEXT, newBlock, sizeOf } from './block-model.js';
+import { divide, Draft, isText, MAX_INDENT, MAX_TEXT, newBlock, sizeOf } from './block-model.js';
 import { flatten, fromHtml, plainText, toHtml } from './html.js';
 import { fromMarkdown, looksLikeMarkdown } from './markdown.js';
 import { numberLists, readText, renderBlock } from './render.js';
@@ -130,7 +130,8 @@ export class TextSurface {
             this.relist = false;
             numberLists(this.model.blocks, this.element.children);
         }
-        if (this.range && this.hasFocus) {
+        // Setting the selection would end what an input method is writing.
+        if (this.range && this.hasFocus && !this.#composing) {
             this.select(this.range);
         }
     }
@@ -147,11 +148,14 @@ export class TextSurface {
         if (by === (element.dataset.taken ?? null)) {
             return;
         }
-        const { kind } = this.model.get(id);
+        const block = this.model.get(id);
+        if (!block) {
+            return;
+        }
         if (by === null) {
             delete element.dataset.taken;
             element.removeAttribute('title');
-            if (isText({ kind }) || kind === 'table') {
+            if (isText(block) || block.kind === 'table') {
                 element.removeAttribute('contenteditable');
             }
         } else {
@@ -168,8 +172,21 @@ export class TextSurface {
     }
 
     focus() {
+        this.#begin();
         this.element.focus({ preventScroll: true });
         this.select(this.range ?? this.startPoint());
+    }
+
+    /** A document can be empty, and then there's no place for a caret until it gets a paragraph. */
+    #begin() {
+        if (!this.editable || this.#waiting || this.model.blocks.length > 0) {
+            return;
+        }
+        const block = newBlock();
+        if (this.host.commit([{ op: 'insertBlock', after: null, at: 0, block }], {})) {
+            this.sync();
+            this.select(at(block.id, 0));
+        }
     }
 
     startPoint() {
@@ -213,7 +230,7 @@ export class TextSurface {
 
     #clamp({ anchor, focus }) {
         const fix = point => {
-            const block = this.model.get(point.id);
+            const block = this.model.get(point?.id);
             if (!block) {
                 return null;
             }
@@ -452,8 +469,8 @@ export class TextSurface {
 
     #clearCells(draft, block, from, to) {
         const rows = block.table.rows.map((row, r) => row.map((cell, c) => {
-            const inside = r >= Math.min(from[0], to[0]) && r <= Math.max(from[0], to[0]) && (from[0] !== to[0] || (c >= Math.min(from[1], to[1]) && c <= Math.max(from[1], to[1])));
-            return inside ? [] : cell;
+            const order = r * row.length + c;
+            return order >= from[0] * row.length + from[1] && order <= to[0] * row.length + to[1] ? [] : cell;
         }));
         draft.set({ ...block, table: { ...block.table, rows } });
     }
@@ -660,11 +677,19 @@ export class TextSurface {
 
     #apply(changes) {
         this.run(draft => {
-            for (const { block, cell, from, to } of this.#pieces(draft)) {
-                const current = draft.get(block.id);
-                if (current.kind !== 'code') {
-                    this.#set(draft, current, cell, format(this.#runsAt(current, cell), from, to, changes));
+            const tables = new Map();
+            for (const { block, cell, from, to, runs } of this.#pieces(draft)) {
+                const changed = format(runs, from, to, changes);
+                if (cell) {
+                    const rows = tables.get(block) ?? block.table.rows.map(row => [...row]);
+                    rows[cell[0]][cell[1]] = changed;
+                    tables.set(block, rows);
+                } else if (block.kind !== 'code') {
+                    this.#set(draft, block, null, changed);
                 }
+            }
+            for (const [block, rows] of tables) {
+                draft.set({ ...block, table: { ...block.table, rows } });
             }
             return this.range;
         });
@@ -746,8 +771,15 @@ export class TextSurface {
     /** Puts blocks at the caret, the first joining the text before it and the last the text after. */
     insert(blocks) {
         const accepted = this.host.accepts ? blocks.filter(block => this.host.accepts(block)) : blocks;
+        this.#begin();
         if (accepted.length > 0) {
-            this.run(draft => this.#insertBlocks(draft, this.#cut(draft), accepted));
+            this.run(draft => {
+                const parts = accepted.map(divide);
+                if (parts.includes(null)) {
+                    throw new TooLong();
+                }
+                return this.#insertBlocks(draft, this.#cut(draft), parts.flat());
+            });
         }
     }
 
@@ -967,6 +999,7 @@ export class TextSurface {
             return;
         }
         event.preventDefault();
+        this.#begin();
         if (!this.#waiting) {
             this.readSelection();
         }
@@ -1003,6 +1036,7 @@ export class TextSurface {
     }
 
     #onComposing() {
+        this.#begin();
         this.readSelection();
         if (!this.range) {
             return;

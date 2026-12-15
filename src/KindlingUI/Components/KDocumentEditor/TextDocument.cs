@@ -15,6 +15,10 @@ public sealed class TextDocument
 
     internal List<StoredBlock> Stored { get; private init; } = [];
 
+    // What Add has seen. Blocks also come and go through change sets, so the last one says whether it still holds.
+    private readonly HashSet<string> _ids = new(StringComparer.Ordinal);
+    private StoredBlock? _lastAdded;
+
     internal DocumentHistory History { get; private init; } = new();
 
     public long Revision => History.Revision;
@@ -46,13 +50,20 @@ public sealed class TextDocument
     public TextDocument Add(DocumentBlock block)
     {
         ArgumentNullException.ThrowIfNull(block);
-        var added = block.Id.Length > 0 ? block : block with { Id = Enumerable.Range(Stored.Count + 1, int.MaxValue - Stored.Count - 1).Select(i => $"b{i}").First(id => !Stored.Exists(b => b.Block.Id == id)) };
-        if (!added.IsValid || Stored.Exists(b => b.Block.Id == added.Id))
+        if (_ids.Count != Stored.Count || !ReferenceEquals(_lastAdded, Stored.LastOrDefault()))
+        {
+            _ids.Clear();
+            _ids.UnionWith(Stored.Select(b => b.Block.Id));
+        }
+
+        var added = block.Id.Length > 0 ? block : block with { Id = Enumerable.Range(Stored.Count + 1, int.MaxValue - Stored.Count - 1).Select(i => $"b{i}").First(id => !_ids.Contains(id)) };
+        if (!added.IsValid || !_ids.Add(added.Id))
         {
             throw new ArgumentException("The block's content isn't valid for its kind, its text is too long, or its id is taken.", nameof(block));
         }
 
-        Stored.Add(new StoredBlock(added));
+        _lastAdded = new StoredBlock(added);
+        Stored.Add(_lastAdded);
         return this;
     }
 
@@ -69,7 +80,14 @@ public sealed class TextDocument
 }
 
 /// <summary>A block with the revision that last changed it and the tab that did.</summary>
-internal sealed record StoredBlock(DocumentBlock Block, long Revision = 0, string? By = null);
+internal sealed class StoredBlock(DocumentBlock block, long revision = 0, string? by = null)
+{
+    public DocumentBlock Block { get; set; } = block;
+
+    public long Revision { get; set; } = revision;
+
+    public string? By { get; set; } = by;
+}
 
 /// <summary>
 /// One change set from a <see cref="KDocumentEditor"/>. Call <see cref="ApplyTo"/> and store the document, or

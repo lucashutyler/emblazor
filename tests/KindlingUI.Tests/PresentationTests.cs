@@ -42,8 +42,12 @@ public sealed class PresentationTests : KindlingTestContext
     }
 
     [Fact]
-    public void A_missing_document_id_fails_when_rendering_rather_than_when_saving() =>
-        Assert.Contains("DocumentId", Assert.Throws<InvalidOperationException>(() => RenderDeck(p => p.Add(s => s.DocumentId, ""))).Message, StringComparison.Ordinal);
+    public void A_missing_document_id_fails_when_rendering_rather_than_when_saving()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render<KPresentation>(p => p.Add(s => s.DocumentProvider, _ => Task.FromResult(_deck))));
+
+        Assert.Contains("DocumentId", error.Message, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void Positions_and_sizes_are_relative_to_the_slide()

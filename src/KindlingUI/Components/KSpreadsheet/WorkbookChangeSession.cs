@@ -8,6 +8,8 @@ internal sealed class WorkbookChangeSession : ChangeSession<SheetOperation>
     private readonly List<Sheet> _sheets;
     private readonly List<RowStructureChange> _structure = [];
     private readonly List<string> _deletedSheets = [];
+    private readonly Dictionary<string, PlannedSheet> _planned = new(StringComparer.Ordinal);
+    private int _sheetGrowth;
 
     public WorkbookChangeSession(ChangeRequest request, WorkbookHeader header, SyncState state, DateTimeOffset now, IReadOnlyDictionary<string, IReadOnlyList<SheetRow>> rows)
         : base(request, state, header.Revision, now) =>
@@ -53,22 +55,31 @@ internal sealed class WorkbookChangeSession : ChangeSession<SheetOperation>
         TrimLogThrough = trimLogThrough,
     };
 
-    protected override string? CheckWhole(SheetOperation operation, IReadOnlyList<SheetOperation> operations, int groupStart, int index)
+    protected override void BeginGroup()
     {
-        var earlier = operations.Skip(groupStart).Take(index - groupStart).Where(o => o.Sheet == operation.Sheet).ToList();
+        _planned.Clear();
+        _sheetGrowth = 0;
+    }
+
+    protected override string? CheckWhole(SheetOperation operation)
+    {
         var sheet = Find(operation.Sheet);
-        if (sheet is null && operation is not InsertSheet && !earlier.OfType<InsertSheet>().Any())
+        if (!_planned.TryGetValue(operation.Sheet, out var plan))
+        {
+            _planned[operation.Sheet] = plan = new PlannedSheet { ColumnCount = sheet?.Columns.Count ?? 0 };
+        }
+
+        if (sheet is null && operation is not InsertSheet && !plan.IsNew)
         {
             return DropReasons.Deleted;
         }
 
-        var newRows = earlier.OfType<InsertRows>().SelectMany(o => o.Rows).ToHashSet(StringComparer.Ordinal);
-        var newColumns = earlier.SelectMany(o => o is InsertColumns c ? c.Columns : o is InsertSheet s ? s.Columns : []).ToHashSet(StringComparer.Ordinal);
+        bool HasColumn(string id) => sheet?.HasColumn(id) == true || plan.Columns.Contains(id);
 
         string? Cell(string rowId, string columnId, bool content)
         {
             var row = sheet?.Rows.GetValueOrDefault(rowId);
-            if ((row is null && !newRows.Contains(rowId)) || (sheet?.HasColumn(columnId) != true && !newColumns.Contains(columnId)))
+            if ((row is null && !plan.Rows.Contains(rowId)) || !HasColumn(columnId))
             {
                 return DropReasons.Deleted;
             }
@@ -76,16 +87,36 @@ internal sealed class WorkbookChangeSession : ChangeSession<SheetOperation>
             return row is null ? null : CellProblem(sheet!, row, columnId, content);
         }
 
-        return operation switch
+        switch (operation)
         {
-            SetCells cells => cells.Cells.Select(c => Cell(c.Row, c.Column, content: true)).FirstOrDefault(why => why is not null),
-            FormatCells format => format.Cells.Select(c => Cell(c[0], c[1], content: false)).FirstOrDefault(why => why is not null),
-            CheckOutCell checkOut => Cell(checkOut.Row, checkOut.Column, content: true),
-            DeleteRows delete when sheet is not null => delete.Rows.Select(id => sheet.Rows.TryGetValue(id, out var row) ? RowProblem(sheet, row) : null).FirstOrDefault(why => why is not null),
-            DeleteColumns delete => delete.Columns.Select(id => ColumnProblem(operation.Sheet, id)).FirstOrDefault(why => why is not null),
-            DeleteSheet => SheetProblem(operation.Sheet),
-            _ => null,
-        };
+            case SetCells cells: return cells.Cells.Select(c => Cell(c.Row, c.Column, content: true)).FirstOrDefault(why => why is not null);
+            case FormatCells format: return format.Cells.Select(c => Cell(c[0], c[1], content: false)).FirstOrDefault(why => why is not null);
+            case CheckOutCell checkOut: return Cell(checkOut.Row, checkOut.Column, content: true);
+            case InsertRows insert:
+                plan.Rows.UnionWith(insert.Rows);
+                return null;
+            case DeleteRows delete when sheet is not null:
+                return delete.Rows.Select(id => sheet.Rows.TryGetValue(id, out var row) ? RowProblem(sheet, row) : null).FirstOrDefault(why => why is not null);
+            case InsertColumns insert:
+                var added = insert.Columns.Where(id => !HasColumn(id)).ToList();
+                plan.Columns.UnionWith(added);
+                plan.ColumnCount += added.Count;
+                return plan.ColumnCount > Workbook.MaxColumns ? DropReasons.Limit : null;
+            case DeleteColumns delete:
+                var removed = delete.Columns.Count(HasColumn);
+                plan.ColumnCount -= removed;
+                return delete.Columns.Select(id => ColumnProblem(operation.Sheet, id)).FirstOrDefault(why => why is not null)
+                    ?? (removed > 0 && plan.ColumnCount == 0 ? DropReasons.Limit : null);
+            case InsertSheet insert when sheet is null && !plan.IsNew:
+                plan.IsNew = true;
+                plan.Columns.UnionWith(insert.Columns);
+                plan.ColumnCount = insert.Columns.Count;
+                return _sheets.Count + _sheetGrowth++ >= Workbook.MaxSheets ? DropReasons.Limit : null;
+            case DeleteSheet:
+                _sheetGrowth--;
+                return SheetProblem(operation.Sheet) ?? (_sheets.Count + _sheetGrowth == 0 ? DropReasons.Limit : null);
+            default: return null;
+        }
     }
 
     protected override void ApplyOne(SheetOperation operation, int index)
@@ -419,6 +450,18 @@ internal sealed class WorkbookChangeSession : ChangeSession<SheetOperation>
     private void Log(SheetOperation operation) => Applied.Add(operation with { Group = null });
 
     private Sheet? Find(string id) => _sheets.Find(s => s.Id == id);
+
+    /// <summary>What the members of a group checked so far add to a sheet.</summary>
+    private sealed class PlannedSheet
+    {
+        public bool IsNew { get; set; }
+
+        public HashSet<string> Rows { get; } = new(StringComparer.Ordinal);
+
+        public HashSet<string> Columns { get; } = new(StringComparer.Ordinal);
+
+        public int ColumnCount { get; set; }
+    }
 
     private sealed class Sheet(SheetInfo info, IReadOnlyList<SheetRow> rows)
     {

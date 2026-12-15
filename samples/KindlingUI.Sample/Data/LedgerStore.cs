@@ -27,6 +27,7 @@ public sealed class LedgerStore : IWorkbookStore
     private readonly List<WorkbookLogEntry> _log = [];
     private readonly int _originalRows;
     private WorkbookHeader _header;
+    private bool _hasOriginal = true;
 
     public LedgerStore(IConfiguration configuration)
     {
@@ -120,7 +121,7 @@ public sealed class LedgerStore : IWorkbookStore
     public async ValueTask<SheetAggregate?> AggregateAsync(SheetRangeQuery range, CancellationToken cancellationToken = default)
     {
         var ends = await GetRowsAsync(range.SheetId, [range.FirstRowId, range.LastRowId], cancellationToken);
-        if (ends.Count == 0)
+        if (ends.Select(r => r.Id).Distinct().Count() < (range.FirstRowId == range.LastRowId ? 1 : 2))
         {
             return null;
         }
@@ -137,7 +138,7 @@ public sealed class LedgerStore : IWorkbookStore
                     var id = block.IdAt((int)i);
                     foreach (var column in range.ColumnIds)
                     {
-                        var cell = _rows.TryGetValue((range.SheetId, id), out var saved) ? saved.Cells.GetValueOrDefault(column) : OriginalCell(Number(id), column);
+                        var cell = _rows.TryGetValue((range.SheetId, id), out var saved) ? saved.Cells.GetValueOrDefault(column) : OriginalCell(range.SheetId == LedgerId ? Number(id) : -1, column);
                         if (cell?.Formula is not null)
                         {
                             return null;
@@ -169,6 +170,13 @@ public sealed class LedgerStore : IWorkbookStore
             foreach (var sheet in commit.DeletedSheets)
             {
                 _sheets.Remove(sheet);
+                foreach (var key in _rows.Keys.Concat(_blockOf.Keys).Where(key => key.Sheet == sheet).ToList())
+                {
+                    _rows.Remove(key);
+                    _blockOf.Remove(key);
+                }
+
+                _hasOriginal &= sheet != LedgerId;
             }
 
             foreach (var sheet in commit.Header.Sheets)
@@ -307,7 +315,7 @@ public sealed class LedgerStore : IWorkbookStore
     }
 
     private int Number(string id) =>
-        id[0] == 'r' && int.TryParse(id.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= 1 && number <= _originalRows ? number - 1 : -1;
+        _hasOriginal && id.Length > 1 && id[0] == 'r' && id[1] != '0' && int.TryParse(id.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= 1 && number <= _originalRows ? number - 1 : -1;
 
     private static SheetCell? OriginalCell(int number, string column) => (number, column) switch
     {

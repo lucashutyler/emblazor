@@ -21,20 +21,21 @@ export function actionForm(root) {
  *
  * `timeout` fails the action after that many milliseconds without an answer or upload progress. `keepalive` lets it
  * outlive the page, for small bodies. `followRedirect: false` leaves a redirect in the result for the caller, and
- * `recoverToken` fetches a fresh antiforgery token and tries once more when the server refused the old one.
+ * `recoverToken` fetches a fresh antiforgery token and tries once more when the server refused the old one. `url` is the
+ * page to post to when that may no longer be the one in the address bar.
  */
 export async function sendAction(form, fields = {}, options = {}) {
     if (isStaticPreview()) {
         return previewResult(options.optimistic ?? false, options.quiet ?? false);
     }
     const result = await post(form, fields, options);
-    if (result.code === 'antiforgery' && options.recoverToken && await refreshToken(form)) {
+    if (result.code === 'antiforgery' && options.recoverToken && await refreshToken(form, options.url)) {
         return post(form, fields, options);
     }
     return result;
 }
 
-async function post(form, fields, { quiet = false, signal, files, onProgress, timeout, keepalive = false, followRedirect = true, recoverToken = false }) {
+async function post(form, fields, { quiet = false, signal, files, onProgress, timeout, keepalive = false, followRedirect = true, recoverToken = false, url = form.getAttribute('action') || location.href }) {
 
     const body = new FormData(form);
     for (const [name, value] of Object.entries(fields)) {
@@ -50,7 +51,6 @@ async function post(form, fields, { quiet = false, signal, files, onProgress, ti
         body.append(name, file);
     }
 
-    const url = form.getAttribute('action') || location.href;
     const deadline = timeout ? startDeadline(timeout, signal) : null;
     const effectiveSignal = deadline?.signal ?? signal;
     let response;
@@ -130,13 +130,13 @@ function startDeadline(timeout, signal) {
 
 const TOKEN = 'input[name="__RequestVerificationToken"]';
 
-async function refreshToken(form) {
+async function refreshToken(form, url = form.getAttribute('action') || location.href) {
     const current = form.querySelector(TOKEN);
     if (!current || !form.id) {
         return false;
     }
     try {
-        const response = await fetch(form.getAttribute('action') || location.href, { credentials: 'same-origin', headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(10000) });
+        const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(10000) });
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
         const fresh = page.getElementById(form.id)?.querySelector(TOKEN);
         if (!response.ok || !fresh) {

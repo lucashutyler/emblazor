@@ -1,9 +1,15 @@
+import { chunk } from '../chunk.js';
 import { newBlock } from './block-model.js';
 import { join, plain, textOf, withFormat } from './runs.js';
 import { classStyles, styleOf } from './styles.js';
 import { isImage, isLink } from './url.js';
 
 const MAX_DEPTH = 200;
+const MAX_ROWS = 200;
+const MAX_COLUMNS = 30;
+
+// Blank paragraphs of our own are told from the ones that pages use for spacing.
+const BLANK = 'data-k-blank';
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'HEAD', 'TITLE', 'META', 'LINK', 'SELECT', 'TEXTAREA', 'BUTTON', 'INPUT', 'CANVAS', 'VIDEO', 'AUDIO']);
 const BLOCKS = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'FOOTER', 'MAIN', 'NAV', 'FIGURE', 'FIGCAPTION', 'ADDRESS', 'DL', 'DT', 'DD', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'LI', 'TABLE', 'HR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'FORM', 'FIELDSET', 'DETAILS', 'SUMMARY']);
 const MARKS = { B: 'bold', STRONG: 'bold', I: 'italic', EM: 'italic', CITE: 'italic', U: 'underline', INS: 'underline', S: 'strike', STRIKE: 'strike', DEL: 'strike', CODE: 'code', KBD: 'code', SAMP: 'code', TT: 'code' };
@@ -31,7 +37,7 @@ class Reader {
     }
 
     end() {
-        const runs = trimmed(this.#runs, this.#block?.kind === 'code');
+        const runs = withSpaces(trimmed(this.#runs, this.#block?.kind === 'code'));
         if (runs.length > 0) {
             this.blocks.push(newBlock(this.#block.kind, { ...this.#block, text: runs }));
         }
@@ -46,8 +52,9 @@ class Reader {
 
     read(node, marks, block, depth) {
         if (node.nodeType === Node.TEXT_NODE) {
+            // A space that doesn't break is an ordinary one here, but one that was put there on purpose, so it's kept until the rest are trimmed.
             const text = block.kind === 'code' || block.preserve ? node.data : node.data.replace(/[^\S ]+/g, ' ');
-            this.#text(text.replace(/ /g, ' '), marks, block);
+            this.#text(text, marks, block);
             return;
         }
         if (node.nodeType !== Node.ELEMENT_NODE || SKIP.has(node.tagName.toUpperCase()) || depth > MAX_DEPTH) {
@@ -81,6 +88,10 @@ class Reader {
     }
 
     #children(node, marks, block, depth) {
+        if (node.hasAttribute(BLANK)) {
+            this.blocks.push(newBlock(block.kind, block));
+            return;
+        }
         node.childNodes.forEach(child => this.read(child, marks, block, depth + 1));
     }
 
@@ -122,13 +133,15 @@ class Reader {
     }
 
     #table(node) {
-        const rows = [...node.rows].slice(0, 200).map(row => [...row.cells].flatMap(cell => [readInlineHtml(cell, this.#styles), ...Array.from({ length: Math.min(cell.colSpan || 1, 30) - 1 }, () => [])]).slice(0, 30));
+        const rows = [...node.rows].map(row => [...row.cells].flatMap(cell => [readInlineHtml(cell, this.#styles), ...Array.from({ length: Math.min(cell.colSpan || 1, MAX_COLUMNS) - 1 }, () => [])]).slice(0, MAX_COLUMNS));
         const width = Math.max(0, ...rows.map(row => row.length));
         if (width === 0) {
             return;
         }
         const header = node.rows[0].parentElement.tagName === 'THEAD' || [...node.rows[0].cells].every(cell => cell.tagName === 'TH');
-        this.blocks.push(newBlock('table', { table: { rows: rows.map(row => Array.from({ length: width }, (_, i) => row[i] ?? [])), ...(header ? { header: true } : {}) } }));
+        chunk(rows, MAX_ROWS).forEach((part, i) => {
+            this.blocks.push(newBlock('table', { table: { rows: part.map(row => Array.from({ length: width }, (_, c) => row[c] ?? [])), ...(header && i === 0 ? { header: true } : {}) } }));
+        });
     }
 }
 
@@ -145,6 +158,11 @@ export function flatten(blocks) {
     return join(lines.flatMap((line, i) => i > 0 ? [{ text: '\n' }, ...line] : line));
 }
 
+// Text of nothing but spaces is how pages and office programs keep a paragraph open, not something that was written.
+function withSpaces(runs) {
+    return runs.some(run => /\S/.test(run.text)) ? runs.map(run => ({ ...run, text: run.text.replace(/\u00a0/g, ' ') })) : [];
+}
+
 function trimmed(runs, isCode) {
     if (isCode) {
         return join(runs.map(run => ({ text: run.text }))).map(run => ({ text: run.text.replace(/^\n|\n$/g, '') })).filter(run => run.text);
@@ -154,7 +172,7 @@ function trimmed(runs, isCode) {
     let last = '\n';
     for (const run of runs) {
         const text = run.text.replace(/ +\n/g, '\n').replace(/\n +/g, '\n');
-        const kept = /[\s]$/.test(last) ? text.replace(/^ +/, '') : text;
+        const kept = /[ \t\n\r]$/.test(last) ? text.replace(/^ +/, '') : text;
         if (kept) {
             result.push({ ...run, text: kept });
             last = kept;
@@ -163,7 +181,7 @@ function trimmed(runs, isCode) {
     const all = join(result);
     while (all.length > 0) {
         const end = all.at(-1);
-        const text = end.text.trimEnd();
+        const text = end.text.replace(/[ \t\n\r]+$/, '');
         if (text === end.text) {
             break;
         }
@@ -271,18 +289,18 @@ export function toHtml(blocks, { base = '' } = {}) {
             html += `<${tag}>${open.length < depth - 1 ? '<li>' : ''}`;
             open.push(tag);
         }
-        html += `<li>${block.list === 'check' ? `<input type="checkbox" disabled${block.checked ? ' checked' : ''}> ` : ''}${runsHtml(block.text)}`;
+        html += `<li${blank(block)}>${block.list === 'check' ? `<input type="checkbox" disabled${block.checked ? ' checked' : ''}> ` : ''}${runsHtml(block.text)}`;
     }
     closeTo(0);
     return html;
 }
 
 function blockHtml(block, base) {
-    const align = block.align ? ` style="text-align:${block.align}"` : '';
+    const align = `${block.align ? ` style="text-align:${block.align}"` : ''}${blank(block)}`;
     switch (block.kind) {
         case 'heading': return `<h${block.level}${align}>${runsHtml(block.text)}</h${block.level}>`;
-        case 'quote': return `<blockquote>${runsHtml(block.text)}</blockquote>`;
-        case 'code': return `<pre><code>${escape(textOf(block.text))}</code></pre>`;
+        case 'quote': return `<blockquote${blank(block)}>${runsHtml(block.text)}</blockquote>`;
+        case 'code': return `<pre${blank(block)}><code>${escape(textOf(block.text))}</code></pre>`;
         case 'divider': return '<hr>';
         case 'image': {
             const source = base ? new URL(block.image.source, base).href : block.image.source;
@@ -296,9 +314,19 @@ function blockHtml(block, base) {
     }
 }
 
+const blank = block => ['divider', 'image', 'table'].includes(block.kind) || textOf(block.text) ? '' : ` ${BLANK}`;
+
 function runsHtml(runs) {
-    return (runs ?? []).map(run => {
-        let html = escape(run.text).replace(/\n/g, '<br>');
+    let before = '\n';
+    return (runs ?? []).map((run, i) => {
+        // HTML drops spaces at the ends of a line and after another space.
+        const spaced = [...run.text].map((char, at, all) => {
+            const next = all[at + 1] ?? (i === runs.length - 1 ? '\n' : 'a');
+            const kept = char === ' ' && (/\s/.test(before) || next === '\n') ? '\u00a0' : char;
+            before = char;
+            return kept;
+        }).join('');
+        let html = escape(spaced).replace(/\n/g, '<br>');
         for (const [mark, tag] of [['code', 'code'], ['strike', 's'], ['underline', 'u'], ['italic', 'em'], ['bold', 'strong']]) {
             html = run[mark] ? `<${tag}>${html}</${tag}>` : html;
         }
