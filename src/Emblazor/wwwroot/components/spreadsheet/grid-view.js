@@ -3,6 +3,8 @@ import { columnName } from './references.js';
 
 /** How far below its last row a sheet can be written in. */
 export const MAX_NEW_ROWS = 100000;
+/** As many columns as the server takes in one sheet. */
+export const MAX_COLUMNS = 1000;
 export const ROW_HEIGHT = 28;
 export const COLUMN_WIDTH = 100;
 const HEADER_WIDTH = 56;
@@ -10,6 +12,8 @@ const HEADER_WIDTH = 56;
 const MAX_TRACK = 8000000;
 const BLANK_ROWS = 1000;
 const EXTEND_WITHIN = 200;
+const BLANK_COLUMNS = 50;
+const EXTEND_WITHIN_COLUMNS = 20;
 
 /**
  * Draws the part of a sheet that's in view. The scroll container holds a track as tall as the sheet and a sticky layer
@@ -24,6 +28,7 @@ export class GridView {
     #ratio = 1;
     #limit = 0;
     #blank = BLANK_ROWS;
+    #blankColumns = BLANK_COLUMNS;
     #abort = new AbortController();
     #observer;
 
@@ -76,6 +81,7 @@ export class GridView {
         this.kind = 'cells';
         this.#offset = 0;
         this.#blank = BLANK_ROWS;
+        this.#blankColumns = BLANK_COLUMNS;
         this.container.scrollTo(0, 0);
         this.draw();
     }
@@ -85,19 +91,25 @@ export class GridView {
         return this.editable ? this.sheet.rowCount + this.#blank : Math.max(1, this.sheet.rowCount);
     }
 
+    /** Columns shown, with blank ones to type in after the last, as there are below the last row. */
+    get columnTotal() {
+        const { length } = this.sheet.columns;
+        return this.editable ? Math.max(length, Math.min(MAX_COLUMNS, length + this.#blankColumns)) : length;
+    }
+
     get selection() {
-        const last = { row: this.rowTotal - 1, column: this.sheet.columns.length - 1 };
+        const last = { row: this.rowTotal - 1, column: this.columnTotal - 1 };
         const [a, b] = [this.active, this.head];
         return {
             top: this.kind === 'columns' ? 0 : Math.min(a.row, b.row),
             bottom: this.kind === 'columns' ? Math.max(0, this.sheet.rowCount - 1) : Math.min(Math.max(a.row, b.row), last.row),
             left: this.kind === 'rows' ? 0 : Math.min(a.column, b.column),
-            right: this.kind === 'rows' ? last.column : Math.min(Math.max(a.column, b.column), last.column),
+            right: this.kind === 'rows' ? this.sheet.columns.length - 1 : Math.min(Math.max(a.column, b.column), last.column),
         };
     }
 
     select(active, head = active, kind = 'cells') {
-        const clamp = ({ row, column }) => ({ row: Math.min(Math.max(0, row), this.rowTotal - 1), column: Math.min(Math.max(0, column), this.sheet.columns.length - 1) });
+        const clamp = ({ row, column }) => ({ row: Math.min(Math.max(0, row), this.rowTotal - 1), column: Math.min(Math.max(0, column), this.columnTotal - 1) });
         this.active = clamp(active);
         this.head = clamp(head);
         this.kind = kind;
@@ -161,7 +173,7 @@ export class GridView {
         }
         const place = (now, { row, column }) => ({
             row: Math.min(this.sheet.positionOf(row) ?? now.row, this.rowTotal - 1),
-            column: Math.min(this.sheet.columnIndexes.get(column) ?? now.column, this.sheet.columns.length - 1),
+            column: Math.min(this.sheet.columnIndexes.get(column) ?? now.column, this.columnTotal - 1),
         });
         this.active = place(this.active, held[0]);
         this.head = place(this.head, held[1]);
@@ -176,7 +188,7 @@ export class GridView {
         const track = Math.min(full, MAX_TRACK);
         this.#ratio = track > clientHeight ? (full - clientHeight) / (track - clientHeight) : 1;
         this.track.style.height = `${track}px`;
-        this.track.style.width = `${Math.max(clientWidth, HEADER_WIDTH + sum(this.sheet.columns.length, i => this.width(i)) + 40)}px`;
+        this.track.style.width = `${Math.max(clientWidth, HEADER_WIDTH + sum(this.columnTotal, i => this.width(i)))}px`;
         this.layer.style.width = `${clientWidth}px`;
         this.layer.style.height = `${clientHeight}px`;
     }
@@ -213,6 +225,13 @@ export class GridView {
         return true;
     }
 
+    #extendColumns() {
+        const { scrollLeft, scrollWidth, clientWidth } = this.container;
+        if (scrollWidth - scrollLeft - clientWidth < EXTEND_WITHIN_COLUMNS * COLUMN_WIDTH && this.columnTotal < MAX_COLUMNS) {
+            this.#blankColumns += BLANK_COLUMNS;
+        }
+    }
+
     #onScroll() {
         const offset = Math.min(Math.max(0, this.container.scrollTop * this.#ratio), this.#limit);
         // On a scaled track one pixel can be many rows: keep the exact place that a wheel turn or a jump asked for.
@@ -222,6 +241,7 @@ export class GridView {
         if (this.#extend()) {
             this.#scrollToOffset(this.#offset);
         }
+        this.#extendColumns();
         this.draw();
         this.onScroll();
     }
@@ -256,7 +276,7 @@ export class GridView {
         const rows = this.#rowsInView();
         this.selected = this.preview ?? this.selection;
         this.layer.setAttribute('aria-rowcount', String(this.rowTotal + 1));
-        this.layer.setAttribute('aria-colcount', String(sheet.columns.length + 1));
+        this.layer.setAttribute('aria-colcount', String(this.columnTotal + 1));
         this.#drawHeader(columns);
 
         const wanted = new Set(rows.map(row => row.index));
@@ -309,7 +329,7 @@ export class GridView {
         const { sheet, container } = this;
         const found = [];
         let x = HEADER_WIDTH;
-        for (let index = 0; index < sheet.columns.length; index++) {
+        for (let index = 0; index < this.columnTotal; index++) {
             const width = this.width(index);
             const frozen = index < sheet.frozenColumns;
             if (index === sheet.frozenColumns) {
@@ -425,11 +445,11 @@ export class GridView {
     }
 
     #drawCell(cell, data, row, { index, x, width, frozen }, height) {
-        const id = this.sheet.columns[index].id;
+        const id = this.sheet.columns[index]?.id;
         const content = data?.cells.get(id);
         const selected = row >= this.selected.top && row <= this.selected.bottom && index >= this.selected.left && index <= this.selected.right;
         const active = row === this.active.row && index === this.active.column;
-        const by = data ? this.taken(`${this.sheet.id}/${data.id}/${id}`) : null;
+        const by = data && id ? this.taken(`${this.sheet.id}/${data.id}/${id}`) : null;
         place(cell, x, 0, width, height, frozen);
         const key = [content?.v, content?.e, content?.f && !content.fresh, content?.s && JSON.stringify(content.s), selected, active, by, row, index].join('\u0001');
         if (cell.eDrawn === key) {

@@ -33,9 +33,8 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
     /// <summary>The cell shown at an address such as B2.</summary>
     public ILocator Cell(string address)
     {
-        var column = address[0] - 'A' + 2;
-        var row = int.Parse(address[1..]) + 1;
-        return Root.Locator($"[data-e-sheet-row][aria-rowindex='{row}'] > [data-e-sheet-cell][aria-colindex='{column}']");
+        var (column, row) = Parse(address);
+        return Root.Locator($"[data-e-sheet-row][aria-rowindex='{row + 2}'] > [data-e-sheet-cell][aria-colindex='{column + 2}']");
     }
 
     public async Task SelectAsync(string from, string? to = null)
@@ -63,8 +62,14 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
     {
         var workbook = Stored();
         var sheet = workbook.Sheets[0];
-        var row = int.Parse(address[1..]) - 1;
-        return row < sheet.RowCount ? workbook.RowsOf(sheet.Id)[row].Cells.GetValueOrDefault(sheet.Columns[address[0] - 'A'].Id) : null;
+        var (column, row) = Parse(address);
+        return row < sheet.RowCount && column < sheet.Columns.Count ? workbook.RowsOf(sheet.Id)[row].Cells.GetValueOrDefault(sheet.Columns[column].Id) : null;
+    }
+
+    private static (int Column, int Row) Parse(string address)
+    {
+        var letters = address.TakeWhile(char.IsLetter).ToArray();
+        return (letters.Aggregate(0, (index, letter) => (index * 26) + letter - 'A' + 1) - 1, int.Parse(address[letters.Length..]) - 1);
     }
 
     /// <summary>Counts the actions of a type this tab sends from now on.</summary>

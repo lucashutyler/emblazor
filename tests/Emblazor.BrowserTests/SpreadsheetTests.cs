@@ -268,7 +268,7 @@ public sealed class SpreadsheetTests(SampleServer server)
         await tab.Root.Locator("[data-e-sheet-scroll]").EvaluateAsync("e => e.scrollTo(300, 500)");
         await Expect(tab.Cell("A1")).ToBeVisibleAsync();
         await Expect(tab.Cell("A1")).ToHaveTextAsync("Item 1");
-        await Expect(tab.Cell("C2")).ToHaveCountAsync(1);
+        await Expect(tab.Cell("E2")).ToHaveCountAsync(1);
 
         await tab.SavedAsync();
         var sheet = tab.Stored().Sheets[0];
@@ -366,7 +366,7 @@ public sealed class SpreadsheetTests(SampleServer server)
         var grid = tab.Page.GetByRole(AriaRole.Grid, new() { Name = "Probe" });
 
         await Expect(grid).ToHaveAttributeAsync("aria-rowcount", "1021");
-        await Expect(grid).ToHaveAttributeAsync("aria-colcount", "9");
+        await Expect(grid).ToHaveAttributeAsync("aria-colcount", "59");
         await tab.SelectAsync("B2", "C3");
         await Expect(tab.Cell("C3")).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(tab.Cell("B2")).ToHaveAttributeAsync("tabindex", "0");
@@ -452,6 +452,92 @@ public sealed class SpreadsheetTests(SampleServer server)
         await tab.SavedAsync();
         Assert.Equal(2505, tab.Stored().Sheets[0].RowCount);
         await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task Blank_columns_go_on_after_the_data_and_can_be_written_in()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var grid = tab.Root.Locator("[data-e-sheet-scroll]");
+
+        await grid.EvaluateAsync("""
+            async e => {
+                for (let i = 0; i < 30; i++) {
+                    e.scrollLeft = e.scrollWidth;
+                    await new Promise(requestAnimationFrame);
+                    await new Promise(requestAnimationFrame);
+                }
+            }
+            """);
+        await Expect(tab.Root.Locator("[data-e-sheet-layer]")).ToHaveAttributeAsync("aria-colcount", "1001");
+        Assert.True(await grid.EvaluateAsync<bool>("""
+            e => {
+                const last = [...e.querySelectorAll("[data-e-sheet-head=column]")].find(head => head.textContent === "ALL");
+                return Math.abs(last.getBoundingClientRect().right - e.getBoundingClientRect().left - e.clientLeft - e.clientWidth) <= 1;
+            }
+            """));
+
+        await grid.EvaluateAsync("e => e.scrollLeft = 100 * 25");
+        await tab.TypeAsync("AC3", "Far right");
+        await Expect(tab.Cell("AC3")).ToHaveTextAsync("Far right");
+        await tab.SavedAsync();
+        Assert.Equal(29, tab.Stored().Sheets[0].Columns.Count);
+        Assert.Equal("Far right", tab.StoredCell("AC3")!.Value);
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task Blank_columns_take_formats_formulas_pastes_and_new_columns()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        await tab.Page.SetViewportSizeAsync(1900, 900);
+
+        await tab.TypeAsync("C5", "=SUM(I:I)+J1");
+        await tab.TypeAsync("I1", "4");
+        await tab.TypeAsync("J1", "5");
+        await Expect(tab.Cell("C5")).ToHaveTextAsync("9");
+
+        await tab.SelectAsync("C1");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+c");
+        await tab.Root.Locator("[data-e-sheet-scroll]").EvaluateAsync("""
+            async e => {
+                e.scrollLeft = 500;
+                await new Promise(requestAnimationFrame);
+                await new Promise(requestAnimationFrame);
+            }
+            """);
+        await tab.SelectAsync("K1");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+v");
+        await Expect(tab.Cell("K1")).ToHaveTextAsync("10");
+
+        await tab.SelectAsync("L2");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+b");
+        await Expect(tab.Cell("L2")).ToHaveAttributeAsync("data-bold", "");
+        await tab.SavedAsync();
+        Assert.Equal(12, tab.Stored().Sheets[0].Columns.Count);
+
+        await tab.SelectAsync("N1");
+        await RunAsync(tab, "table", "Insert column left");
+        await tab.SavedAsync();
+        Assert.Equal(14, tab.Stored().Sheets[0].Columns.Count);
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task Resizing_a_blank_column_keeps_its_width()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        await tab.Page.SetViewportSizeAsync(1900, 900);
+        var edge = (await tab.Root.Locator("[data-e-sheet-head=column][data-column='8'] [data-e-sheet-resize]").BoundingBoxAsync())!;
+
+        await tab.Page.Mouse.MoveAsync(edge.X + 3, edge.Y + 10);
+        await tab.Page.Mouse.DownAsync();
+        await tab.Page.Mouse.MoveAsync(edge.X - 27, edge.Y + 10, new() { Steps = 4 });
+        await tab.Page.Mouse.UpAsync();
+
+        await tab.SavedAsync();
+        Assert.Equal(70, tab.Stored().Sheets[0].Columns[8].Width);
+        Assert.Equal(70, (await tab.Cell("I1").BoundingBoxAsync())!.Width, 1.0);
     }
 
     [Fact]

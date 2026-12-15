@@ -8,9 +8,9 @@ import { LiveDocument, randomId } from '../core/live-document.js';
 import { fromR1C1, MARKER, readHtml, readText, write as writeClipboard } from './spreadsheet/clipboard.js';
 import { field as csvField } from './spreadsheet/csv.js';
 import { CellFormat } from './spreadsheet/format.js';
-import { GridView, MAX_NEW_ROWS, ROW_HEIGHT } from './spreadsheet/grid-view.js';
+import { GridView, MAX_COLUMNS, MAX_NEW_ROWS, ROW_HEIGHT } from './spreadsheet/grid-view.js';
 import { contentOf, WorkbookModel } from './spreadsheet/model.js';
-import { columnName, followMoved, shift, shiftedReferences, shownReferences, shrinkRanges, toShown, toStored } from './spreadsheet/references.js';
+import { columnName, followMoved, shift, shiftedColumns, shiftedReferences, shownColumns, shownReferences, shrinkRanges, toShown, toStored } from './spreadsheet/references.js';
 
 const OVERSCAN_ROWS = 100;
 const MAX_RANGE_CELLS = 20000;
@@ -573,7 +573,8 @@ class Spreadsheet {
         if (!data && row < sheet.rowCount) {
             return;
         }
-        const target = data ? `${sheet.id}/${data.id}/${sheet.columns[column].id}` : null;
+        const columnId = sheet.columns[column]?.id ?? null;
+        const target = data && columnId ? `${sheet.id}/${data.id}/${columnId}` : null;
         const by = target && this.live.others.get(target);
         if (by) {
             this.shell.tell(fill(this.text.takenBy, by));
@@ -586,7 +587,7 @@ class Spreadsheet {
         input.rows = 1;
         input.setAttribute('aria-label', `${columnName(column)}${row + 1}`);
         input.value = text ?? original;
-        this.#editing = { sheet, rowId: data?.id ?? null, row, column, columnId: sheet.columns[column].id, target, original, input, commit: null, typed: text !== null };
+        this.#editing = { sheet, rowId: data?.id ?? null, row, column, columnId, target, original, input, commit: null, typed: text !== null };
         if (target) {
             this.live.checkOut(target);
         }
@@ -709,7 +710,7 @@ class Spreadsheet {
         if (text !== editing.original) {
             editing.busy = true;
             const content = await this.#toContent(text, sheet);
-            if (!editing.rowId && !await this.#ensureRows(sheet, [row])) {
+            if ((!editing.columnId && !this.#ensureColumns(sheet, column + 1)) || (!editing.rowId && !await this.#ensureRows(sheet, [row]))) {
                 editing.busy = false;
                 return;
             }
@@ -718,13 +719,14 @@ class Spreadsheet {
                 return;
             }
             const rowId = editing.rowId ?? sheet.at(row)?.id;
-            if (rowId && sheet.rows.has(rowId) && sheet.columnIndexes.has(editing.columnId)) {
-                const before = sheet.rows.get(rowId).cells.get(editing.columnId);
+            const columnId = editing.columnId ?? sheet.columns[column]?.id;
+            if (rowId && sheet.rows.has(rowId) && sheet.columnIndexes.has(columnId)) {
+                const before = sheet.rows.get(rowId).cells.get(columnId);
                 const { s, ...value } = content;
                 const wire = s && !before?.s?.number ? { ...value, s: { ...before?.s, ...s } } : value;
                 const lapsed = target && this.live.hasLapsed(target) ? this.live.openedAt(target) : null;
                 const checkIn = target ? this.live.checkIn(target, { send: false }) : null;
-                this.edit([{ op: 'cells', sheet: sheet.id, cells: [[rowId, editing.columnId, plain(wire)]] }, ...(checkIn ? [checkIn] : [])], { guardFrom: lapsed });
+                this.edit([{ op: 'cells', sheet: sheet.id, cells: [[rowId, columnId, plain(wire)]] }, ...(checkIn ? [checkIn] : [])], { guardFrom: lapsed });
             }
         } else if (target) {
             this.live.checkIn(target);
@@ -756,6 +758,7 @@ class Spreadsheet {
                 bySheet.set(target, [...(bySheet.get(target) ?? []), row]);
             }
         }
+        this.#ensureReferred(shownColumns(text, this.model, sheet));
         for (const [target, rows] of bySheet) {
             await this.#ensureRows(target, rows);
         }
@@ -800,8 +803,13 @@ class Spreadsheet {
 
     async #changeFormat(change) {
         const { sheet } = this;
+        const create = this.view.kind === 'cells';
+        const { right } = this.view.selection;
+        const rows = await this.#selectedRows({ create });
+        if (rows?.length && create && !this.#ensureColumns(sheet, right + 1)) {
+            return;
+        }
         const columns = this.#selectedColumns();
-        const rows = await this.#selectedRows({ create: this.view.kind === 'cells' });
         const units = rows?.flatMap(row => columns.map(({ id }) => {
             const format = Object.fromEntries(Object.entries(change({ ...row.cells.get(id)?.s })).filter(([, value]) => value !== undefined && value !== false && value !== null));
             return { key: `${sheet.id}/${row.id}/${id}#f`, value: Object.keys(format).length > 0 ? format : null };
@@ -850,6 +858,9 @@ class Spreadsheet {
     #insertColumns(right) {
         const { left, right: last } = this.view.selection;
         const position = right ? last + 1 : left;
+        if (!this.#ensureColumns(this.sheet, position)) {
+            return;
+        }
         const after = this.sheet.columns[position - 1]?.id;
         const columns = Array.from({ length: last - left + 1 }, () => randomId());
         if (this.edit([{ op: 'insertCols', sheet: this.sheet.id, ...(after ? { after } : {}), at: position, columns }], { urgent: true })) {
@@ -860,7 +871,7 @@ class Spreadsheet {
     async #deleteColumns() {
         const { sheet } = this;
         const ids = this.#selectedColumns().map(column => column.id);
-        if (ids.length === sheet.columns.length) {
+        if (ids.length === 0 || ids.length === sheet.columns.length) {
             return;
         }
         const undoable = sheet.rows.size === sheet.rowCount;
@@ -898,8 +909,7 @@ class Spreadsheet {
             this.shell.tell(fill(this.text.pasteTooBig, MAX_EDIT_CELLS.toLocaleString(this.format.language)));
             return false;
         }
-        this.#ensureColumns(sheet, left + grid[0].length);
-        if (!await this.#ensureRows(sheet, range(top, top + grid.length - 1))) {
+        if (!this.#ensureColumns(sheet, left + grid[0].length) || !await this.#ensureRows(sheet, range(top, top + grid.length - 1))) {
             return false;
         }
         grid.forEach((line, y) => line.forEach((cell, x) => {
@@ -924,10 +934,18 @@ class Spreadsheet {
         return done;
     }
 
+    /** Makes columns until a sheet has this many. Returns whether it has. */
     #ensureColumns(sheet, count) {
         const missing = count - sheet.columns.length;
-        if (missing > 0) {
-            this.edit([{ op: 'insertCols', sheet: sheet.id, after: sheet.columns.at(-1).id, at: sheet.columns.length, columns: Array.from({ length: missing }, () => randomId()) }], { undoable: false });
+        return missing <= 0 || this.edit([{ op: 'insertCols', sheet: sheet.id, after: sheet.columns.at(-1).id, at: sheet.columns.length, columns: Array.from({ length: missing }, () => randomId()) }], { undoable: false });
+    }
+
+    /** Makes the columns that formulas are about to refer to. One past the limit stays missing, and reads `#REF!`. */
+    #ensureReferred(references) {
+        for (const { sheet, column } of references) {
+            if (sheet && column < MAX_COLUMNS) {
+                this.#ensureColumns(sheet, column + 1);
+            }
         }
     }
 
@@ -939,8 +957,9 @@ class Spreadsheet {
         }
         event.preventDefault();
         const { sheet } = this;
-        const { top, bottom, left, right } = this.view.selection;
+        const { top, bottom, left, right: end } = this.view.selection;
         const last = Math.min(bottom, Math.max(top, sheet.rowCount - 1));
+        const right = Math.min(end, Math.max(left, sheet.columns.length - 1));
         if ((last - top + 1) * (right - left + 1) > MAX_EDIT_CELLS || firstMissing(sheet, top, Math.min(last, sheet.rowCount - 1)) !== null) {
             // The clipboard can only be filled while the event runs, so rows still to be loaded need a second try.
             if ((last - top + 1) * (right - left + 1) > MAX_EDIT_CELLS) {
@@ -958,7 +977,7 @@ class Spreadsheet {
         const { text, html } = writeClipboard(grid, id);
         event.clipboardData.setData('text/plain', text);
         event.clipboardData.setData('text/html', html);
-        this.#copied = { id, sheet, top, left, rowIds: range(top, last).map(row => sheet.at(row)?.id), columnIds: range(left, right).map(column => sheet.columns[column].id), grid: grid.map(line => line.map(({ cell }) => cell ? { v: cell.v ?? null, f: cell.f, e: cell.e, s: cell.s } : null)) };
+        this.#copied = { id, sheet, top, left, rowIds: range(top, last).map(row => sheet.at(row)?.id), columnIds: range(left, right).map(column => sheet.columns[column]?.id), grid: grid.map(line => line.map(({ cell }) => cell ? { v: cell.v ?? null, f: cell.f, e: cell.e, s: cell.s } : null)) };
         this.#cut = cut && !this.readOnly ? id : null;
     }
 
@@ -1020,6 +1039,12 @@ class Spreadsheet {
                 await this.#ensureRows(target, needed.filter(reference => reference.sheet === target).map(reference => reference.row));
             }
         }
+        if (!this.#ensureColumns(sheet, left + source[0].length)) {
+            return;
+        }
+        if (!valuesOnly) {
+            this.#ensureReferred(source.flatMap(line => line.flatMap((cell, x) => cell?.f ? shiftedColumns(cell.f, across(left + x, x), this.model, copied.sheet) : [])));
+        }
         const grid = source.map((line, y) => line.map((cell, x) => {
             if (!cell) {
                 return { v: null, s: valuesOnly ? undefined : {} };
@@ -1031,7 +1056,6 @@ class Spreadsheet {
             return { v: cell.f ? null : cell.v, f, s: cell.s ?? {} };
         }));
         if (!valuesOnly && copied.sheet !== sheet) {
-            this.#ensureColumns(sheet, left + source[0].length);
             await this.#qualify(grid, copied.sheet, sheet);
         }
         await this.#writeBlock(sheet, top, left, grid);
@@ -1042,6 +1066,7 @@ class Spreadsheet {
         const cells = grid.flat().filter(cell => cell.f);
         const shown = cells.map(({ f }) => toShown(f, this.model, from));
         const needed = shown.flatMap(formula => shownReferences(formula, this.model, to)).filter(({ sheet }) => sheet === to);
+        this.#ensureReferred(shown.flatMap(formula => shownColumns(formula, this.model, to)));
         await this.#ensureRows(to, [...new Set(needed.map(({ row }) => row))]);
         cells.forEach((cell, i) => {
             cell.f = toStored(shown[i], this.model, to);
@@ -1060,14 +1085,13 @@ class Spreadsheet {
     async #moveBlock(copied, sheet, top, left) {
         this.#cut = null;
         const { sheet: from, rowIds, columnIds, grid } = copied;
-        if (!rowIds.every(id => !id || from.rows.has(id)) || !columnIds.every(id => from.columnIndexes.has(id)) || !await this.#ensureRows(sheet, range(top, top + grid.length - 1))) {
+        if (!rowIds.every(id => !id || from.rows.has(id)) || !columnIds.every(id => !id || from.columnIndexes.has(id)) || !await this.#ensureRows(sheet, range(top, top + grid.length - 1)) || !this.#ensureColumns(sheet, left + grid[0].length)) {
             return;
         }
-        this.#ensureColumns(sheet, left + grid[0].length);
         const moved = new Map();
         rowIds.forEach((rowId, y) => columnIds.forEach((columnId, x) => {
             const [toRow, toColumn] = [sheet.at(top + y)?.id, sheet.columns[left + x]?.id];
-            if (rowId && toRow && toColumn) {
+            if (rowId && columnId && toRow && toColumn) {
                 moved.set(`${from.id}/${rowId}/${columnId}`, { sheet: sheet.id, row: toRow, column: toColumn });
             }
         }));
@@ -1173,21 +1197,26 @@ class Spreadsheet {
         let size = before;
         const show = value => {
             if (isColumn) {
-                sheet.columns[index].width = value;
+                if (sheet.columns[index]) {
+                    sheet.columns[index].width = value;
+                }
             } else if (row) {
                 row.height = value;
             }
             view.draw();
         };
-        const original = isColumn ? sheet.columns[index].width : row?.height ?? null;
+        const original = isColumn ? sheet.columns[index]?.width ?? null : row?.height ?? null;
         return {
             move: (to, event) => {
                 size = Math.round(isColumn ? Math.min(2000, Math.max(24, before + event.clientX - start.clientX)) : Math.min(1000, Math.max(16, before + event.clientY - start.clientY)));
+                if (isColumn && size !== before) {
+                    this.#ensureColumns(sheet, index + 1);
+                }
                 show(size);
             },
             end: () => {
                 show(original);
-                if (size !== before && (isColumn || row)) {
+                if (size !== before && (isColumn ? sheet.columns[index] : row)) {
                     this.edit([isColumn ? { op: 'colSize', sheet: sheet.id, column: sheet.columns[index].id, size } : { op: 'rowSize', sheet: sheet.id, row: row.id, size }]);
                 }
             },
@@ -1213,7 +1242,7 @@ class Spreadsheet {
         return {
             move: to => {
                 const row = Math.max(0, source.top + (to.row ?? from.row) - from.row);
-                const column = Math.min(Math.max(0, source.left + (to.column ?? from.column) - from.column), sheet.columns.length - 1 - (source.right - source.left));
+                const column = Math.min(Math.max(0, source.left + (to.column ?? from.column) - from.column), view.columnTotal - 1 - (source.right - source.left));
                 target = { row, column };
                 view.preview = { top: row, left: column, bottom: row + source.bottom - source.top, right: column + source.right - source.left };
                 view.draw();
@@ -1225,7 +1254,7 @@ class Spreadsheet {
                 const rows = range(source.top, Math.min(source.bottom, sheet.rowCount - 1));
                 const columns = range(source.left, source.right);
                 if (rows.length > 0) {
-                    await this.#moveBlock({ sheet, top: source.top, left: source.left, rowIds: rows.map(row => sheet.at(row).id), columnIds: columns.map(column => sheet.columns[column].id), grid: rows.map(row => columns.map(column => sheet.cell(row, column))) }, sheet, target.row, target.column);
+                    await this.#moveBlock({ sheet, top: source.top, left: source.left, rowIds: rows.map(row => sheet.at(row).id), columnIds: columns.map(column => sheet.columns[column]?.id), grid: rows.map(row => columns.map(column => sheet.cell(row, column))) }, sheet, target.row, target.column);
                 }
             },
         };
@@ -1263,6 +1292,7 @@ class Spreadsheet {
         const [start, end] = vertical ? [source.top, source.bottom] : [source.left, source.right];
         const positions = vertical ? range(target.top, target.bottom) : range(target.left, target.right);
         const needed = [];
+        const neededColumns = [];
         const filled = lines.map(across => {
             const cells = range(start, end).map(along => vertical ? sheet.cell(along, across) : sheet.cell(across, along));
             const next = series(cells);
@@ -1276,14 +1306,16 @@ class Spreadsheet {
                 if (cell?.f) {
                     const by = offset - from;
                     needed.push(...shiftedReferences(cell.f, vertical ? by : 0, this.model, sheet));
+                    neededColumns.push(...shiftedColumns(cell.f, vertical ? 0 : by, this.model, sheet));
                     return { formula: cell.f, by, s: cell.s };
                 }
                 return { v: next(offset, cell), s: cell?.s };
             });
         });
-        if (!await this.#ensureRows(sheet, range(target.top, target.bottom))) {
+        if (!this.#ensureColumns(sheet, target.right + 1) || !await this.#ensureRows(sheet, range(target.top, target.bottom))) {
             return;
         }
+        this.#ensureReferred(neededColumns);
         for (const other of new Set(needed.map(reference => reference.sheet))) {
             await this.#ensureRows(other, needed.filter(reference => reference.sheet === other).map(reference => reference.row));
         }
@@ -1397,7 +1429,7 @@ class Spreadsheet {
             insertColumnRight: () => this.#insertColumns(true),
             deleteRows: () => this.#deleteRows(),
             deleteColumns: () => this.#deleteColumns(),
-            freeze: () => this.edit([{ op: 'freeze', sheet: this.sheet.id, rows: Math.min(20, row), columns: Math.min(20, column) }]),
+            freeze: () => this.edit([{ op: 'freeze', sheet: this.sheet.id, rows: Math.min(20, row), columns: Math.min(20, column, this.sheet.columns.length) }]),
             unfreeze: () => this.edit([{ op: 'freeze', sheet: this.sheet.id, rows: 0, columns: 0 }]),
             open: () => chooseFile('.csv,.tsv,.txt,.json,text/csv', file => this.#import(file)),
             exportCsv: () => this.#exportCsv(),
