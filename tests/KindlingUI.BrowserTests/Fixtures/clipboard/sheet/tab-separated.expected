@@ -1,0 +1,11 @@
+A3 "Code"
+B3 "Amount"
+C3 "Share"
+D3 "Day"
+A4 7
+B4 -1250.75 number:Number decimals:2
+C4 0.125 number:Percent decimals:1
+D4 45351 number:Date
+A5 "quoted	tab"
+B5 -40
+D5 3 (formula)

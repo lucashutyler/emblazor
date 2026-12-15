@@ -43,7 +43,8 @@ samples/
 tests/
   KindlingUI.Tests/            bUnit render tests and unit tests
   KindlingUI.IntegrationTests/ WebApplicationFactory: real POSTs through the action pipeline
-  KindlingUI.BrowserTests/     Playwright: client runtime behavior
+  KindlingUI.BrowserTests/     Playwright: client runtime behavior, performance budgets, clipboard corpus
+  KindlingUI.ScriptTests/      Node: the runtime's pure functions (formulas, parsers, models)
 docs/
   decisions/                   Short architecture decision records (ADRs)
 ```
@@ -133,6 +134,7 @@ Every behavior change comes with tests. New features cover the primary path and 
 
 - **bUnit (`KindlingUI.Tests`):** rendered markup, parameter handling, form-name derivation, HTML-without-JS output, slot class merging, `data-` state attributes, every built-in theme filling every slot, and the Tailwind class manifest matching the theme definitions.
 - **Integration (`KindlingUI.IntegrationTests`):** real POSTs through `WebApplicationFactory` against sample pages. Verify that callbacks fire with correct arguments, antiforgery is enforced, invalid posted values are rejected, read-only fields are ignored, and the response contains the updated region.
+- **Script (`KindlingUI.ScriptTests`):** Node's built-in runner, no packages, for modules that need no DOM, such as the formula engine and the parsers.
 - **Browser (`KindlingUI.BrowserTests`):** Playwright for client runtime behavior, such as editing a cell and seeing the update, error restore, enhanced navigation re-init and focus preservation. Keep this suite focused on behavior the other two levels can't see.
 
 Rules:
@@ -145,6 +147,7 @@ Rules:
 ```bash
 dotnet build -warnaserror
 dotnet test tests/KindlingUI.Tests
+node --test "tests/KindlingUI.ScriptTests/*.test.mjs"   # requires Node 22 or later
 dotnet test tests/KindlingUI.IntegrationTests
 dotnet test tests/KindlingUI.BrowserTests   # requires: pwsh tests/KindlingUI.BrowserTests/bin/Debug/net10.0/playwright.ps1 install
 ```

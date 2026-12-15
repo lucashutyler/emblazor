@@ -30,8 +30,11 @@ page HTML and writes the result as JSON. Data components check `KindlingRequest.
 ```json
 { "ok": true, "data": { ... }, "region": "<tr>...</tr>", "toasts": [ ... ], "redirect": "/x" }
 { "ok": false, "errors": { "Name": ["..."] } }          // 422: validation
-{ "ok": false, "error": "..." }                         // 400 bad input or antiforgery, 500 server error
+{ "ok": false, "error": "...", "code": "..." }          // 400 bad input or antiforgery, 500 server error
 ```
+
+`code` is present when the client can do something about the failure: `antiforgery` says the token wasn't accepted, and
+a caller that asks for it gets one retry with a fresh token.
 
 `region` is present only when the component asked for a partial swap; it's the HTML between the constant
 `<!--k-region-->` markers in the rendered page, and the client morphs it into the element with the matching

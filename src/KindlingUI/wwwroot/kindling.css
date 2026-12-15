@@ -2795,6 +2795,8 @@ a.k-stepper__link:hover .k-stepper__title {
 [data-k-sheet-scroll] {
     position: relative;
     overflow: auto;
+    /* The columns must not widen a grid or flex container the spreadsheet is in. */
+    contain: inline-size;
     min-height: 8rem;
     overscroll-behavior: contain;
 }

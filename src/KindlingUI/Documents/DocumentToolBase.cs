@@ -32,6 +32,16 @@ public abstract class DocumentToolBase : KindlingComponentBase
 
     private protected abstract bool CanSave { get; }
 
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrEmpty(DocumentId))
+        {
+            throw new InvalidOperationException($"{GetType().Name} needs a {nameof(DocumentId)} that identifies the document it shows.");
+        }
+
+        base.OnParametersSet();
+    }
+
     private protected abstract Task SaveAsync(KindlingAction action, ChangeRequest request);
 
     private protected abstract Task ReadAsync(KindlingAction action);

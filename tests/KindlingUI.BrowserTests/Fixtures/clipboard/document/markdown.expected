@@ -1,0 +1,13 @@
+Heading 1: Release notes
+Paragraph: Some [bold bold], some [italic italic], [code code] and a [link link:https://example.com].
+ListItem Check done: Done
+ListItem Check: Not yet
+ListItem Numbered: One
+ListItem Numbered: Two
+Quote: Wise words
+Code: let x = 1;
+Table:
+  | Name | Size |
+  | a | 1 |
+  (header row)
+Paragraph:

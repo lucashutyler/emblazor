@@ -259,3 +259,26 @@ save action, and still syncs.
   application, a second tab receiving the first one's edit, two tabs opening one cell and only one getting it, a
   paragraph join dropped whole when one half is taken, an abandoned check-out running out, an old edit losing to a
   newer one after the tab has synced, and editing stopping when saves time out.
+
+## As built
+
+What building it settled, added or changed:
+
+- **Every read syncs.** `range` posts `k.since` and its answer carries `changes`, `checkouts` and `reload` like a
+  sync's, so rows are never shown next to a change they already contain. The server reads again when a save lands in
+  between, up to three times, then answers 503.
+- **More actions.** `aggregate` answers a total over a range too large to load, `load` the whole of a document or deck
+  too large to embed, and `image` takes an uploaded image and answers its `source`.
+- **Formula results** are an operation of their own, `results`. They overwrite nothing anyone typed and aren't an edit
+  for undo or the guard.
+- **Resolved positions.** The log's `insertRows` and `deleteRows` carry the position the server applied them at.
+- **`touched`** lists the sheets a large change set touched, not ranges. A document or deck is only marked as touched, and
+  read again.
+- **Reasons in `dropped`** are `deleted`, `checked-out`, `changed`, `group` and `limit`.
+- **Deleting a column or a sheet** is refused while anyone else has one of its cells checked out, as deleting a row is.
+- **Check-outs** travel as strings naming the target, and a change set that holds nothing else isn't logged.
+- **Moving a block** doesn't count as changing it, so a paragraph can be moved and edited at once.
+- **A tab that becomes visible** pauses editing only when its last sync is at least five seconds old.
+- **Units in a deck** are each property of an element, a slide's notes and its background. An element is checked out at
+  its first change and given back when it is deselected or the focus leaves the tool.
+- **Uploaded images** are PNG, JPEG, GIF, WebP or AVIF, never SVG, which can carry script.

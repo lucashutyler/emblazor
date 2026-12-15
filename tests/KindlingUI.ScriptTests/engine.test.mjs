@@ -67,3 +67,26 @@ test('deleting a row a formula refers to makes it a reference error', () => {
 
     assert.equal(engine.recalculate()[0][3].e, '#REF!');
 });
+
+test('every kind of range is found from a cell in it, also after rows have moved', () => {
+    const rows = Array.from({ length: 5000 }, (_, i) => ({ a: { v: 1 }, ...(i === 0 ? { b: { f: '=SUM({a.r2}:{a.r4})' }, c: { f: '=SUM({a.*}:{a.*})' } } : i === 1 ? { b: { f: '=SUM({a.r1}:{a.r4900})' } } : {}) }));
+    const { engine } = open(rows);
+    engine.recalculate();
+
+    assert.deepEqual(write(engine, 'r3/a', { v: 11 }), { 'r1/b': 13, 'r1/c': 5010, 'r2/b': 4910 });
+    assert.deepEqual(write(engine, 'r4950/a', { v: 2 }), { 'r1/c': 5011 });
+
+    engine.apply({ op: 'insertRows', sheet: 's', at: 0, rows: Array.from({ length: 40 }, (_, i) => `n${i}`) });
+    engine.recalculate();
+    assert.deepEqual(write(engine, 'r3/a', { v: 1 }), { 'r1/b': 3, 'r1/c': 5001, 'r2/b': 4900 });
+});
+
+test('a formula that is replaced no longer follows its old range', () => {
+    const { engine } = open([{ a: { v: 1 }, b: { f: '=SUM({a.r1}:{a.r2})' } }, { a: { v: 2 } }]);
+    engine.recalculate();
+
+    write(engine, 'r1/b', { f: '=SUM({a.r2}:{a.r2})' });
+
+    assert.deepEqual(write(engine, 'r1/a', { v: 9 }), {});
+    assert.deepEqual(write(engine, 'r2/a', { v: 5 }), { 'r1/b': 5 });
+});

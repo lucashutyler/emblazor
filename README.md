@@ -43,6 +43,7 @@ No `@rendermode`. No circuit. No API controller. No JavaScript to write.
 | | |
 |---|---|
 | **Data** | [Grid](https://lucashutyler.github.io/kindling-ui/components/grid) with inline editing, sorting, filtering, paging, row actions and export · [Chart](https://lucashutyler.github.io/kindling-ui/components/chart) · [Tree view](https://lucashutyler.github.io/kindling-ui/components/tree-view) · [Chip](https://lucashutyler.github.io/kindling-ui/components/chip) |
+| **Documents** | [Spreadsheet](https://lucashutyler.github.io/kindling-ui/components/spreadsheet) with formulas and millions of rows · [Document editor](https://lucashutyler.github.io/kindling-ui/components/document-editor) · [Presentation](https://lucashutyler.github.io/kindling-ui/components/presentation), all saving as they're edited, by several people at once |
 | **Forms** | [Form](https://lucashutyler.github.io/kindling-ui/components/form) · [Text field](https://lucashutyler.github.io/kindling-ui/components/text-field) · [Number field](https://lucashutyler.github.io/kindling-ui/components/number-field) · [Date and time fields](https://lucashutyler.github.io/kindling-ui/components/date-and-time-fields) · [Select](https://lucashutyler.github.io/kindling-ui/components/select) · [Autocomplete](https://lucashutyler.github.io/kindling-ui/components/autocomplete) · [Checkbox and switch](https://lucashutyler.github.io/kindling-ui/components/checkbox-and-switch) · [Radio group](https://lucashutyler.github.io/kindling-ui/components/radio-group) · [File upload](https://lucashutyler.github.io/kindling-ui/components/file-upload) · [Button](https://lucashutyler.github.io/kindling-ui/components/button) |
 | **Overlays and feedback** | [Dialog](https://lucashutyler.github.io/kindling-ui/components/dialog) · [Menu](https://lucashutyler.github.io/kindling-ui/components/menu) · [Tooltip](https://lucashutyler.github.io/kindling-ui/components/tooltip) · [Toast](https://lucashutyler.github.io/kindling-ui/components/toast) · [Alert](https://lucashutyler.github.io/kindling-ui/components/alert) · [Badge](https://lucashutyler.github.io/kindling-ui/components/badge) · [Progress](https://lucashutyler.github.io/kindling-ui/components/progress) · [Spinner](https://lucashutyler.github.io/kindling-ui/components/spinner) |
 | **Layout and navigation** | [App shell](https://lucashutyler.github.io/kindling-ui/components/app-shell) · [Nav menu](https://lucashutyler.github.io/kindling-ui/components/nav-menu) · [Tabs](https://lucashutyler.github.io/kindling-ui/components/tabs) · [Accordion](https://lucashutyler.github.io/kindling-ui/components/accordion) · [Card](https://lucashutyler.github.io/kindling-ui/components/card) · [Breadcrumbs](https://lucashutyler.github.io/kindling-ui/components/breadcrumbs) · [Pagination and region](https://lucashutyler.github.io/kindling-ui/components/pagination) · [Stepper](https://lucashutyler.github.io/kindling-ui/components/stepper) |
@@ -112,6 +113,44 @@ again, and your handler can add its own errors:
 
 > **Generic components and method-group handlers.** Razor can't infer a generic component's type through a
 > method group such as `OnRowUpdated="SaveAsync"`, so set it explicitly: `<KGrid TItem="Person" ...>`.
+
+### Documents people edit together
+
+`KSpreadsheet`, `KDocumentEditor` and `KPresentation` save as they're edited and show other people's changes within a
+few seconds, still over ordinary posts to the page. You store one value, and the component sends only what changed:
+
+```razor
+<KDocumentEditor DocumentId="@Id" EditorName="@User.Name" DocumentProvider="OpenAsync" OnSave="SaveAsync" />
+
+@code {
+    private async Task<TextDocument> OpenAsync(CancellationToken cancellationToken) =>
+        TextDocument.Load((await db.Proposals.FindAsync([Id], cancellationToken))!.Content);
+
+    private async Task SaveAsync(TextDocumentChanges changes)
+    {
+        var proposal = await db.Proposals.FindAsync(Id);
+        var document = TextDocument.Load(proposal!.Content);
+        if (changes.ApplyTo(document))
+        {
+            proposal.Content = document.ToArray();
+            proposal.Revision = document.Revision; // a concurrency token
+            await db.SaveChangesAsync();
+        }
+    }
+}
+```
+
+- **Two people in one place.** A cell, paragraph or slide element belongs to whoever is editing it until they leave it.
+  Elsewhere the last save wins.
+- **A lost connection** is shown at once, and editing pauses until it's back, so little can be lost.
+- **Make `Revision` a concurrency token,** so that two saves at the same moment can't overwrite each other.
+- **Large spreadsheets** implement `IWorkbookStore` over your database, so only the rows near the view are read. The
+  sample's [`LedgerStore`](samples/KindlingUI.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
+- **Files.** The spreadsheet opens and exports CSV, the document Markdown. Excel, Word and PowerPoint files can't be
+  opened, but what's copied from those programs can be pasted.
+
+The [performance budgets](docs/performance.md) say how large documents can be, and
+[ADR 0012](docs/decisions/0012-advanced-tools.md) and [ADR 0013](docs/decisions/0013-live-save-protocol.md) how it works.
 
 ### The one rule consumers need to know
 
@@ -303,7 +342,16 @@ Prove the slot and theme design against real frameworks before building out the 
 - [x] `KPagination` (standalone), with `Target` updating a `KRegion` in place
 - [x] `KChip` / `KBadge`
 
-### Milestone 6 — Later
+### Milestone 6 — Documents
+
+- [x] Live saves: change sets over the action pipeline, check-outs, a heartbeat, recovery after a lost connection
+- [x] `KSpreadsheet` (formulas, range loading for millions of rows, CSV)
+- [x] `KDocumentEditor` (rich text, lists, tables, images, Markdown)
+- [x] `KPresentation` (text, shapes, images, tables, notes, full-screen show)
+- [x] Performance budgets and a clipboard and file corpus, run in CI
+- [ ] Excel files
+
+### Milestone 7 — Later
 
 - [x] `KTreeView`
 - [x] `KChart` (SVG, server-rendered with client tooltips)
@@ -320,6 +368,7 @@ See [CLAUDE.md](CLAUDE.md) for architecture rules, coding conventions and testin
 ```bash
 dotnet build KindlingUI.slnx -warnaserror
 dotnet test --project tests/KindlingUI.Tests
+node --test "tests/KindlingUI.ScriptTests/*.test.mjs"
 dotnet test --project tests/KindlingUI.IntegrationTests
 pwsh tests/KindlingUI.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium
 dotnet test --project tests/KindlingUI.BrowserTests

@@ -1,5 +1,6 @@
 import { ERRORS, evaluate, FormulaError, isVolatile, parse, references } from './formula.js';
 import { WorkbookModel } from './model.js';
+import { RangeIndex } from './range-index.js';
 
 const MAX_FORMULA_CELLS = 100000;
 const READ_AHEAD = 200;
@@ -22,6 +23,8 @@ export class Engine {
         this.formulas = new Map();
         this.dependents = new Map();
         this.ranges = new Map();
+        // Positions change with rows and columns, so an index is thrown away then and made again when it's next needed.
+        this.indexes = new Map();
         this.totals = new Map();
         this.waiting = new Set();
         this.dirty = new Set();
@@ -45,6 +48,7 @@ export class Engine {
                 this.#register(sheet, row, column);
             }
         }
+        this.indexes.delete(sheetId);
         this.#touchRows(sheet, rows.map(([id]) => id));
         this.waiting.forEach(key => this.dirty.add(key));
         this.waiting.clear();
@@ -84,6 +88,7 @@ export class Engine {
             }
             return;
         }
+        this.indexes.clear();
         for (const [key, formula] of this.formulas) {
             const owner = this.model.sheet(formula.sheet);
             if (!owner?.rows.has(formula.row) || !owner.columnIndexes.has(formula.column)) {
@@ -195,14 +200,17 @@ export class Engine {
             tree = error instanceof FormulaError ? error : ERRORS['#ERROR!'];
         }
         const nodes = tree instanceof FormulaError ? [] : references(tree);
-        const formula = { source, sheet: sheet.id, row: row.id, column, tree, nodes, isVolatile: !(tree instanceof FormulaError) && isVolatile(tree), usesPositions: /\b(ROW|COLUMN)\(/i.test(source) };
+        const formula = { source, sheet: sheet.id, row: row.id, column, tree, nodes, entries: [], isVolatile: !(tree instanceof FormulaError) && isVolatile(tree), usesPositions: /\b(ROW|COLUMN)\(/i.test(source) };
         this.formulas.set(key, formula);
         for (const node of nodes) {
             const target = node.sheet ?? sheet.id;
             if (node.type === 'cell') {
                 add(this.dependents, `${target}/${node.row}/${node.column}`, key);
             } else {
-                add(this.ranges, target, { key, node });
+                const entry = { key, node, target, filed: null };
+                add(this.ranges, target, entry);
+                formula.entries.push(entry);
+                this.#file(this.indexes.get(target), entry);
             }
         }
         this.dirty.add(key);
@@ -222,23 +230,32 @@ export class Engine {
                 this.dependents.get(`${target}/${node.row}/${node.column}`)?.delete(key);
             }
         }
-        for (const entries of this.ranges.values()) {
-            for (const entry of entries) {
-                if (entry.key === key) {
-                    entries.delete(entry);
-                }
-            }
+        for (const entry of formula.entries) {
+            this.ranges.get(entry.target)?.delete(entry);
+            entry.filed && this.indexes.get(entry.target)?.remove(entry.filed);
         }
+    }
+
+    #file(index, entry) {
+        const sheet = index && this.model.sheet(entry.target);
+        const bounds = sheet && this.#bounds(sheet, entry.node);
+        entry.filed = bounds ? index.add(entry, bounds) : null;
+    }
+
+    #indexOf(sheet) {
+        let index = this.indexes.get(sheet.id);
+        if (!index) {
+            index = new RangeIndex();
+            this.indexes.set(sheet.id, index);
+            this.ranges.get(sheet.id)?.forEach(entry => this.#file(index, entry));
+        }
+        return index;
     }
 
     #dependentsOf(sheet, rowId, column, position) {
         const found = new Set(this.dependents.get(`${sheet.id}/${rowId}/${column}`));
-        const x = sheet.columnIndexes.get(column);
-        for (const { key, node } of this.ranges.get(sheet.id) ?? []) {
-            const bounds = this.#bounds(sheet, node);
-            if (bounds && x >= bounds.left && x <= bounds.right && position >= bounds.top && position <= bounds.bottom) {
-                found.add(key);
-            }
+        for (const { key } of this.#indexOf(sheet).at(position, sheet.columnIndexes.get(column))) {
+            found.add(key);
         }
         return found;
     }

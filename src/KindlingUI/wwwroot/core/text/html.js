@@ -1,5 +1,6 @@
 import { newBlock } from './block-model.js';
 import { join, plain, textOf, withFormat } from './runs.js';
+import { classStyles, styleOf } from './styles.js';
 import { isImage, isLink } from './url.js';
 
 const MAX_DEPTH = 200;
@@ -12,8 +13,9 @@ const MARKS = { B: 'bold', STRONG: 'bold', I: 'italic', EM: 'italic', CITE: 'ita
  * formats and allowed addresses are read from it; nothing of it reaches the page.
  */
 export function fromHtml(html, parser = new DOMParser()) {
-    const reader = new Reader();
-    reader.read(parser.parseFromString(html, 'text/html').body, {}, { kind: 'paragraph' }, 0);
+    const page = parser.parseFromString(html, 'text/html');
+    const reader = new Reader(classStyles(page));
+    reader.read(page.body, {}, { kind: 'paragraph' }, 0);
     reader.end();
     return reader.blocks;
 }
@@ -22,6 +24,11 @@ class Reader {
     blocks = [];
     #runs = [];
     #block = null;
+    #styles;
+
+    constructor(styles) {
+        this.#styles = styles;
+    }
 
     end() {
         const runs = trimmed(this.#runs, this.#block?.kind === 'code');
@@ -46,8 +53,8 @@ class Reader {
         if (node.nodeType !== Node.ELEMENT_NODE || SKIP.has(node.tagName.toUpperCase()) || depth > MAX_DEPTH) {
             return;
         }
-        const style = styleOf(node);
-        if (style['display'] === 'none' || /\bmso-list\s*:\s*ignore/i.test(node.getAttribute('style') ?? '')) {
+        const style = styleOf(node, this.#styles);
+        if (style['display'] === 'none' || /\bmso-(list\s*:\s*ignore|special-format\s*:\s*(bullet|numbullet))/i.test(node.getAttribute('style') ?? '')) {
             return;
         }
         if (node.tagName === 'BR') {
@@ -98,7 +105,7 @@ class Reader {
         } else if (node.tagName === 'LI') {
             this.#children(node, marks, listItem(node, block), depth);
         } else {
-            this.#children(node, marks, wordListItem(node) ?? { ...block, ...(block.kind === 'paragraph' || block.kind === 'listItem' ? { kind: 'paragraph', align } : {}), preserve: /^(pre|break)/.test(style['white-space'] ?? '') }, depth);
+            this.#children(node, marks, officeListItem(node) ?? { ...block, ...(block.kind === 'paragraph' || block.kind === 'listItem' ? { kind: 'paragraph', align } : {}), preserve: /^(pre|break)/.test(style['white-space'] ?? '') }, depth);
         }
     }
 
@@ -115,7 +122,7 @@ class Reader {
     }
 
     #table(node) {
-        const rows = [...node.rows].slice(0, 200).map(row => [...row.cells].flatMap(cell => [readInlineHtml(cell), ...Array.from({ length: Math.min(cell.colSpan || 1, 30) - 1 }, () => [])]).slice(0, 30));
+        const rows = [...node.rows].slice(0, 200).map(row => [...row.cells].flatMap(cell => [readInlineHtml(cell, this.#styles), ...Array.from({ length: Math.min(cell.colSpan || 1, 30) - 1 }, () => [])]).slice(0, 30));
         const width = Math.max(0, ...rows.map(row => row.length));
         if (width === 0) {
             return;
@@ -125,8 +132,8 @@ class Reader {
     }
 }
 
-function readInlineHtml(element) {
-    const reader = new Reader();
+function readInlineHtml(element, styles) {
+    const reader = new Reader(styles);
     element.childNodes.forEach(node => reader.read(node, {}, { kind: 'paragraph' }, 0));
     reader.end();
     return flatten(reader.blocks);
@@ -185,25 +192,20 @@ function listItem(node, block) {
     };
 }
 
-// Word writes list items as paragraphs, with the bullet or number as text in a part it marks to be ignored.
-function wordListItem(node) {
-    const level = /mso-list\s*:[^;]*\blevel(\d+)/i.exec(node.getAttribute('style') ?? '');
+// Word and PowerPoint write list items as paragraphs, with the bullet or number as text in a part they mark.
+function officeListItem(node) {
+    const style = node.getAttribute('style') ?? '';
+    const bullet = node.querySelector(':scope > [style*="mso-special-format"]')?.getAttribute('style');
+    if (bullet) {
+        const indent = /margin-left\s*:\s*([\d.]+)in/i.exec(style);
+        return { kind: 'listItem', list: /numbullet/i.test(bullet) ? 'numbered' : 'bullet', level: Math.min(Math.max(Math.round(Number(indent?.[1] ?? 0) / 0.5 - 0.5), 0), 8) };
+    }
+    const level = /mso-list\s*:[^;]*\blevel(\d+)/i.exec(style);
     if (!level) {
         return null;
     }
     const marker = /\d|^\s*[a-z]{1,4}[.)]/i.test(node.querySelector('[style*="mso-list"]')?.textContent.trim() ?? '');
     return { kind: 'listItem', list: marker ? 'numbered' : 'bullet', level: Math.min(Number(level[1]) - 1, 8) };
-}
-
-function styleOf(node) {
-    const style = {};
-    for (const part of (node.getAttribute('style') ?? '').split(';')) {
-        const at = part.indexOf(':');
-        if (at > 0) {
-            style[part.slice(0, at).trim().toLowerCase()] = part.slice(at + 1).trim().toLowerCase();
-        }
-    }
-    return style;
 }
 
 function marksOf(node, style, marks) {

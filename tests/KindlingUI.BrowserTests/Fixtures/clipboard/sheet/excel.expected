@@ -1,0 +1,12 @@
+A3 "Region" bold align:Center fill:#d9e1f2
+B3 "Units" bold align:Center fill:#d9e1f2
+C3 "Price" bold align:Center fill:#d9e1f2
+D3 "Total" bold align:Center fill:#d9e1f2
+A4 "North"
+B4 1200 align:Right number:Number decimals:0
+C4 2.5 align:Right number:Currency
+D4 3000 align:Right number:Currency
+A5 "South & East"
+B5 800 align:Right
+C5 2.75 align:Right number:Currency
+D5 2200 align:Right number:Currency

@@ -84,4 +84,14 @@ public static class SampleDocuments
         workbook.AddSheet("Second", [["Only row"]], columns: 8);
         return workbook.ToArray();
     }
+
+    /// <summary>A sum in every row, and one over all of them, for tests and measurements.</summary>
+    public static byte[] LongSheet(int rows)
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("Long", Enumerable.Range(1, rows).Select(i => i == 1
+            ? new object?[] { "Item 1", 1, 2, 3, "=SUM(B1:D1)", $"=SUM(E1:E{rows})" }
+            : [$"Item {i}", i, 2, 3, $"=SUM(B{i}:D{i})"]), columns: 8);
+        return workbook.ToArray();
+    }
 }

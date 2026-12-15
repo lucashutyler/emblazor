@@ -124,3 +124,20 @@ a budget, and an answer for theme tokens and a parallel accessible tree.
 - The package grows by the three tools' modules and models. Pages that don't use them download none of it.
 - Issue 115 loses XLSX and XLS, and issue 114's question of where computed values live is answered: with the document,
   as a fallback, not as the truth.
+
+## As built
+
+What building the three tools settled or changed:
+
+- **The budgets** are in `docs/performance.md`. The DOM meets them all, so there is no case for a canvas.
+- **The spreadsheet's range index.** Finding the formulas that depend on a cell by looking at every range took over two
+  seconds for 5,000 formulas. Ranges are filed by column and by stretches of rows instead.
+- **The reference store** in the sample, `LedgerStore`, is in memory. One over SQLite was dropped because its native
+  package has a known high-severity vulnerability and the build refuses it.
+- **Slides** are 960 by 540 units, laid out at that size and scaled, so lines break in the same places on the stage, in
+  the list, in the show and on paper. A table on a slide is a text element that holds a table block.
+- **Files.** A deck is exported as `*.slides.json`, and opening one adds its slides after the current one. A document is
+  exported as Markdown, and opens Markdown, HTML and plain text.
+- **The clipboard** between the tools, and from other programs, is `text/html` and `text/plain` read through an
+  allow-list. `tests/KindlingUI.BrowserTests/Fixtures` holds payloads with what each has to become. They are written for
+  this repository after what those programs produce, not captured from them.

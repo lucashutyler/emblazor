@@ -408,7 +408,8 @@ class DocumentEditor {
             return;
         }
         const text = await file.text();
-        const blocks = /\.html?$/i.test(file.name) ? fromHtml(text)
+        const blocks = text.includes('\0') ? []
+            : /\.html?$/i.test(file.name) ? fromHtml(text)
             : /\.txt$/i.test(file.name) ? text.replace(/\r\n?/g, '\n').split('\n').map(line => newBlock('paragraph', { text: plain(line) }))
             : fromMarkdown(text);
         if (blocks.length === 0) {
