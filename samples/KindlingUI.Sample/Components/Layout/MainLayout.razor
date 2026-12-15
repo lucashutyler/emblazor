@@ -5,6 +5,10 @@
 <div class="gallery-shell">
     <aside class="gallery-sidebar" id="gallery-nav" popover>
         <nav aria-label="Components">
+            <div class="gallery-nav__group">
+                <a class="gallery-nav__link" href="@DemoCatalog.KitchenSinkRoute"
+                   aria-current="@(CurrentPath == DemoCatalog.KitchenSinkRoute ? "page" : null)">Kitchen sink</a>
+            </div>
             @foreach (var group in DemoCatalog.All.GroupBy(e => e.Demo.Category))
             {
                 <div class="gallery-nav__group">

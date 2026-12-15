@@ -15,7 +15,7 @@
         and toasts, each a small POST to the page you're already on. No SignalR, no WebAssembly, no endpoints to map.
     </p>
     <div class="hero__actions">
-        <KButton Href="@FirstDemo" Size="ButtonSize.Large">Browse components</KButton>
+        <KButton Href="@DemoCatalog.KitchenSinkRoute" Size="ButtonSize.Large">Browse components</KButton>
         <KButton Href="@GalleryLinks.Repository" Size="ButtonSize.Large" Variant="ButtonVariant.Outline">View on GitHub</KButton>
     </div>
     <code class="hero__install"><span>$</span> dotnet add package KindlingUI</code>
@@ -159,8 +159,6 @@
     private TeammateInput Teammate { get; } = new();
 
     private IQueryable<Person> Showcase => People.Query().OrderByDescending(p => p.Id).Take(6);
-
-    private static string FirstDemo => DemoCatalog.All.FirstOrDefault()?.Route ?? "/";
 
     private string ThemeUrl(KindlingTheme theme) => $"/gallery/preferences?theme={theme.Name}&returnUrl=%2F%23themes";
 

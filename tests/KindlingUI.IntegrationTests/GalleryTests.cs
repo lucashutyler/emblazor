@@ -14,7 +14,7 @@ public sealed class GalleryTests(SampleApp app)
         var data = new TheoryData<string, string>();
         foreach (var theme in KindlingThemes.All)
         {
-            foreach (var route in DemoCatalog.All.Select(e => e.Route).Prepend("/"))
+            foreach (var route in DemoCatalog.All.Select(e => e.Route).Prepend(DemoCatalog.KitchenSinkRoute).Prepend("/"))
             {
                 data.Add(theme.Name, route);
             }
@@ -34,6 +34,25 @@ public sealed class GalleryTests(SampleApp app)
 
         Assert.Contains($"data-gallery-theme=\"{theme}\"", html);
         Assert.Contains("id=\"main\"", html);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/components/grid")]
+    public async Task Components_in_the_header_opens_the_kitchen_sink(string from)
+    {
+        var html = await app.Open().GetAsync(from);
+
+        Assert.Matches("<a href=\"/components\"[^>]*>Components</a>", html);
+    }
+
+    [Fact]
+    public async Task The_kitchen_sink_previews_every_component()
+    {
+        var html = await app.Open().GetAsync(DemoCatalog.KitchenSinkRoute);
+
+        var tiles = Regex.Matches(html, "sink-tile__title\"><a href=\"([^\"]+)\"").Select(m => m.Groups[1].Value);
+        Assert.Equal(DemoCatalog.All.Select(e => e.Route).Order(), tiles.Order());
     }
 
     [Fact]

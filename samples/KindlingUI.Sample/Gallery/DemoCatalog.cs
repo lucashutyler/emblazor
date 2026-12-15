@@ -8,6 +8,9 @@ public sealed record DemoEntry(Type Page, string Route, DemoAttribute Demo);
 /// <summary>Every demo page in the sample, found by its [Demo] attribute.</summary>
 public static class DemoCatalog
 {
+    /// <summary>The page with every component on it, where "Components" links lead.</summary>
+    public const string KitchenSinkRoute = "/components";
+
     public static IReadOnlyList<DemoEntry> All { get; } = typeof(DemoCatalog).Assembly.GetTypes()
         .Select(type => (type, route: type.GetCustomAttribute<RouteAttribute>(), demo: type.GetCustomAttribute<DemoAttribute>()))
         .Where(t => t.route is not null && t.demo is not null)

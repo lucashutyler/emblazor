@@ -1,0 +1,260 @@
+@page "/components"
+@using KindlingUI.Sample.Components.Demos
+@using Microsoft.AspNetCore.Http
+@inject PeopleStore People
+@inject KindlingToasts Toasts
+
+<PageTitle>Components · KindlingUI</PageTitle>
+<article class="demo-page">
+    <header class="demo-page__header">
+        <h1 class="demo-page__title">Kitchen sink</h1>
+        <p class="demo-page__lead">Every component on one page, all of them live. Follow a title for that component's options, code and API.</p>
+    </header>
+
+    <h2 class="sink-heading">Data</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(GridDemo)" Wide>
+            <KGrid TItem="Person" Name="sink" Items="People.Query().OrderBy(p => p.Id).Take(6)" Key="p => p.Id" OnRowUpdated="SavePerson">
+                <KColumn Field="p => p.Name" Editable Sortable Filterable />
+                <KColumn Field="p => p.Department" Editable Sortable />
+                <KColumn Field="p => p.Salary" Format="C0" Editable Sortable />
+                <KColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Sortable />
+            </KGrid>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ChartDemo)" Wide>
+            <div class="demo-grid">
+                <KChart Items="_headcount" Type="ChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
+                    <KChartSeries Title="Active" Value="d => d.Active" />
+                    <KChartSeries Title="Away" Value="d => d.Away" />
+                </KChart>
+                <KChart Items="_headcount" Type="ChartType.Donut" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department">
+                    <KChartSeries Title="People" Value="d => d.Active + d.Away" />
+                </KChart>
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TreeViewDemo)">
+            <KTreeView TItem="OrgNode" Name="sink-org" Items="_organization" ChildrenOf="n => n.Children" ItemText="n => n.Name" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ChipDemo)">
+            <div class="demo-row">
+                <KChip>Design</KChip>
+                <KChip Removable>Remote</KChip>
+                <KChip Removable>Full-time</KChip>
+            </div>
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Forms</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(FormDemo)">
+            <KForm Model="Signup" Name="sink-signup" OnValidSubmit="SignUp" ResetOnSuccess>
+                <KTextField @bind-Value="Signup.Name" />
+                <KTextField @bind-Value="Signup.Email" Type="TextFieldType.Email" />
+                <KButton Type="ButtonType.Submit">Sign up</KButton>
+            </KForm>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TextFieldDemo)">
+            <div class="demo-stack">
+                <KTextField TValue="string" Name="sink-title" Label="Job title" Placeholder="Staff engineer" />
+                <KTextField TValue="string" Name="sink-notes" Label="Notes" Multiline />
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(NumericFieldDemo)">
+            <KNumericField TValue="int" Name="sink-seats" Label="Seats" Value="5" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(DateFieldDemo)">
+            <div class="demo-stack">
+                <KDateField TValue="DateOnly?" Name="sink-date" Label="Start date" />
+                <KTimeField TValue="TimeOnly?" Name="sink-time" Label="Standup" />
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(SelectDemo)">
+            <KSelect TValue="Department" Name="sink-department" Label="Department" Value="Department.Design" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(AutocompleteDemo)">
+            <KAutocomplete Name="sink-city" Label="City" Options="Cities" Placeholder="Start typing a city" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(CheckboxDemo)">
+            <div class="demo-stack">
+                <KCheckbox TValue="bool" Name="sink-newsletter" Label="Newsletter" Value="true" />
+                <KSwitch TValue="bool" Name="sink-public" Label="Public profile" />
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(RadioGroupDemo)">
+            <KRadioGroup TValue="string" Name="sink-shipping" Label="Shipping" Value="@("standard")">
+                <KOption Value="@("standard")">Standard</KOption>
+                <KOption Value="@("express")">Express</KOption>
+                <KOption Value="@("pickup")">Pick up</KOption>
+            </KRadioGroup>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(FileUploadDemo)">
+            <KFileUpload TValue="IFormFile" Name="sink-notes-file" Label="Notes" Accept=".txt,.md" MaxFileSize="64 * 1024" OnUpload="Uploaded" />
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Actions and overlays</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(ButtonDemo)">
+            <div class="demo-row">
+                <KButton Name="sink-greet" OnClick="Greet">Say hello</KButton>
+                <KButton Variant="ButtonVariant.Secondary">Secondary</KButton>
+                <KButton Variant="ButtonVariant.Outline">Outline</KButton>
+                <KButton Variant="ButtonVariant.Danger">Danger</KButton>
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(DialogDemo)">
+            <KButton OpenDialog="sink-terms" Variant="ButtonVariant.Outline">Read the terms</KButton>
+            <KDialog Name="sink-terms" Title="Terms of service">
+                <p>Be kind, ship small changes, and write tests for them.</p>
+            </KDialog>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(MenuDemo)">
+            <KMenu Name="sink-document" Text="Document">
+                <KMenuItem Name="publish" OnClick="Publish">Publish</KMenuItem>
+                <KMenuDivider />
+                <KMenuItem Href="/components/menu">More menus</KMenuItem>
+            </KMenu>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TooltipDemo)">
+            <KTooltip Text="Copies the page's link to the clipboard">
+                <KButton Variant="ButtonVariant.Outline">Copy link</KButton>
+            </KTooltip>
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Feedback</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(AlertDemo)">
+            <KAlert Level="AlertLevel.Info" Title="Scheduled maintenance" Dismissible>Saturday from 02:00 to 04:00 UTC.</KAlert>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ToastDemo)">
+            <KButton Name="sink-toast" Variant="ButtonVariant.Outline" OnClick="ShowToast">Show a toast</KButton>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(BadgeDemo)">
+            <div class="demo-row">
+                <KBadge>New</KBadge>
+                <KBadge Variant="BadgeVariant.Success">Active</KBadge>
+                <KBadge Variant="BadgeVariant.Warning">Pending</KBadge>
+                <KBadge Variant="BadgeVariant.Danger">Overdue</KBadge>
+            </div>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(ProgressDemo)">
+            <KProgress Value="45" Label="Uploading report.pdf" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(SpinnerDemo)">
+            <KSpinner />
+        </KitchenSinkTile>
+    </div>
+
+    <h2 class="sink-heading">Layout and navigation</h2>
+    <div class="sink">
+        <KitchenSinkTile Demo="typeof(AppShellDemo)" Wide>
+            <iframe class="sink-frame" src="/components/app-shell/preview" title="App shell preview" loading="lazy"></iframe>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(CardDemo)">
+            <KCard Title="Team plan" Description="Billed yearly">
+                <ChildContent>Up to 25 seats and priority support.</ChildContent>
+                <Footer><KButton Size="ButtonSize.Small">Upgrade</KButton></Footer>
+            </KCard>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(AccordionDemo)">
+            <KAccordion Exclusive>
+                <KAccordionItem Title="Shipping" Open>Orders ship within two business days.</KAccordionItem>
+                <KAccordionItem Title="Returns">Return anything within 30 days.</KAccordionItem>
+            </KAccordion>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(TabsDemo)">
+            <KTabs AriaLabel="Account">
+                <KTab Title="Profile" Name="profile"><p>Your name and photo.</p></KTab>
+                <KTab Title="Billing" Name="billing"><p>Renews on the first of the month.</p></KTab>
+            </KTabs>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(NavMenuDemo)">
+            <KNavMenu AriaLabel="Example">
+                <KNavLink Href="/components" Match="NavLinkMatch.All" Icon="DemoIcons.Home">Kitchen sink</KNavLink>
+                <KNavLink Href="/components/nav-menu" Icon="DemoIcons.Inbox" Badge="12">Nav menu</KNavLink>
+            </KNavMenu>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(BreadcrumbsDemo)">
+            <KBreadcrumbs>
+                <KBreadcrumb Href="/" Text="Overview" />
+                <KBreadcrumb Text="Components" />
+            </KBreadcrumbs>
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(PaginationDemo)">
+            <KRegion Name="sink-people">
+                <ul class="demo-list">
+                    @foreach (var person in People.Query().OrderBy(p => p.Name).Skip((Page - 1) * PageSize).Take(PageSize))
+                    {
+                        <li>@person.Name</li>
+                    }
+                </ul>
+            </KRegion>
+            <KPagination Page="Page" PageSize="PageSize" TotalItems="People.Query().Count()" Window="1" Target="sink-people" />
+        </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(StepperDemo)" Wide>
+            <KStepper Name="sink-setup" Linear FinishHref="/components">
+                <KStep Title="Install"><p>Add the <code>KindlingUI</code> package.</p></KStep>
+                <KStep Title="Register"><p>Call <code>AddKindlingUI()</code>.</p></KStep>
+                <KStep Title="Build"><p>Put components on a page.</p></KStep>
+            </KStepper>
+        </KitchenSinkTile>
+    </div>
+</article>
+
+@code {
+    private const int PageSize = 4;
+
+    private static readonly string[] Cities = ["Amsterdam", "Berlin", "Lisbon", "Paris", "Zürich"];
+
+    private IReadOnlyList<DepartmentHeadcount> _headcount = [];
+    private IReadOnlyList<OrgNode> _organization = [];
+
+    [SupplyParameterFromQuery(Name = "page")] private int? RequestedPage { get; set; }
+
+    private int Page => Math.Max(1, RequestedPage ?? 1);
+
+    private SignupInput Signup { get; } = new();
+
+    protected override void OnInitialized()
+    {
+        var people = People.Query().ToList();
+        _organization = OrgNode.Chart(people);
+        _headcount = people.GroupBy(p => p.Department).OrderBy(g => g.Key)
+            .Select(g => new DepartmentHeadcount(OrgNode.DisplayName(g.Key), g.Count(p => p.Active), g.Count(p => !p.Active)))
+            .ToList();
+    }
+
+    private void SavePerson(RowUpdate<Person> update)
+    {
+        if (People.Find((int)update.Key) is not { } person)
+        {
+            update.AddError("That person no longer exists.");
+            return;
+        }
+
+        update.ApplyTo(person);
+        People.Save(person);
+    }
+
+    private void SignUp() => Toasts.Success($"Welcome, {Signup.Name}!");
+
+    private void Uploaded(FileUpload upload) => Toasts.Success(upload.Files[0].FileName, "Uploaded");
+
+    private void Greet() => Toasts.Success("Hello from the server.");
+
+    private void Publish() => Toasts.Success("Published.");
+
+    private void ShowToast() => Toasts.Info("Your export is being prepared.");
+
+    private sealed record DepartmentHeadcount(string Name, int Active, int Away);
+
+    private sealed class SignupInput
+    {
+        [Required, StringLength(60, MinimumLength = 2)]
+        public string? Name { get; set; }
+
+        [Required, EmailAddress]
+        public string? Email { get; set; }
+    }
+}
