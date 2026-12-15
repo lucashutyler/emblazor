@@ -1,26 +1,18 @@
-import { actionForm, sendAction } from '../core/action.js';
+import { actionForm } from '../core/action.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
 import { slot, strings } from '../core/dom.js';
 import { ask, chooseFile, openMenu } from '../core/editor-ui.js';
+import { IMAGE_TYPES, imagesIn, uploadImage } from '../core/images.js';
 import { LiveDocument } from '../core/live-document.js';
-import { BlockModel, isText, newBlock } from '../core/text/block-model.js';
+import { BLOCK_STYLES, BlockModel, isText, newBlock, styleName } from '../core/text/block-model.js';
 import { fromHtml, plainText } from '../core/text/html.js';
 import { fromMarkdown, toMarkdown } from '../core/text/markdown.js';
 import { plain } from '../core/text/runs.js';
 import { at, TextSurface } from '../core/text/surface.js';
+import { changeTable, newTable, TABLE_COMMANDS } from '../core/text/tables.js';
 import { toLink } from '../core/text/url.js';
 
 const MAX_FILE = 10 * 1024 * 1024;
-const UPLOAD_TIMEOUT = 30000;
-const IMAGE_TYPES = 'image/png,image/jpeg,image/gif,image/webp,image/avif';
-const BLOCK_STYLES = {
-    paragraph: { kind: 'paragraph' },
-    heading1: { kind: 'heading', level: 1 },
-    heading2: { kind: 'heading', level: 2 },
-    heading3: { kind: 'heading', level: 3 },
-    quote: { kind: 'quote' },
-    code: { kind: 'code' },
-};
 
 export function init(root) {
     return new DocumentEditor(root);
@@ -271,7 +263,7 @@ class DocumentEditor {
         for (const control of this.toolbar.querySelectorAll('[data-k-command]')) {
             const name = control.dataset.kCommand;
             if (name === 'block') {
-                control.value = block.kind === 'heading' ? `heading${Math.min(block.level, 3)}` : BLOCK_STYLES[block.kind] ? block.kind : 'paragraph';
+                control.value = styleName(block);
             } else if (control.hasAttribute('aria-pressed')) {
                 control.setAttribute('aria-pressed', String(Boolean(marks[name]) || list === name));
             }
@@ -317,13 +309,10 @@ class DocumentEditor {
         surface.range ??= { anchor: surface.startPoint(), focus: surface.startPoint() };
         const menus = {
             insert: [
-                [[text.image, () => this.#chooseImage()], [text.insertTable, () => this.#insertTable()], [text.divider, () => surface.insert([newBlock('divider')])]],
+                [[text.image, () => this.#chooseImage()], [text.insertTable, () => surface.insert([newTable()])], [text.divider, () => surface.insert([newBlock('divider')])]],
                 this.#blockCommands(),
             ],
-            table: [
-                ['insertRowAbove', 'insertRowBelow', 'insertColumnLeft', 'insertColumnRight'].map(command => [text[command], () => this.#changeTable(command)]),
-                ['deleteRows', 'deleteColumns', 'headerRow', 'deleteTable'].map(command => [text[command], () => this.#changeTable(command)]),
-            ],
+            table: TABLE_COMMANDS.map(group => group.map(command => [text[command], () => changeTable(surface, command) || this.shell.tell(text.notInTable)])),
             file: [
                 [[text.open, () => chooseFile('.md,.markdown,.txt,.html,.htm,text/markdown,text/plain,text/html', file => this.#import(file))]],
                 [[text.exportMarkdown, () => this.#export()]],
@@ -357,43 +346,6 @@ class DocumentEditor {
         });
     }
 
-    // ── Tables ──
-
-    #insertTable() {
-        this.surface.insert([newBlock('table', { table: { header: true, rows: Array.from({ length: 3 }, () => [[], [], []]) } })]);
-    }
-
-    #changeTable(command) {
-        const { id, cell } = this.surface.range.focus;
-        const block = this.model.get(id);
-        if (block?.kind !== 'table') {
-            this.shell.tell(this.text.notInTable);
-            return;
-        }
-        const [r, c] = cell ?? [block.table.rows.length - 1, block.table.rows[0].length - 1];
-        this.surface.run(draft => {
-            const { table } = draft.get(id);
-            const { rows, header } = table;
-            const set = next => draft.set({ ...block, table: { ...table, ...next } });
-            const go = (row, column) => ({ id, cell: [Math.max(0, row), Math.max(0, column)], offset: 0 });
-            const addRow = index => set({ rows: rows.toSpliced(index, 0, rows[0].map(() => [])) });
-            const addColumn = index => set({ rows: rows.map(row => row.toSpliced(index, 0, [])) });
-            const isFull = /Row/.test(command) ? rows.length >= 200 : rows[0].length >= 30;
-            switch (command) {
-                case 'insertRowAbove': return isFull ? undefined : (addRow(r), go(r, c));
-                case 'insertRowBelow': return isFull ? undefined : (addRow(r + 1), go(r + 1, c));
-                case 'insertColumnLeft': return isFull ? undefined : (addColumn(c), go(r, c));
-                case 'insertColumnRight': return isFull ? undefined : (addColumn(c + 1), go(r, c + 1));
-                case 'headerRow': set({ header: header ? undefined : true }); return this.surface.range;
-                case 'deleteRows': if (rows.length > 1) { set({ rows: rows.toSpliced(r, 1) }); return go(Math.min(r, rows.length - 2), c); } break;
-                case 'deleteColumns': if (rows[0].length > 1) { set({ rows: rows.map(row => row.toSpliced(c, 1)) }); return go(r, Math.min(c, rows[0].length - 2)); } break;
-            }
-            const { id: next } = draft.insertAfter(id, newBlock());
-            draft.remove(id);
-            return at(next, 0);
-        });
-    }
-
     // ── Images ──
 
     #chooseImage() {
@@ -405,7 +357,7 @@ class DocumentEditor {
     }
 
     #addFiles(files) {
-        const images = files.filter(file => IMAGE_TYPES.split(',').includes(file.type));
+        const images = imagesIn(files);
         if (images.length === 0) {
             const document = files.find(file => /\.(md|markdown|txt|html?)$/i.test(file.name));
             if (document) {
@@ -424,13 +376,13 @@ class DocumentEditor {
     }
 
     async #upload(images) {
-        for (const image of images) {
-            const result = await sendAction(this.form, { 'k.action': 'image', 'k.doc': this.root.dataset.kDocument }, { quiet: true, files: [['k.image', image]], timeout: UPLOAD_TIMEOUT, followRedirect: false, recoverToken: true });
-            if (!result.ok || !result.data?.source) {
-                this.shell.tell(result.error ?? this.text.imageFailed);
+        for (const file of images) {
+            const { image, error } = await uploadImage(this.form, this.root.dataset.kDocument, file);
+            if (!image) {
+                this.shell.tell(error ?? this.text.imageFailed);
                 return;
             }
-            this.surface.insert([newBlock('image', { image: { source: result.data.source, alt: image.name.replace(/\.\w+$/, '') } })]);
+            this.surface.insert([newBlock('image', { image })]);
         }
     }
 

@@ -1,0 +1,38 @@
+@page "/probe/presentation"
+@inject DocumentStore Documents
+@inject ImageStore Images
+
+<PageTitle>Presentation probe</PageTitle>
+<KPresentation DocumentId="@Doc" EditorName="@Editor" DocumentProvider="OpenAsync" OnSave="Save" OnImageUpload="Images.ReceiveAsync" Label="Probe" />
+<a href="/probe">Elsewhere</a>
+
+@code {
+    /// <summary>A presentation of its own for each test.</summary>
+    [SupplyParameterFromQuery] public string Doc { get; set; } = "probe";
+
+    [SupplyParameterFromQuery] public string? Editor { get; set; }
+
+    /// <summary>How many slides it starts with, when it should be a long one.</summary>
+    [SupplyParameterFromQuery] public int Slides { get; set; }
+
+    private Task<Deck> OpenAsync(CancellationToken cancellationToken) => Task.FromResult(Deck.Load(Documents.Read(Key, Create)));
+
+    private void Save(DeckChanges changes)
+    {
+        if (changes.Operations.OfType<SetSlide>().Any(o => o.Notes?.Contains("reject me", StringComparison.Ordinal) == true))
+        {
+            changes.Reject("That word isn't allowed.");
+            return;
+        }
+
+        Documents.Update(Key, Create, stored =>
+        {
+            var deck = Deck.Load(stored);
+            return changes.ApplyTo(deck) ? deck.ToArray() : null;
+        });
+    }
+
+    private string Key => $"deck/{Doc}";
+
+    private byte[] Create() => Slides > 0 ? SampleDecks.LongDeck(Math.Min(Slides, 500)) : SampleDecks.SmallDeck();
+}

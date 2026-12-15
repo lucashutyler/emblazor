@@ -26,6 +26,7 @@ class TooLong extends Error {}
  * - `reserve(ids)` returns null when these blocks can be changed at once, or a promise of whether they can.
  * - `moved()` is told when the selection changed, `tell(message)` shows a message.
  * - `files(files)` takes dropped and pasted files, and returns whether it did. `taken(id)` names who has a block.
+ * - `accepts(block)` is asked about blocks from outside, where not every kind has a place.
  */
 export class TextSurface {
     #elements = new Map();
@@ -744,8 +745,9 @@ export class TextSurface {
 
     /** Puts blocks at the caret, the first joining the text before it and the last the text after. */
     insert(blocks) {
-        if (blocks.length > 0) {
-            this.run(draft => this.#insertBlocks(draft, this.#cut(draft), blocks));
+        const accepted = this.host.accepts ? blocks.filter(block => this.host.accepts(block)) : blocks;
+        if (accepted.length > 0) {
+            this.run(draft => this.#insertBlocks(draft, this.#cut(draft), accepted));
         }
     }
 

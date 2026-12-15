@@ -174,6 +174,7 @@ border-collapse
 border-current
 border-dashed
 border-destructive/50
+border-e
 border-emerald-200
 border-input
 border-l
@@ -288,6 +289,7 @@ dark:hover:bg-zinc-700
 dark:hover:bg-zinc-800
 dark:hover:bg-zinc-800/60
 dark:hover:bg-zinc-800/70
+dark:hover:bg-zinc-900
 dark:hover:bg-zinc-900/60
 dark:hover:text-white
 dark:hover:text-zinc-100
@@ -427,6 +429,7 @@ flex-col
 flex-col-reverse
 flex-row
 flex-wrap
+focus-visible:-outline-offset-2
 focus-visible:after:ring-2
 focus-visible:after:ring-[3px]
 focus-visible:after:ring-blue-600
@@ -442,6 +445,7 @@ focus-visible:outline-offset-4
 focus-visible:outline-offset-[-2px]
 focus-visible:ring-[3px]
 focus-visible:ring-destructive/20
+focus-visible:ring-inset
 focus-visible:ring-ring/50
 focus-visible:rounded-sm
 focus-visible:stroke-2
@@ -477,6 +481,7 @@ gap-x-8
 gap-y-1
 gap-y-3
 grid
+grid-cols-[11rem_minmax(0,1fr)]
 group
 group-data-[state=complete]:border-blue-600
 group-data-[state=complete]:border-primary
@@ -501,6 +506,7 @@ h-8
 h-9
 h-[1.15rem]
 h-[32rem]
+h-[34rem]
 h-[40rem]
 h-[calc(100%-1px)]
 h-auto
@@ -564,7 +570,15 @@ m-0
 m-2
 m-auto
 max-h-[32rem]
+max-sm:border-b
+max-sm:border-e-0
+max-sm:flex-row
+max-sm:grid-cols-1
+max-sm:h-28
+max-sm:h-auto
 max-sm:px-6
+max-sm:shrink-0
+max-sm:w-32
 max-w-3xl
 max-w-full
 max-w-lg
@@ -663,6 +677,7 @@ py-4
 py-6
 py-8
 relative
+resize-y
 right-4
 ring-0
 ring-[3px]
@@ -721,6 +736,7 @@ text-amber-900
 text-background
 text-balance
 text-base
+text-black
 text-blue-600
 text-border
 text-card-foreground
@@ -782,4 +798,5 @@ w-[356px]
 w-fit
 w-full
 whitespace-nowrap
+whitespace-pre-wrap
 z-10
