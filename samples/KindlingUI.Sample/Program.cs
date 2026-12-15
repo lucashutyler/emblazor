@@ -9,6 +9,7 @@ builder.Services.AddKindlingUI(options => options.StaticPreview = builder.Config
 builder.Services.AddSingleton<PeopleStore>();
 builder.Services.AddSingleton<EnumerationProbe>();
 builder.Services.AddSingleton<DocumentStore>();
+builder.Services.AddSingleton<LedgerStore>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<GalleryPreferences>();
 

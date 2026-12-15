@@ -23,7 +23,7 @@ internal static class SheetCellText
         SheetNumberFormat.Percent => number.ToString("P" + (format.Decimals ?? 0), culture),
         SheetNumberFormat.Date when number is > 0 and < 2958466 => DateTime.FromOADate(number).ToString("d", culture),
         _ when format?.Decimals is { } decimals => number.ToString("F" + decimals, culture),
-        _ => number.ToString("G15", culture),
+        _ => number.ToString(double.IsInteger(number) || Math.Abs(number) >= 1e10 ? "G15" : "G10", culture),
     };
 }
 

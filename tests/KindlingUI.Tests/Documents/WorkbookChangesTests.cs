@@ -311,4 +311,19 @@ public class WorkbookChangesTests
     {
         Assert.Throws<BadRequestException>(() => ChangeRequest.ParseOperations<SheetOperation>(System.Text.Encoding.UTF8.GetBytes(json), o => o.IsValid()));
     }
+
+    [Theory]
+    [InlineData("=Budget!B1*2", "={s1!c2.r1}*2")]
+    [InlineData("=SUM(Budget!B1:B2)+A1", "=SUM({s1!c2.r1}:{c2.r2})+{c1.r1}")]
+    [InlineData("=\"Budget!B1\"", "=\"Budget!B1\"")]
+    public void A_formula_in_a_new_sheet_can_refer_to_a_sheet_added_before(string formula, string stored)
+    {
+        var sheet = _workbook.AddSheet("Plan", [[formula], [null, 0]], columns: 2);
+
+        Assert.Equal(stored, _workbook.RowsOf(sheet.Id)[0].Cells["c1"].Formula);
+    }
+
+    [Fact]
+    public void A_formula_in_a_new_sheet_cannot_refer_to_one_that_is_not_there() =>
+        Assert.Contains("Nowhere", Assert.Throws<ArgumentException>(() => _workbook.AddSheet("Plan", [["=Nowhere!A1"]])).Message);
 }
