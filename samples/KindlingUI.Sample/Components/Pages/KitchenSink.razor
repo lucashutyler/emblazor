@@ -47,6 +47,9 @@
 
     <h2 class="sink-heading">Documents</h2>
     <div class="sink">
+        <KitchenSinkTile Demo="typeof(DocumentEditorDemo)" Wide>
+            <KDocumentEditor Name="sink-proposal" DocumentId="sink-proposal" Label="Proposal" DocumentProvider="OpenProposalAsync" OnSave="SaveProposal" />
+        </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(SpreadsheetDemo)" Wide>
             <KSpreadsheet Name="sink-budget" DocumentId="sink-budget" Label="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
         </KitchenSinkTile>
@@ -213,6 +216,15 @@
 @code {
     private Task<IWorkbookStore> OpenBudgetAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IWorkbookStore>(Workbook.Load(Documents.Read("sink-budget", SampleDocuments.Budget)));
+
+    private Task<TextDocument> OpenProposalAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(TextDocument.Load(Documents.Read("sink-proposal", SampleDocuments.Proposal)));
+
+    private void SaveProposal(TextDocumentChanges changes) => Documents.Update("sink-proposal", SampleDocuments.Proposal, stored =>
+    {
+        var document = TextDocument.Load(stored);
+        return changes.ApplyTo(document) ? document.ToArray() : null;
+    });
 
     private void SaveBudget(WorkbookChanges changes) => Documents.Update("sink-budget", SampleDocuments.Budget, stored =>
     {

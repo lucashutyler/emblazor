@@ -25,6 +25,58 @@ public static class SampleDocuments
         return workbook.ToArray();
     }
 
+    public static byte[] Proposal() => new TextDocument()
+        .Add(DocumentBlock.Heading(1, "Moving the help desk to one queue"))
+        .Add(new DocumentBlock
+        {
+            Text =
+            [
+                new TextRun { Text = "Support answers questions in three places today. This proposes " },
+                new TextRun { Text = "one queue for all of them", Bold = true },
+                new TextRun { Text = ", and says what has to happen first. The " },
+                new TextRun { Text = "budget", Link = "/components/spreadsheet" },
+                new TextRun { Text = " is kept separately." },
+            ],
+        })
+        .Add(DocumentBlock.Heading(2, "Why now"))
+        .Add(DocumentBlock.ListItem("A question waits eleven hours on average, and most of that is spent finding the right person."))
+        .Add(DocumentBlock.ListItem("Two of the three tools come up for renewal this year."))
+        .Add(DocumentBlock.ListItem("The larger contract renews in May.", indent: 1))
+        .Add(DocumentBlock.Heading(2, "What changes"))
+        .Add(new DocumentBlock
+        {
+            Kind = BlockKind.Table,
+            Table = DocumentTable.Of([["Channel", "Today", "After"], ["Email", "Shared mailbox", "Queue"], ["Chat", "Whoever sees it", "Queue, with a reply in chat"], ["Phone", "Notes by hand", "Ticket opened from the call"]]),
+        })
+        .Add(new DocumentBlock { Kind = BlockKind.Quote, Text = [new TextRun { Text = "If I have to ask where to ask, I've already lost the afternoon." }] })
+        .Add(DocumentBlock.Heading(2, "Steps"))
+        .Add(new DocumentBlock { Kind = BlockKind.ListItem, List = BlockList.Check, Checked = true, Text = [new TextRun { Text = "Agree on the categories" }] })
+        .Add(DocumentBlock.ListItem("Move email over, and run both for two weeks", BlockList.Check))
+        .Add(DocumentBlock.ListItem("Move chat and phone", BlockList.Check))
+        .ToArray();
+
+    public static byte[] SmallDocument() => new TextDocument()
+        .Add(DocumentBlock.Heading(1, "Title"))
+        .Add(DocumentBlock.Paragraph("First paragraph."))
+        .Add(DocumentBlock.Paragraph("Second paragraph."))
+        .Add(DocumentBlock.ListItem("Item one"))
+        .Add(DocumentBlock.ListItem("Item two"))
+        .ToArray();
+
+    /// <summary>Longer than what is embedded in the page, for tests and measurements.</summary>
+    public static byte[] LongDocument(int blocks)
+    {
+        var document = new TextDocument();
+        for (var i = 0; i < blocks; i++)
+        {
+            document.Add(i % 20 == 0
+                ? DocumentBlock.Heading(2, $"Section {(i / 20) + 1}") with { Id = $"b{i + 1}" }
+                : DocumentBlock.Paragraph($"Paragraph {i + 1}. The quick brown fox jumps over the lazy dog, and the rest of the sentence is here to make the line wrap the way a real one does.") with { Id = $"b{i + 1}" });
+        }
+
+        return document.ToArray();
+    }
+
     public static byte[] SmallSheet()
     {
         var workbook = new Workbook();

@@ -46,6 +46,23 @@ public sealed class SpreadsheetTests(SampleServer server)
         await tab.NoErrorsAsync();
     }
 
+    [Theory]
+    [InlineData("default")]
+    [InlineData("bootstrap")]
+    public async Task The_parts_fit_together_and_menus_show(string theme)
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        await tab.Page.GotoAsync($"/gallery/preferences?theme={theme}&returnUrl={Uri.EscapeDataString(new Uri(tab.Page.Url).PathAndQuery)}");
+        await Expect(tab.Cell("A1")).ToHaveTextAsync("Item 1");
+
+        var bar = (await tab.FormulaBar.Locator("..").BoundingBoxAsync())!;
+        var grid = (await tab.Root.Locator("[data-k-slot=grid]").BoundingBoxAsync())!;
+        Assert.Equal(bar.Y + bar.Height, grid.Y, 1d);
+
+        await tab.Page.ClickAsync("[data-k-menu-button=table]");
+        await Expect(tab.Page.GetByRole(AriaRole.Menuitem, new() { Name = "Insert row above" })).ToBeVisibleAsync();
+    }
+
     [Fact]
     public async Task The_formula_bar_edits_the_selected_cell()
     {
