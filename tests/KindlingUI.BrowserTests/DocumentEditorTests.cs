@@ -110,6 +110,31 @@ public sealed class DocumentEditorTests(SampleServer server)
     }
 
     [Fact]
+    public async Task Typing_while_a_selection_is_checked_out_is_undone_with_what_follows()
+    {
+        var tab = await DocumentPage.OpenAsync(server);
+        var answer = new TaskCompletionSource();
+        await tab.Page.RouteAsync("**/probe/document*", async route =>
+        {
+            await answer.Task;
+            await route.ContinueAsync();
+        });
+
+        await tab.CaretAsync(First, 6, "Item one", 5);
+        await tab.Page.Keyboard.TypeAsync("an");
+        answer.SetResult();
+        await tab.ShowsAsync(Title, "First anone", "Item two");
+        await tab.Page.Keyboard.TypeAsync("d ");
+        await tab.ShowsAsync(Title, "First and one", "Item two");
+
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+z");
+        await tab.ShowsAsync(Title, "First aone", "Item two");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+z");
+        await tab.ShowsAsync(Title, First, Second, "Item one", "Item two");
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
     public async Task An_input_method_writes_through_the_browser_and_is_saved()
     {
         var tab = await DocumentPage.OpenAsync(server);
