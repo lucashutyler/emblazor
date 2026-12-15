@@ -97,10 +97,11 @@ public partial class KForm
                 throw new InvalidOperationException(ActionErrors.AntiforgeryMissing);
             }
 
-            Kindling.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, ActionErrors.AntiforgeryFailed));
+            Kindling.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, ActionErrors.AntiforgeryFailed, ActionCodes.Antiforgery));
             return;
         }
 
+        Kindling.ReachedHandler = true;
         Context.Bind(await http.Request.ReadFormAsync(http.RequestAborted));
         try
         {

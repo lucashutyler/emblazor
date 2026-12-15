@@ -26,6 +26,9 @@ internal sealed partial class KindlingRequest
 
     public ActionResponse? Result { get; private set; }
 
+    /// <summary>True once the POST reached the action form it was meant for and passed antiforgery validation.</summary>
+    public bool ReachedHandler { get; set; }
+
     public void SetResult(ActionResponse result) => Result = result;
 
     public string NextId(string prefix) => $"{prefix}-{++_nextId}";

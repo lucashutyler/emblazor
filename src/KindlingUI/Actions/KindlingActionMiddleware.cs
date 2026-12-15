@@ -147,6 +147,13 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
     private ActionResponse Resolve(HttpResponse response, KindlingRequest request, MemoryStream page)
     {
         var location = response.Headers.Location.ToString();
+        if (!request.ReachedHandler && location.Length > 0)
+        {
+            // An expired sign-in, usually. Reporting it as done would make the client show a lost change as saved.
+            // Blazor overwrites the status with a 400 when a page redirects before rendering the form it was posted to.
+            return ActionResponse.Failure(StatusCodes.Status401Unauthorized, options.Value.Strings.ServerError, ActionCodes.Redirected) with { Redirect = location };
+        }
+
         if (response.StatusCode is >= 300 and < 400 && location.Length > 0)
         {
             return (request.Result ?? ActionResponse.Success()) with { Redirect = location, Ok = true, Error = null, StatusCode = StatusCodes.Status200OK };
@@ -165,7 +172,7 @@ internal sealed class KindlingActionMiddleware(RequestDelegate next, IOptions<Ki
         if (response.StatusCode == StatusCodes.Status400BadRequest)
         {
             // Blazor answers 400 itself when the antiforgery token or form name doesn't check out.
-            return ActionResponse.Failure(response.StatusCode, ActionErrors.AntiforgeryFailed);
+            return ActionResponse.Failure(response.StatusCode, ActionErrors.AntiforgeryFailed, ActionCodes.Antiforgery);
         }
 
         if (response.StatusCode >= 400)
