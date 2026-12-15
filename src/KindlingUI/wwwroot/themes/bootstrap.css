@@ -606,6 +606,10 @@ a.k-bs-stepper__link:hover {
     text-decoration: underline;
 }
 
+.k-bs-editor-button[data-k-command="strike"] {
+    text-decoration: line-through;
+}
+
 .k-bs-editor-color > input {
     width: 1rem;
     height: 1rem;
@@ -622,6 +626,47 @@ a.k-bs-stepper__link:hover {
 .k-bs-editor[data-state="disconnected"] > .card-footer {
     background: var(--bs-danger-bg-subtle);
     color: var(--bs-danger-text-emphasis) !important;
+}
+
+.k-bs-document-page {
+    height: 40rem;
+    padding: 2rem 1rem;
+    overflow: auto;
+    background: var(--bs-tertiary-bg);
+}
+
+.k-bs-document-content {
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: 3.5rem 3rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-sm);
+    background: var(--bs-body-bg);
+    outline: none;
+}
+
+.k-bs-document-block[data-align="center"] {
+    text-align: center;
+}
+
+.k-bs-document-block[data-align="right"] {
+    text-align: end;
+}
+
+.k-bs-document-content [data-taken] {
+    outline: 2px solid var(--bs-warning);
+    outline-offset: 4px;
+}
+
+.k-bs-document-content ul[data-list="check"] {
+    padding-inline-start: 0.5rem;
+    list-style: none;
+}
+
+@media (max-width: 576px) {
+    .k-bs-document-content {
+        padding: 1.5rem;
+    }
 }
 
 .k-bs-sheet-name {

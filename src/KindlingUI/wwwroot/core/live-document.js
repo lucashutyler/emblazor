@@ -16,6 +16,8 @@ const IDLE_LIMIT = 60000;
 const KEEPALIVE_LIMIT = 60000;
 const LEAVE_WAIT = 1500;
 const MAX_UNDO = 200;
+const JOIN_WITHIN = 2000;
+const MAX_PART_LENGTH = 250000;
 
 /**
  * Keeps one document saved and in step with other tabs (ADR 0013). The tool owns the model and the DOM; this owns what
@@ -116,22 +118,34 @@ export class LiveDocument {
 
     /**
      * Applies operations to the model and queues them. With `group`, the server applies all of them or none.
-     * `guardFrom` is for an edit whose check-out ran out while it was open.
+     * `guardFrom` is for an edit whose check-out ran out while it was open. Edits in quick succession with the same
+     * `join` are undone together.
      */
-    edit(operations, { group = false, undoable = true, urgent = false, guardFrom = null, apply = true } = {}) {
+    edit(operations, { group = false, undoable = true, urgent = false, guardFrom = null, apply = true, join = null } = {}) {
         if (operations.length === 0 || !this.isEditable) {
             return false;
         }
+        // More than one change set can hold is sent as several, and then it can't apply whole or not at all.
+        const parts = split(operations);
+        group &&= parts.length === 1;
         const inverse = [];
         const units = this.#perform(operations, inverse, apply);
-        if (undoable) {
-            this.#undo.push({ operations: inverse, group, clock: this.#clock });
+        const last = this.#undo.at(-1);
+        const now = Date.now();
+        if (undoable && join !== null && last?.join === join && now - last.at < JOIN_WITHIN) {
+            last.at = now;
+            this.#redo = [];
+        } else if (undoable) {
+            this.#undo.push({ operations: inverse, group, clock: this.#clock, join, at: now });
             this.#redo = [];
             if (this.#undo.length > MAX_UNDO) {
                 this.#undo.shift();
             }
         }
-        this.#enqueue(operations, units, { group, urgent, guardFrom });
+        for (const part of parts) {
+            const own = parts.length === 1 ? units : part.flatMap(op => this.#tool.explode(op) ?? []);
+            this.#enqueue(part, own, { group, urgent, guardFrom });
+        }
         return true;
     }
 
@@ -686,7 +700,7 @@ export class LiveDocument {
     async #onLinkClick(event) {
         const link = event.target.closest?.('a[href]');
         const leaves = link && event.button === 0 && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
-            && (!link.target || link.target === '_self') && !link.hasAttribute('download') && link.href.split('#')[0] !== location.href.split('#')[0];
+            && (!link.target || link.target === '_self') && !link.hasAttribute('download') && link.href.split('#')[0] !== location.href.split('#')[0] && !link.isContentEditable;
         if (!leaves || this.isSaved || this.#mayLeave) {
             return;
         }
@@ -697,6 +711,24 @@ export class LiveDocument {
             link.click();
         }
     }
+}
+
+function split(operations) {
+    if (operations.length === 1) {
+        return [operations];
+    }
+    const parts = [[]];
+    let length = 0;
+    for (const operation of operations) {
+        const own = JSON.stringify(operation).length;
+        if (length > 0 && length + own > MAX_PART_LENGTH) {
+            parts.push([]);
+            length = 0;
+        }
+        parts.at(-1).push(operation);
+        length += own;
+    }
+    return parts;
 }
 
 export function randomId(length = 10) {

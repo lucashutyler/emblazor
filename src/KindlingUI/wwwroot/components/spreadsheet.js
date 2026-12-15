@@ -2,8 +2,8 @@ import { actionForm } from '../core/action.js';
 import { confirmAction } from '../core/confirm.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
 import { slot } from '../core/dom.js';
+import { button, chooseFile, openMenu } from '../core/editor-ui.js';
 import { LiveDocument, randomId } from '../core/live-document.js';
-import { anchor } from '../core/popover.js';
 import { fromR1C1, MARKER, readHtml, readText, write as writeClipboard } from './spreadsheet/clipboard.js';
 import { field as csvField } from './spreadsheet/csv.js';
 import { CellFormat } from './spreadsheet/format.js';
@@ -1346,7 +1346,7 @@ class Spreadsheet {
             deleteColumns: () => this.#deleteColumns(),
             freeze: () => this.edit([{ op: 'freeze', sheet: this.sheet.id, rows: Math.min(20, row), columns: Math.min(20, column) }]),
             unfreeze: () => this.edit([{ op: 'freeze', sheet: this.sheet.id, rows: 0, columns: 0 }]),
-            open: () => this.#chooseFile(),
+            open: () => chooseFile('.csv,.tsv,.txt,.json,text/csv', file => this.#import(file)),
             exportCsv: () => this.#exportCsv(),
             exportNative: () => this.#exportNative(false),
             addSheet: () => this.#addSheet(),
@@ -1361,51 +1361,14 @@ class Spreadsheet {
     }
 
     #openMenu(anchorElement, name) {
-        this.menu?.remove();
         const groups = name === 'table'
             ? [['insertRowAbove', 'insertRowBelow', 'insertColumnLeft', 'insertColumnRight'], ['deleteRows', 'deleteColumns'], ['freeze', 'unfreeze']]
             : [['open'], ['exportCsv', 'exportNative'], ['addSheet', 'renameSheet', 'deleteSheet']];
-        const menu = this.menu = document.createElement('div');
-        menu.popover = 'auto';
-        menu.className = this.classes.menu ?? '';
-        menu.dataset.kPopover = '';
-        menu.setAttribute('role', 'menu');
-        groups.forEach((group, i) => {
-            if (i > 0) {
-                const divider = document.createElement('div');
-                divider.className = this.classes.menuDivider ?? '';
-                divider.setAttribute('role', 'separator');
-                menu.append(divider);
-            }
-            for (const command of group) {
-                const item = button(this.text[command], this.classes.menuItem, () => {
-                    menu.hidePopover();
-                    this.#focusGrid();
-                    this.#run(command);
-                });
-                item.setAttribute('role', 'menuitem');
-                item.tabIndex = -1;
-                menu.append(item);
-            }
-        });
-        menu.addEventListener('keydown', event => {
-            const items = [...menu.querySelectorAll('[role="menuitem"]')];
-            const at = items.indexOf(document.activeElement);
-            const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
-            if (to !== undefined) {
-                event.preventDefault();
-                items[(to + items.length) % items.length].focus();
-            }
-        });
-        menu.addEventListener('toggle', event => {
-            if (event.newState === 'closed') {
-                menu.remove();
-            }
-        });
-        slot(this.root, 'app').append(menu);
-        menu.showPopover();
-        anchor(menu, anchorElement);
-        menu.querySelector('[role="menuitem"]').focus();
+        this.menu?.remove();
+        this.menu = openMenu(slot(this.root, 'app'), anchorElement, groups.map(group => group.map(command => [this.text[command], () => {
+            this.#focusGrid();
+            this.#run(command);
+        }])), this.classes);
     }
 
     // ── Sheets ──
@@ -1462,14 +1425,6 @@ class Spreadsheet {
     }
 
     // ── Files ──
-
-    #chooseFile() {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = '.csv,.tsv,.txt,.json,text/csv';
-        input.addEventListener('change', () => input.files[0] && this.#import(input.files[0]));
-        input.click();
-    }
 
     async #import(file) {
         if (this.#importing || this.readOnly || !this.live.isEditable) {
@@ -1710,15 +1665,6 @@ function plain({ v = null, f, e, s }) {
 /** Keeps every operation well under a change set's size, so that a large edit can be divided between several. */
 function split(operations) {
     return operations.flatMap(op => op.cells?.length > CELLS_PER_OPERATION ? chunk(op.cells, CELLS_PER_OPERATION).map(cells => ({ ...op, cells })) : [op]);
-}
-
-function button(label, classes, onClick) {
-    const created = document.createElement('button');
-    created.type = 'button';
-    created.className = classes ?? '';
-    created.textContent = label;
-    created.addEventListener('click', onClick);
-    return created;
 }
 
 function range(from, to) {

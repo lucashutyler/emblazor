@@ -71,6 +71,7 @@ after:inset-y-2
 after:rounded
 after:w-0.5
 align-middle
+align-top
 animate-spin
 antialiased
 appearance-none
@@ -138,6 +139,7 @@ bg-emerald-500/15
 bg-foreground
 bg-input
 bg-muted
+bg-muted/40
 bg-muted/50
 bg-popover
 bg-primary
@@ -166,6 +168,7 @@ border-b
 border-b-2
 border-blue-500
 border-blue-600
+border-border
 border-border/50
 border-collapse
 border-current
@@ -179,6 +182,8 @@ border-r
 border-r-transparent
 border-red-200
 border-ring
+border-s-2
+border-s-4
 border-sky-200
 border-t
 border-transparent
@@ -286,6 +291,7 @@ dark:hover:bg-zinc-800/70
 dark:hover:bg-zinc-900/60
 dark:hover:text-white
 dark:hover:text-zinc-100
+dark:hover:text-zinc-200
 dark:peer-checked:bg-primary-foreground
 dark:stroke-zinc-950
 dark:text-amber-100
@@ -324,6 +330,17 @@ data-[interactive]:transition-colors
 data-[interactive]:transition-shadow
 data-[invalid]:bg-destructive/10
 data-[invalid]:bg-red-50
+data-[k-command=bold]:font-bold
+data-[k-command=italic]:italic
+data-[k-command=strike]:line-through
+data-[k-command=underline]:underline
+data-[level=1]:text-3xl
+data-[level=2]:text-2xl
+data-[level=3]:text-xl
+data-[level=4]:text-lg
+data-[list=bullet]:list-disc
+data-[list=check]:list-none
+data-[list=numbered]:list-decimal
 data-[orientation=horizontal]:flex
 data-[orientation=horizontal]:flex-row
 data-[orientation=horizontal]:flex-wrap
@@ -373,8 +390,11 @@ data-stale:text-muted-foreground
 data-stale:text-zinc-400
 data-taken:-outline-offset-2
 data-taken:outline-2
+data-taken:outline-amber-400
 data-taken:outline-amber-500
 data-taken:outline-destructive
+data-taken:outline-offset-4
+data-taken:outline-ring
 data-underline:underline
 disabled:cursor-not-allowed
 disabled:opacity-40
@@ -400,6 +420,7 @@ file:rounded-md
 file:text-secondary-foreground
 file:text-sm
 first:before:content-none
+first:mt-0
 flex
 flex-1
 flex-col
@@ -480,7 +501,9 @@ h-8
 h-9
 h-[1.15rem]
 h-[32rem]
+h-[40rem]
 h-[calc(100%-1px)]
+h-auto
 h-px
 has-[:focus-visible]:border-ring
 has-[:focus-visible]:ring-2
@@ -506,6 +529,7 @@ hover:border-zinc-400
 hover:opacity-100
 hover:text-accent-foreground
 hover:text-foreground
+hover:text-zinc-700
 hover:text-zinc-900
 hover:underline
 indeterminate:animate-pulse
@@ -514,6 +538,7 @@ indeterminate:bg-primary/60
 inline-block
 inline-flex
 inset-0
+italic
 items-baseline
 items-center
 items-start
@@ -539,11 +564,15 @@ m-0
 m-2
 m-auto
 max-h-[32rem]
+max-sm:px-6
+max-w-3xl
+max-w-full
 max-w-lg
 max-w-xs
 mb-1
 mb-1.5
 mb-3
+mb-4
 md:p-6
 md:px-6
 md:text-sm
@@ -569,9 +598,11 @@ mt-0.5
 mt-1
 mt-2
 mt-4
+mt-8
 mx-3.5
 mx-auto
 my-1
+my-8
 no-underline
 opacity-50
 opacity-60
@@ -609,9 +640,12 @@ placeholder:text-zinc-400
 pointer-events-auto
 pointer-events-none
 pr-8
+ps-4
+ps-6
 pt-0
 px-1
 px-1.5
+px-12
 px-2
 px-2.5
 px-3
@@ -622,10 +656,12 @@ py-1
 py-1.5
 py-10
 py-12
+py-14
 py-2
 py-3
 py-4
 py-6
+py-8
 relative
 right-4
 ring-0
@@ -678,6 +714,7 @@ stroke-white
 supports-[backdrop-filter]:bg-background/60
 tabular-nums
 text-2xl
+text-[0.875em]
 text-amber-700
 text-amber-800
 text-amber-900
@@ -709,6 +746,7 @@ text-sky-700
 text-sky-800
 text-sky-900
 text-sm
+text-start
 text-white
 text-xs
 text-zinc-200
@@ -732,6 +770,7 @@ transition-transform
 translate-y-0.5
 truncate
 underline
+underline-offset-2
 underline-offset-4
 w-10
 w-20
