@@ -365,7 +365,7 @@ public sealed class SpreadsheetTests(SampleServer server)
         var tab = await SpreadsheetPage.OpenAsync(server);
         var grid = tab.Page.GetByRole(AriaRole.Grid, new() { Name = "Probe" });
 
-        await Expect(grid).ToHaveAttributeAsync("aria-rowcount", "101");
+        await Expect(grid).ToHaveAttributeAsync("aria-rowcount", "1021");
         await Expect(grid).ToHaveAttributeAsync("aria-colcount", "9");
         await tab.SelectAsync("B2", "C3");
         await Expect(tab.Cell("C3")).ToHaveAttributeAsync("aria-selected", "true");
@@ -427,6 +427,84 @@ public sealed class SpreadsheetTests(SampleServer server)
         Assert.InRange(int.Parse(entry!), 490000, 510000);
         Assert.Empty(server.ErrorsOn(page));
     }
+
+    [Fact]
+    public async Task Blank_rows_go_on_below_the_data_and_can_be_written_in()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var grid = tab.Root.Locator("[data-k-sheet-scroll]");
+
+        await grid.EvaluateAsync("""
+            async e => {
+                for (let i = 0; i < 5; i++) {
+                    e.scrollTop = e.scrollHeight;
+                    await new Promise(requestAnimationFrame);
+                    await new Promise(requestAnimationFrame);
+                }
+            }
+            """);
+        Assert.InRange(await LastRowAsync(grid), 4000, 7000);
+        await Expect(grid.Locator("[data-state=loading]")).ToHaveCountAsync(0);
+
+        await grid.EvaluateAsync("e => e.scrollTop = 28 * 2500");
+        await tab.TypeAsync("A2505", "Far below");
+        await Expect(tab.Cell("A2505")).ToHaveTextAsync("Far below");
+        await tab.SavedAsync();
+        Assert.Equal(2505, tab.Stored().Sheets[0].RowCount);
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task Scrolling_stops_with_the_last_row_at_the_bottom_of_the_view()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var grid = tab.Root.Locator("[data-k-sheet-scroll]");
+
+        await grid.EvaluateAsync("""
+            async e => {
+                for (let height = 0; height !== e.scrollHeight;) {
+                    height = e.scrollHeight;
+                    e.scrollTop = height;
+                    await new Promise(requestAnimationFrame);
+                    await new Promise(requestAnimationFrame);
+                }
+            }
+            """);
+
+        Assert.Equal(100_020, await LastRowAsync(grid));
+        var gap = await grid.EvaluateAsync<double>("e => e.getBoundingClientRect().top + e.clientTop + e.clientHeight - Math.max(...[...e.querySelectorAll('[data-k-sheet-row]:not(:has([data-active]))')].map(r => r.getBoundingClientRect().bottom))");
+        Assert.InRange(gap, -2, 2);
+    }
+
+    [Fact]
+    public async Task Rows_on_their_way_are_empty_cells_with_a_wipe_across_them()
+    {
+        var page = await server.OpenAsync("/probe/spreadsheet?large=true&doc=ledger");
+        await Expect(page.Locator("[data-k-sheet-cell]").First).ToBeVisibleAsync();
+        var answer = new TaskCompletionSource();
+        await page.RouteAsync("**/probe/spreadsheet*", async route =>
+        {
+            if (SpreadsheetPage.IsAction(route.Request, "range"))
+            {
+                await answer.Task;
+            }
+
+            await route.ContinueAsync();
+        });
+
+        var grid = page.Locator("[data-k-sheet-scroll]");
+        await grid.EvaluateAsync("e => e.scrollTop = e.scrollHeight / 2");
+        var loading = grid.Locator("[data-state=loading]");
+        await Expect(loading.First).ToBeVisibleAsync();
+        Assert.Equal("", (await loading.First.Locator("[data-k-sheet-cell]").First.TextContentAsync())!);
+        Assert.Equal("k-sheet-wipe", await loading.First.EvaluateAsync<string>("e => getComputedStyle(e, '::after').animationName"));
+
+        answer.SetResult();
+        await Expect(loading).ToHaveCountAsync(0);
+    }
+
+    private static Task<int> LastRowAsync(ILocator grid) =>
+        grid.EvaluateAsync<int>("e => Math.max(...[...e.querySelectorAll('[data-k-sheet-row][aria-rowindex]')].map(r => r.ariaRowIndex - 1))");
 
     [Fact]
     public async Task Without_javascript_the_sheet_is_a_table_with_links_to_the_rest()

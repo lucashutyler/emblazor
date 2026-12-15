@@ -2832,6 +2832,17 @@ a.k-stepper__link:hover .k-stepper__title {
     z-index: 1;
 }
 
+/* Themes draw rows on their way with this. The layer clips what is outside the view. */
+@keyframes k-sheet-wipe {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(100%);
+    }
+}
+
 [data-k-sheet-row="header"] {
     height: 28px;
     z-index: 3;
@@ -3681,8 +3692,21 @@ a.k-stepper__link:hover .k-stepper__title {
     color: var(--k-fg);
 }
 
-.k-sheet__row[data-state="loading"] {
-    opacity: 0.4;
+.k-sheet__row[data-state="loading"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(90deg, transparent 25%, color-mix(in srgb, var(--k-fg) 9%, transparent), transparent 75%);
+    animation: k-sheet-wipe 1.6s ease-in-out 150ms infinite backwards;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .k-sheet__row[data-state="loading"]::after {
+        background: color-mix(in srgb, var(--k-fg) 4%, transparent);
+        animation: none;
+    }
 }
 
 .k-sheet__cell {
