@@ -1,10 +1,11 @@
 import { randomId } from '../live-document.js';
-import { join, lengthOf } from './runs.js';
+import { join, lengthOf, slice, textOf } from './runs.js';
 
 const TEXT_KINDS = new Set(['paragraph', 'heading', 'listItem', 'quote', 'code']);
 
 export const MAX_INDENT = 8;
 export const MAX_TEXT = 32767;
+export const MAX_TABLE_TEXT = 4 * MAX_TEXT;
 
 /** The kinds a style list offers, by the name its option has. */
 export const BLOCK_STYLES = {
@@ -62,6 +63,28 @@ export function tidy({ id, kind, level, list, checked, align, text, image, table
         block.table = table;
     }
     return block;
+}
+
+/** A block from outside as blocks short enough to save, broken between lines or words, or null for a table with too much. */
+export function divide(block) {
+    if (block.kind === 'table') {
+        const lengths = block.table.rows.flat().map(lengthOf);
+        return lengths.some(length => length > MAX_TEXT) || lengths.reduce((a, b) => a + b, 0) > MAX_TABLE_TEXT ? null : [block];
+    }
+    if (!isText(block) || sizeOf(block) <= MAX_TEXT) {
+        return [block];
+    }
+    const text = textOf(block.text);
+    const parts = [];
+    for (let from = 0; from < text.length;) {
+        const next = text.slice(from, from + MAX_TEXT);
+        const isLast = from + next.length === text.length;
+        const line = next.lastIndexOf('\n');
+        const end = isLast ? next.length : line > 0 ? line : next.lastIndexOf(' ') + 1 || (/[\uD800-\uDBFF]$/.test(next) ? next.length - 1 : next.length);
+        parts.push({ ...block, text: slice(block.text, from, from + end) });
+        from += !isLast && end === line ? end + 1 : end;
+    }
+    return parts;
 }
 
 /** Blocks in order, found by id. */

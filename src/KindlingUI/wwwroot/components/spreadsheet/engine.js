@@ -12,14 +12,23 @@ class Missing {}
  * were loaded just because a formula refers to them keep their stored results, or one long chain of running totals
  * would pull in the whole sheet.
  *
- * `need(sheetId, from, to)` asks for rows by position, `total(sheetId, first, last, columns)` for totals of a range too
- * large to load; both are answered later through `place` and `setTotal`.
+ * `need(sheetId, from, to)` asks for rows by position, `locate(sheetId, rowId)` for a row whose position isn't known, and
+ * `total({ key, token, sheet, top, bottom, columns })` for totals of a range too large to load. They are answered later
+ * through `place`, `setLocated` and `setTotal`.
  */
 export class Engine {
-    constructor(sheets, { need, total }) {
-        this.model = new WorkbookModel(sheets);
+    #token = 0;
+
+    constructor(sheets, { need, total, locate }) {
         this.need = need;
+        this.locate = locate;
         this.askTotal = total;
+        this.reset(sheets);
+    }
+
+    /** Starts over from a list of sheets, with no rows. */
+    reset(sheets) {
+        this.model = new WorkbookModel(sheets);
         this.formulas = new Map();
         this.dependents = new Map();
         this.ranges = new Map();
@@ -29,6 +38,7 @@ export class Engine {
         this.waiting = new Set();
         this.dirty = new Set();
         this.asked = new Set();
+        this.unlocated = new Set();
     }
 
     /** Takes rows as the model has them: `[id, { column: { v, f, e } }]`, starting at a position. */
@@ -50,8 +60,7 @@ export class Engine {
         }
         this.indexes.delete(sheetId);
         this.#touchRows(sheet, rows.map(([id]) => id));
-        this.waiting.forEach(key => this.dirty.add(key));
-        this.waiting.clear();
+        this.#retryWaiting();
     }
 
     /** Units written by an edit, here or elsewhere. */
@@ -67,6 +76,7 @@ export class Engine {
             row.viewed = true;
             this.#register(sheet, row, column);
             if (this.formulas.has(key)) {
+                this.#locateRows(this.formulas.get(key));
                 this.dirty.add(key);
             }
             this.#markDependents(sheet, rowId, column, row.position);
@@ -101,11 +111,38 @@ export class Engine {
         this.#forgetTotals(new Set([op.sheet]));
     }
 
-    setTotal(key, total) {
-        if (this.totals.has(key)) {
+    /** Answers the request with this token, unless a change has made it out of date. */
+    setTotal(key, token, total) {
+        if (this.totals.get(key) === token) {
             this.totals.set(key, total ?? ERRORS['#LIMIT!']);
-            this.waiting.forEach(formula => this.dirty.add(formula));
-            this.waiting.clear();
+            this.#retryWaiting();
+        }
+    }
+
+    /** Answers `locate`: the row has been placed by now, or it doesn't exist. */
+    setLocated(sheetId, rowId) {
+        if (this.unlocated.delete(`${sheetId}/${rowId}`)) {
+            this.indexes.delete(sheetId);
+            this.#retryWaiting();
+        }
+    }
+
+    #retryWaiting() {
+        this.waiting.forEach(key => this.dirty.add(key));
+        this.waiting.clear();
+    }
+
+    // A formula from another tab can name rows this one has never heard of. Only the server knows whether they exist.
+    #locateRows({ sheet: own, nodes }) {
+        for (const node of nodes) {
+            const sheet = this.model.sheet(node.sheet ?? own);
+            for (const rowId of node.type === 'cell' ? [node.row] : [node.from.row, node.to.row]) {
+                const key = `${sheet?.id}/${rowId}`;
+                if (sheet && rowId !== '*' && sheet.positionOf(rowId) === null && !this.unlocated.has(key)) {
+                    this.unlocated.add(key);
+                    this.locate(sheet.id, rowId);
+                }
+            }
         }
     }
 
@@ -282,6 +319,9 @@ export class Engine {
     }
 
     #bounds(sheet, { from, to }) {
+        if (!sheet) {
+            return null;
+        }
         const [left, right] = [sheet.columnIndexes.get(from.column), sheet.columnIndexes.get(to.column)];
         const whole = from.row === '*';
         const [top, bottom] = whole ? [0, sheet.rowCount - 1] : [sheet.positionOf(from.row), sheet.positionOf(to.row)];
@@ -293,11 +333,12 @@ export class Engine {
 
     #environment(formula) {
         const sheetOf = node => this.model.sheet(node.sheet ?? formula.sheet) ?? raise(ERRORS['#REF!']);
+        const missing = (sheet, rowIds) => raise(rowIds.some(id => this.unlocated.has(`${sheet.id}/${id}`)) ? new Missing() : ERRORS['#REF!']);
         const resolve = node => {
             const sheet = sheetOf(node);
             const column = sheet.columnIndexes.get(node.column);
             const row = sheet.positionOf(node.row);
-            return column === undefined || row === null ? raise(ERRORS['#REF!']) : { sheet, row, column };
+            return column === undefined || row === null ? missing(sheet, [node.row]) : { sheet, row, column };
         };
         return {
             cell: node => {
@@ -306,7 +347,7 @@ export class Engine {
             },
             range: node => {
                 const sheet = sheetOf(node);
-                const bounds = this.#bounds(sheet, node) ?? raise(ERRORS['#REF!']);
+                const bounds = this.#bounds(sheet, node) ?? missing(sheet, [node.from.row, node.to.row]);
                 const [height, width] = [bounds.bottom - bounds.top + 1, bounds.right - bounds.left + 1];
                 if (height * width > MAX_FORMULA_CELLS) {
                     raise(ERRORS['#LIMIT!']);
@@ -332,12 +373,12 @@ export class Engine {
         if (total instanceof FormulaError) {
             throw total;
         }
-        if (total) {
+        if (typeof total === 'object') {
             return total;
         }
-        if (!this.totals.has(key)) {
-            this.totals.set(key, null);
-            this.askTotal({ key, sheet: sheet.id, top, bottom, columns: sheet.columns.slice(left, right + 1).map(column => column.id) });
+        if (total === undefined) {
+            this.totals.set(key, ++this.#token);
+            this.askTotal({ key, token: this.#token, sheet: sheet.id, top, bottom, columns: sheet.columns.slice(left, right + 1).map(column => column.id) });
         }
         throw new Missing();
     }

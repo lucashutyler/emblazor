@@ -38,7 +38,7 @@ public sealed record SetCells : SheetOperation
 {
     public required IReadOnlyList<CellEdit> Cells { get; init; }
 
-    internal override bool IsValid() => DocumentJson.IsId(Sheet) && Cells.Count > 0 && Cells.All(c => DocumentJson.IsId(c.Row) && DocumentJson.IsId(c.Column));
+    internal override bool IsValid() => DocumentJson.IsId(Sheet) && Cells.Count > 0 && Cells.All(c => c is not null && DocumentJson.IsId(c.Row) && DocumentJson.IsId(c.Column));
 }
 
 /// <summary>
@@ -50,7 +50,7 @@ public sealed record SetResults : SheetOperation
     public required IReadOnlyList<CellEdit> Cells { get; init; }
 
     internal override bool IsValid() =>
-        DocumentJson.IsId(Sheet) && Cells.Count > 0 && Cells.All(c => DocumentJson.IsId(c.Row) && DocumentJson.IsId(c.Column) && c.Cell is { Formula: not null, Format: null });
+        DocumentJson.IsId(Sheet) && Cells.Count > 0 && Cells.All(c => c is not null && DocumentJson.IsId(c.Row) && DocumentJson.IsId(c.Column) && c.Cell is { Formula: not null, Format: null });
 }
 
 /// <summary>A cell and its new content, as <c>["row","column",value]</c>.</summary>

@@ -281,4 +281,8 @@ What building it settled, added or changed:
 - **A tab that becomes visible** pauses editing only when its last sync is at least five seconds old.
 - **Units in a deck** are each property of an element, a slide's notes and its background. An element is checked out at
   its first change and given back when it is deselected or the focus leaves the tool.
+- **What doesn't fit one change set** is sent as several, undo included, and then a group can't be all or nothing. A
+  move that large saves the copy first, and empties where it came from only once that has been accepted.
+- **Posts go to the page the document was opened on**, with that page's form handler, also after enhanced navigation has
+  replaced it. That is when the last save is sent.
 - **Uploaded images** are PNG, JPEG, GIF, WebP or AVIF, never SVG, which can carry script.

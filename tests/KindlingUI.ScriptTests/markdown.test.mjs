@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BlockModel, Draft } from '../../src/KindlingUI/wwwroot/core/text/block-model.js';
+import { BlockModel, divide, Draft, MAX_TEXT, newBlock } from '../../src/KindlingUI/wwwroot/core/text/block-model.js';
 import { fromMarkdown, toMarkdown } from '../../src/KindlingUI/wwwroot/core/text/markdown.js';
 import { format, join, splice, textOf } from '../../src/KindlingUI/wwwroot/core/text/runs.js';
 import { isImage, isLink, toLink } from '../../src/KindlingUI/wwwroot/core/text/url.js';
@@ -111,4 +111,40 @@ test('a draft names each change once and undoes to what was there', () => {
     assert.deepEqual(model.blocks.map(block => block.id), ['a', 'm', 'c']);
     inverse.forEach(op => model.apply(op));
     assert.deepEqual(model.blocks, before);
+});
+
+test('formats, marks and signs that touch read back as they were written', () => {
+    const paragraph = runs => ({ kind: 'paragraph', text: runs });
+    for (const block of [
+        paragraph([{ text: 'a', bold: true }, { text: 'b', italic: true }]),
+        paragraph([{ text: 'a', italic: true }, { text: 'b', bold: true }, { text: 'c' }]),
+        paragraph([{ text: 'a', bold: true }, { text: 'b', bold: true, italic: true }]),
+        paragraph([{ text: 'a', code: true }, { text: 'b', strike: true }]),
+        paragraph([{ text: 'Look!' }, { text: 'here', link: 'https://example.com' }]),
+        paragraph([{ text: 'a\\', bold: true }, { text: 'b' }]),
+        { kind: 'heading', level: 2, text: text('Learn C #') },
+    ]) {
+        assert.deepEqual(read(toMarkdown([{ id: 'x', ...block }])), [block]);
+    }
+    assert.deepEqual(read(toMarkdown([{ id: 'x', kind: 'paragraph', text: text('    four spaces') }])), [paragraph(text('four spaces'))]);
+});
+
+test('a long line of signs with nothing to close them is read in reasonable time', () => {
+    const line = '5 * 3 *a '.repeat(20000);
+    const started = performance.now();
+    assert.equal(textOf(read(line)[0].text).length, line.length - 1);
+    assert.ok(performance.now() - started < 5000);
+});
+
+test('a block from outside that is too long to save is broken between lines or words', () => {
+    const lines = Array.from({ length: 5000 }, (_, i) => `line ${i}`);
+    const parts = divide(newBlock('code', { text: text(lines.join('\n')) }));
+    assert.ok(parts.length > 1 && parts.every(part => textOf(part.text).length <= MAX_TEXT));
+    assert.equal(parts.map(part => textOf(part.text)).join('\n'), lines.join('\n'));
+
+    const unbroken = `a${'😀'.repeat(MAX_TEXT)}`;
+    const pieces = divide(newBlock('paragraph', { text: text(unbroken) })).map(part => textOf(part.text));
+    assert.equal(pieces.join(''), unbroken);
+    assert.ok(pieces.every(piece => piece.isWellFormed()));
+    assert.equal(divide(newBlock('table', { table: { rows: [[text('x'.repeat(MAX_TEXT + 1))]] } })), null);
 });

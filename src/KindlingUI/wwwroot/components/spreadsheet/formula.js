@@ -173,9 +173,17 @@ function evaluateNode(node, env) {
             if (!fn) {
                 throw ERRORS['#NAME?'];
             }
-            return LAZY.has(node.name) ? fn(node.args, env) : fn(...node.args.map(arg => evaluateNode(arg, env)));
+            return LAZY.has(node.name) ? fn(node.args, env) : fn(...node.args.map(arg => IGNORES_TEXT.has(node.name) ? evaluateReference(arg, env) : evaluateNode(arg, env)));
         }
     }
+}
+
+// For these functions one cell is like a range of one: text in it doesn't count, where typed into the formula it would.
+const IGNORES_TEXT = new Set(['AND', 'OR', 'XOR', 'PRODUCT', 'MEDIAN', 'STDEV', 'STDEV.S', 'STDEV.P', 'VAR', 'VAR.S', 'VAR.P']);
+
+function evaluateReference(node, env) {
+    const value = evaluateNode(node, env);
+    return node.type === 'cell' ? { height: 1, width: 1, at: () => value } : value;
 }
 
 const isRange = value => typeof value === 'object' && value !== null && 'height' in value;
@@ -278,6 +286,11 @@ function numbers(args) {
         }
     }
     return found;
+}
+
+/** The same for AND, OR and XOR, where booleans do count. */
+function conditions(args) {
+    return args.flatMap(arg => isRange(arg) ? [...each(arg)].filter(value => typeof check(value) !== 'string') : [arg]).filter(value => value !== null).map(boolean);
 }
 
 const sum = values => values.reduce((total, value) => total + value, 0);
@@ -425,7 +438,7 @@ function aggregate(name, finish) {
             if (total) {
                 totals.push(total);
             } else {
-                values.push(evaluateNode(arg, env));
+                values.push(evaluateReference(arg, env));
             }
         }
         const loose = numbers(values);
@@ -539,9 +552,9 @@ const FUNCTIONS = {
         return result instanceof FormulaError && result !== ERRORS['#N/A'];
     },
     ISNA: ([value], env) => attempt(value, env) === ERRORS['#N/A'],
-    AND: (...args) => args.flatMap(arg => [...each(arg)]).filter(value => value !== null).every(boolean),
-    OR: (...args) => args.flatMap(arg => [...each(arg)]).filter(value => value !== null).some(boolean),
-    XOR: (...args) => args.flatMap(arg => [...each(arg)]).filter(value => value !== null).filter(boolean).length % 2 === 1,
+    AND: (...args) => conditions(args).every(Boolean),
+    OR: (...args) => conditions(args).some(Boolean),
+    XOR: (...args) => conditions(args).filter(Boolean).length % 2 === 1,
     NOT: value => !boolean(value),
     TRUE: () => true,
     FALSE: () => false,

@@ -95,10 +95,10 @@ function nextBreak(text, from, delimiter) {
     return text.length;
 }
 
-/** The same rules as the grid's export: what a spreadsheet would run as a formula gets an apostrophe. */
-export function field(value) {
+/** The same rules as the grid's export: what a spreadsheet would run as a formula gets an apostrophe. A number can't be one, however it is written. */
+export function field(value, isNumber = false) {
     let text = String(value ?? '');
-    if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) {
+    if (!isNumber && /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) {
         text = `'${text}`;
     }
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;

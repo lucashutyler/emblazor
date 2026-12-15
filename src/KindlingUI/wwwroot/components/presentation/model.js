@@ -1,5 +1,5 @@
 import { randomId } from '../../core/live-document.js';
-import { BLOCK_STYLES, isText, tidy } from '../../core/text/block-model.js';
+import { BLOCK_STYLES, isText, MAX_TABLE_TEXT, MAX_TEXT, tidy } from '../../core/text/block-model.js';
 import { format, lengthOf } from '../../core/text/runs.js';
 import { isImage, isLink } from '../../core/text/url.js';
 import { tidyBox } from './geometry.js';
@@ -124,8 +124,9 @@ export class DeckModel {
         }
     }
 
-    prefixes(op) {
-        return op.op === 'removeSlide' ? [`${op.slide}/`] : op.op === 'removeElement' ? [`${op.slide}/${op.element}/`] : [];
+    removes(op) {
+        const prefix = op.op === 'removeSlide' ? `${op.slide}/` : op.op === 'removeElement' ? `${op.slide}/${op.element}/` : null;
+        return prefix && (key => key.startsWith(prefix));
     }
 
     /** Changes to one slide or element that wait together are sent as one. */
@@ -229,7 +230,7 @@ function cleanImage({ source, alt }) {
 function cleanStyle(raw = {}) {
     const style = {};
     const take = (name, accept) => accept(raw?.[name]) && (style[name] = raw[name]);
-    take('fontSize', value => value >= 4 && value <= 400);
+    take('fontSize', value => typeof value === 'number' && value >= 4 && value <= 400);
     take('strokeWidth', value => typeof value === 'number' && value >= 0 && value <= 100);
     ['color', 'fill', 'stroke'].forEach(name => take(name, isColor));
     take('align', value => ['left', 'center', 'right'].includes(value));
@@ -245,7 +246,8 @@ function cleanBlock(raw) {
     if (raw?.kind === 'table') {
         const rows = Array.isArray(raw.table?.rows) ? raw.table.rows.slice(0, 200) : [];
         const width = Math.min(Array.isArray(rows[0]) ? rows[0].length : 0, 30);
-        return width === 0 ? null : tidy({ id: randomId(), kind: 'table', table: { ...(raw.table.header === true ? { header: true } : {}), rows: rows.map(row => Array.from({ length: width }, (_, c) => cleanRuns(row?.[c]))) } });
+        const budget = { left: MAX_TABLE_TEXT };
+        return width === 0 ? null : tidy({ id: randomId(), kind: 'table', table: { ...(raw.table.header === true ? { header: true } : {}), rows: rows.map(row => Array.from({ length: width }, (_, c) => cleanRuns(row?.[c], budget))) } });
     }
     if (!['paragraph', 'heading', 'listItem', 'quote', 'code'].includes(raw?.kind)) {
         return null;
@@ -261,9 +263,17 @@ function cleanBlock(raw) {
     });
 }
 
-function cleanRuns(raw) {
-    return (Array.isArray(raw) ? raw : []).slice(0, 5000).filter(run => typeof run?.text === 'string' && run.text).map(run => ({
-        text: run.text.slice(0, 32767),
+/** `budget` is how much text the rest of the block can still take. */
+function cleanRuns(raw, budget = { left: MAX_TEXT }) {
+    let left = Math.min(MAX_TEXT, budget.left);
+    const take = text => {
+        const taken = text.slice(0, left);
+        left -= taken.length;
+        budget.left -= taken.length;
+        return taken;
+    };
+    return (Array.isArray(raw) ? raw : []).slice(0, 5000).filter(run => typeof run?.text === 'string').map(run => ({ ...run, text: take(run.text) })).filter(run => run.text).map(run => ({
+        text: run.text,
         ...Object.fromEntries(['bold', 'italic', 'underline', 'strike', 'code'].filter(mark => run[mark] === true).map(mark => [mark, true])),
         ...(isLink(run.link) ? { link: run.link } : {}),
     }));

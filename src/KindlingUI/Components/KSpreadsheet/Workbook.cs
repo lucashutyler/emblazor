@@ -148,18 +148,22 @@ public sealed partial class Workbook : IWorkbookStore
             return ValueTask.FromResult<SheetAggregate?>(null);
         }
 
-        var cells = rows.Rows.Skip((int)first.Position).Take((int)(last.Position - first.Position + 1))
-            .SelectMany(r => range.ColumnIds.Select(c => r.Cells.GetValueOrDefault(c)).OfType<SheetCell>())
-            .ToList();
-        if (cells.Exists(c => c.Formula is not null))
+        var (top, bottom) = (Math.Min(first.Position, last.Position), Math.Max(first.Position, last.Position));
+        var (sum, count, min, max) = (0d, 0L, double.MaxValue, double.MinValue);
+        foreach (var cell in rows.Rows.Skip((int)top).Take((int)(bottom - top + 1)).SelectMany(r => range.ColumnIds.Select(c => r.Cells.GetValueOrDefault(c))))
         {
-            return ValueTask.FromResult<SheetAggregate?>(null);
+            if (cell?.Formula is not null)
+            {
+                return ValueTask.FromResult<SheetAggregate?>(null);
+            }
+
+            if (cell?.Value is double value)
+            {
+                (sum, count, min, max) = (sum + value, count + 1, Math.Min(min, value), Math.Max(max, value));
+            }
         }
 
-        var numbers = cells.Select(c => c.Value).OfType<double>().ToList();
-        return ValueTask.FromResult<SheetAggregate?>(numbers.Count == 0
-            ? new SheetAggregate(0, 0, null, null)
-            : new SheetAggregate(numbers.Sum(), numbers.Count, numbers.Min(), numbers.Max()));
+        return ValueTask.FromResult<SheetAggregate?>(count == 0 ? new SheetAggregate(0, 0, null, null) : new SheetAggregate(sum, count, min, max));
     }
 
     ValueTask IWorkbookStore.CommitAsync(WorkbookCommit commit, CancellationToken cancellationToken)

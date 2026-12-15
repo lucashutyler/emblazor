@@ -3,6 +3,10 @@ import { join, textOf, withFormat } from './runs.js';
 import { isImage, isLink } from './url.js';
 
 const MAX_NESTING = 20;
+const MAX_ALT = 1000;
+
+// Markers that touch would be read as one, and this is nothing to every reader of Markdown.
+const SEPARATOR = '<!-- -->';
 
 /**
  * Markdown as blocks: CommonMark's headings, paragraphs, lists, quotes, code, rules, images and inline formatting, and
@@ -111,7 +115,7 @@ export function fromMarkdown(source) {
         }
         const image = /^ {0,3}!\[((?:[^\]\\]|\\.)*)\]\(\s*(?:<([^<>\s]+)>|([^\s)<>]+))(?:\s+["'(][^)]*["')])?\s*\) *$/.exec(line);
         if (image && !open && isImage(image[2] ?? image[3])) {
-            add('image', { image: { source: image[2] ?? image[3], ...(image[1] ? { alt: image[1].replace(/\\([!-/:-@[-`{-~])/g, '$1') } : {}) } });
+            add('image', { image: { source: image[2] ?? image[3], ...(image[1] ? { alt: image[1].replace(/\\([!-/:-@[-`{-~])/g, '$1').slice(0, MAX_ALT) } : {}) } });
             continue;
         }
         if (open) {
@@ -157,6 +161,8 @@ const CLOSERS = [['***', { bold: true, italic: true }], ['___', { bold: true, it
 
 export function readInline(text, references = new Map(), depth = 0) {
     const runs = [];
+    // Markers known to have nothing to close them from here on, so each isn't looked for again.
+    const unclosed = new Set();
     let buffer = '';
     const flush = () => {
         if (buffer) {
@@ -170,6 +176,10 @@ export function readInline(text, references = new Map(), depth = 0) {
     };
     for (let i = 0; i < text.length;) {
         const rest = text.slice(i);
+        if (rest.startsWith(SEPARATOR)) {
+            i += SEPARATOR.length;
+            continue;
+        }
         const escaped = /^\\([!-/:-@[-`{-~])/.exec(rest);
         if (escaped) {
             buffer += escaped[1];
@@ -181,14 +191,18 @@ export function readInline(text, references = new Map(), depth = 0) {
             i += rest.indexOf('\n') + 1;
             continue;
         }
-        const code = /^(`+)(?!`)([\s\S]*?[^`])\1(?!`)/.exec(rest);
+        const fence = /^`*/.exec(rest)[0];
+        const code = fence && !unclosed.has(fence) ? /^(`+)(?!`)([\s\S]*?[^`])\1(?!`)/.exec(rest) : null;
+        if (fence && !code) {
+            unclosed.add(fence);
+        }
         if (code) {
             const inner = code[2].replace(/\n/g, ' ');
             add([{ text: /^ .*\S.* $/.test(inner) ? inner.slice(1, -1) : inner }], { code: true });
             i += code[0].length;
             continue;
         }
-        const address = /^<((?:https?:\/\/|mailto:)[^\s<>]+|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/i.exec(rest) ?? (/(^|[\s(])$/.test(text.slice(0, i)) ? /^(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/i.exec(rest) : null);
+        const address = /^<((?:https?:\/\/|mailto:)[^\s<>]+|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/i.exec(rest) ?? (i === 0 || /[\s(]/.test(text[i - 1]) ? /^(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/i.exec(rest) : null);
         if (address) {
             const link = address[1].includes('@') && !address[1].includes(':') ? `mailto:${address[1]}` : address[1];
             add([{ text: address[1] }], isLink(link) ? { link } : {});
@@ -205,7 +219,7 @@ export function readInline(text, references = new Map(), depth = 0) {
         const closer = depth < MAX_NESTING ? CLOSERS.find(([marker]) => rest.startsWith(marker)) : null;
         if (closer) {
             const [marker, marks] = closer;
-            const end = findCloser(text, i, marker);
+            const end = findCloser(text, i, marker, unclosed);
             if (end > 0) {
                 add(readInline(text.slice(i + marker.length, end), references, depth + 1), marks);
                 i = end + marker.length;
@@ -221,14 +235,15 @@ export function readInline(text, references = new Map(), depth = 0) {
     return join(runs);
 }
 
-function findCloser(text, start, marker) {
+function findCloser(text, start, marker, unclosed) {
     const from = start + marker.length;
     const isWord = char => char !== undefined && /[\p{L}\p{N}]/u.test(char);
-    if (!text[from] || /\s/.test(text[from]) || (marker[0] === '_' && isWord(text[start - 1]))) {
+    if (unclosed.has(marker) || !text[from] || /\s/.test(text[from]) || (marker[0] === '_' && isWord(text[start - 1]))) {
         return -1;
     }
-    for (let i = from + 1; i <= text.length - marker.length; i++) {
-        if (text[i - 1] === '\\') {
+    for (let i = from; i <= text.length - marker.length; i++) {
+        if (text[i] === '\\') {
+            i++;
             continue;
         }
         if (text[i] === '`') {
@@ -236,7 +251,7 @@ function findCloser(text, start, marker) {
             i = close > 0 ? close : i;
             continue;
         }
-        if (!text.startsWith(marker, i) || /\s/.test(text[i - 1]) || (marker[0] === '_' && isWord(text[i + marker.length]))) {
+        if (i === from || !text.startsWith(marker, i) || /\s/.test(text[i - 1]) || (marker[0] === '_' && isWord(text[i + marker.length]))) {
             continue;
         }
         // A longer run of the same character belongs to the emphasis inside, unless it closes both.
@@ -250,6 +265,7 @@ function findCloser(text, start, marker) {
         }
         return i + length - marker.length;
     }
+    unclosed.add(marker);
     return -1;
 }
 
@@ -268,7 +284,7 @@ function readLink(text, references) {
     return url ? { label: match[2], url, image: match[1] === '!', length: match[0].length + (named?.[0].length ?? 0) } : null;
 }
 
-/** Blocks as Markdown. Underlining, alignment, image widths and line breaks in tables have no equivalent and are left out. */
+/** Blocks as Markdown. Underlining, alignment, image widths, spaces before a line and line breaks in tables have no equivalent and are left out. */
 export function toMarkdown(blocks) {
     const parts = [];
     const numbers = [];
@@ -286,7 +302,7 @@ export function toMarkdown(blocks) {
 
 function writeBlock(block, numbers) {
     switch (block.kind) {
-        case 'heading': return `${'#'.repeat(block.level)} ${writeInline(block.text).replace(/\\?\n/g, ' ')}`;
+        case 'heading': return `${'#'.repeat(block.level)} ${writeInline(block.text).replace(/\\?\n/g, ' ').replace(/#(\s*)$/, '\\#$1')}`;
         case 'quote': return writeInline(block.text).split('\n').map(line => `> ${line}`).join('\n');
         case 'code': {
             const text = textOf(block.text);
@@ -304,7 +320,7 @@ function writeBlock(block, numbers) {
             const indent = '    '.repeat(level);
             return `${indent}${marker} ${startOfLine(writeInline(block.text)).replace(/\n/g, `\n${indent}    `)}`;
         }
-        default: return startOfLine(writeInline(block.text));
+        default: return startOfLine(writeInline(block.text).replace(/^ +/gm, ''));
     }
 }
 
@@ -315,11 +331,13 @@ function writeTable({ rows }) {
 
 export function writeInline(runs) {
     let result = '';
+    let endsMarked = false;
     for (const run of runs ?? []) {
         // Emphasis can't start or end with a space, so it goes outside the markers.
         const [, before, text, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(run.text);
         if (!text) {
             result += run.text.replace(/\n/g, '\\\n');
+            endsMarked = false;
             continue;
         }
         let part;
@@ -333,6 +351,12 @@ export function writeInline(runs) {
         part = run.strike ? `~~${part}~~` : part;
         part = run.bold && run.italic ? `***${part}***` : run.bold ? `**${part}**` : run.italic ? `*${part}*` : part;
         part = run.link ? `[${part}](<${run.link}>)` : part;
+        if (run.link && !before && result.endsWith('!')) {
+            result = `${result.slice(0, -1)}\\!`;
+        }
+        const isMarked = !run.link && (run.code || run.strike || run.bold || run.italic) === true;
+        result += endsMarked && isMarked && !before ? SEPARATOR : '';
+        endsMarked = isMarked && !after;
         result += `${before.replace(/\n/g, '\\\n')}${part}${after.replace(/\n/g, '\\\n')}`;
     }
     return result;

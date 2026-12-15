@@ -177,4 +177,32 @@ public class TextDocumentChangesTests
     [InlineData("data:text/html,x", false)]
     [InlineData("", false)]
     public void Links_follow_an_allow_list(string url, bool allowed) => Assert.Equal(allowed, DocumentUrl.IsLink(url));
+
+    [Fact]
+    public void A_split_that_would_go_over_the_limit_leaves_the_paragraph_whole()
+    {
+        for (var i = _document.Blocks.Count; i < TextDocument.MaxBlocks; i++)
+        {
+            _document.Add(DocumentBlock.Paragraph(""));
+        }
+
+        var answer = Save("a", 1, [Set("b2", "On", group: 1), Insert("n", "b2", "e", group: 1)]);
+
+        Assert.Equal([DropReasons.Group, DropReasons.Limit], answer.Dropped!.Select(d => d.Why));
+        Assert.Equal("One", _document.Blocks[1].Text![0].Text);
+
+        answer = Save("a", 2, [new RemoveBlock { Id = "b3", Group = 1 }, Insert("n", "b2", "e", group: 1)]);
+        Assert.Empty(answer.Dropped!);
+        Assert.Equal(TextDocument.MaxBlocks, _document.Blocks.Count);
+    }
+
+    [Fact]
+    public void Adding_a_block_after_a_change_set_gives_it_an_id_nobody_has()
+    {
+        Save("a", 1, [Insert("b4", "b3")]);
+
+        _document.Add(DocumentBlock.Paragraph("Last"));
+
+        Assert.Equal(5, _document.Blocks.Select(b => b.Id).Distinct().Count());
+    }
 }

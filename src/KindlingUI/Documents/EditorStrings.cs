@@ -40,6 +40,8 @@ public sealed record EditorStrings
     public string ClearFormat { get; init; } = "Clear formatting";
     public string CopyAgain { get; init; } = "These rows have been loaded. Copy again.";
 
+    public string MoveIncomplete { get; init; } = "The copy couldn't be saved in full, so the cells were left where they came from too.";
+
     public string Document { get; init; } = "Document";
     public string BlockStyle { get; init; } = "Style";
     public string Paragraph { get; init; } = "Paragraph";

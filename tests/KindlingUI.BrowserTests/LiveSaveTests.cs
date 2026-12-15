@@ -200,4 +200,97 @@ public sealed class LiveSaveTests(SampleServer server)
         var copy = Workbook.Load(await File.ReadAllBytesAsync(await download.PathAsync(), TestContext.Current.CancellationToken));
         Assert.Equal("reject me", copy.RowsOf(copy.Sheets[0].Id)[1].Cells[copy.Sheets[0].Columns[3].Id].Value);
     }
+
+    [Fact]
+    public async Task Undoing_more_than_one_save_can_hold_is_saved_in_parts()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var text = new string('x', 100);
+        await PasteLinesAsync(tab, "E1", text, 12000);
+        await Expect(tab.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 30000 });
+
+        await tab.Page.Keyboard.PressAsync("Delete");
+        await Expect(tab.Cell("E1")).ToHaveTextAsync("");
+        await Expect(tab.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 30000 });
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+z");
+        await Expect(tab.Cell("E1")).ToHaveTextAsync($"{text}0");
+        await Expect(tab.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 30000 });
+
+        Assert.Equal($"{text}11999", tab.StoredCell("E12000")!.Value);
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task Undoing_a_column_leaves_it_when_someone_else_has_written_in_it()
+    {
+        var first = await SpreadsheetPage.OpenAsync(server);
+        var second = await first.OpenAnotherAsync("Grace");
+        await first.SelectAsync("B1");
+        await first.Page.ClickAsync("[data-k-menu-button=table]");
+        await first.Page.GetByRole(AriaRole.Menuitem, new() { Name = "Insert column left" }).ClickAsync();
+        await Expect(second.Cell("C1")).ToHaveTextAsync("1", Synced);
+
+        await second.TypeAsync("B1", "Grace's");
+        await Expect(first.Cell("B1")).ToHaveTextAsync("Grace's", Synced);
+        await first.SelectAsync("A1");
+        await first.Page.Keyboard.PressAsync("ControlOrMeta+z");
+
+        await first.SavedAsync();
+        await Expect(first.Cell("B1")).ToHaveTextAsync("Grace's");
+        Assert.Equal("Grace's", first.StoredCell("B1")!.Value);
+    }
+
+    [Fact]
+    public async Task An_edit_made_just_before_going_back_is_saved_to_the_page_it_was_made_on()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var address = new Uri(tab.Page.Url).PathAndQuery;
+        await tab.Page.GotoAsync("/probe");
+        await tab.Page.EvaluateAsync("address => Blazor.navigateTo(address)", address);
+        await Expect(tab.Cell("A1")).ToHaveTextAsync("Item 1");
+
+        await tab.TypeAsync("A1", "Last words");
+        await tab.Page.EvaluateAsync("history.back()");
+        await Expect(tab.Root).ToHaveCountAsync(0);
+
+        for (var i = 0; i < 50 && !Equals(tab.StoredCell("A1")!.Value, "Last words"); i++)
+        {
+            await tab.Page.WaitForTimeoutAsync(100);
+        }
+
+        Assert.Equal("Last words", tab.StoredCell("A1")!.Value);
+    }
+
+    [Fact]
+    public async Task A_move_too_large_for_one_save_empties_its_source_only_once_the_copy_is_saved()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var text = new string('x', 100);
+        await PasteLinesAsync(tab, "E1", text, 4000);
+        await Expect(tab.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 30000 });
+
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+x");
+        await tab.SelectAsync("G1");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+v");
+
+        await Expect(tab.Cell("G1")).ToHaveTextAsync($"{text}0", new() { Timeout = 15000 });
+        await Expect(tab.Cell("E1")).ToHaveTextAsync("", new() { Timeout = 30000 });
+        await Expect(tab.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 30000 });
+        Assert.Equal($"{text}3999", tab.StoredCell("G4000")!.Value);
+        Assert.Null(tab.StoredCell("E4000")?.Value);
+        await tab.NoErrorsAsync();
+    }
+
+    private static async Task PasteLinesAsync(SpreadsheetPage tab, string address, string text, int count)
+    {
+        await tab.SelectAsync(address);
+        await tab.Page.EvaluateAsync("""
+            ([text, count]) => {
+                const data = new DataTransfer();
+                data.setData('text/plain', Array.from({ length: count }, (_, i) => `${text}${i}`).join('\n'));
+                document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+            }
+            """, new object[] { text, count });
+        await Expect(tab.Cell(address)).ToHaveTextAsync($"{text}0", new() { Timeout = 15000 });
+    }
 }

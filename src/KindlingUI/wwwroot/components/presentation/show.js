@@ -6,6 +6,7 @@ const STEPS = { arrowright: 1, arrowdown: 1, ' ': 1, enter: 1, pagedown: 1, n: 1
 /** Shows the slides one at a time over the whole screen, or the whole window where the browser won't give the screen. */
 export class SlideShow {
     #drawn = null;
+    #shownAt = 0;
 
     constructor({ model, classes, text, label, from, onClose }) {
         this.model = model;
@@ -52,7 +53,10 @@ export class SlideShow {
 
     draw() {
         const { slides } = this.model;
-        const at = Math.max(0, slides.findIndex(slide => slide.id === this.current));
+        const found = slides.findIndex(slide => slide.id === this.current);
+        // When someone removes the slide being shown, the one after it takes its place.
+        const at = found < 0 ? Math.min(this.#shownAt, slides.length - 1) : found;
+        this.#shownAt = Math.max(0, at);
         const slide = slides[at];
         if (!slide) {
             this.close();

@@ -1,4 +1,5 @@
 import { sendAction } from './action.js';
+import { chunk } from './chunk.js';
 import { confirmAction } from './confirm.js';
 import { SaveQueue } from './save-queue.js';
 
@@ -18,6 +19,8 @@ const LEAVE_WAIT = 1500;
 const MAX_UNDO = 200;
 const JOIN_WITHIN = 2000;
 const MAX_PART_LENGTH = 250000;
+const MAX_PART_OPERATIONS = 5000;
+const RELOAD_WAIT = 1000;
 
 /**
  * Keeps one document saved and in step with other tabs (ADR 0013). The tool owns the model and the DOM; this owns what
@@ -32,9 +35,9 @@ const MAX_PART_LENGTH = 250000;
  * - `apply(op)`: changes the model, for the tool's own, undone and other people's structural operations.
  * - `invert(op)`: the operations that undo a structural one, read before it is applied.
  * - `merge(operations, op)`: folds an operation into a waiting set, returning true when it did.
- * - `prefixes(op)`: the key prefixes a structural operation would take away from others, or [].
+ * - `removes(op)`: for an operation that takes units away, a function telling whether a key is one of them, or null.
  * - `checkOut(target)`, `checkIn(target)`, `targetOf(op)`: those operations for a target, and back.
- * - `reload()`: reads the stored version again. `changed()`: the model changed, draw it.
+ * - `reload()`: reads the stored version again. Resolves to false when that has to be tried again. `changed()`: the model changed, draw it.
  * - `state(name, message)`, `editable(on)`, `checkouts()`, `taken(target, by)`, `lost(items)`, `refused(message)`.
  */
 export class LiveDocument {
@@ -42,6 +45,8 @@ export class LiveDocument {
     #tool;
     #form;
     #fields;
+    #url = location.href;
+    #reloading = false;
     #busy = false;
     #timer = null;
     #stored = new Map();
@@ -75,12 +80,15 @@ export class LiveDocument {
         this.#form = form;
         this.#tool = tool;
         this.client = randomId();
-        this.#fields = { 'k.doc': documentId, 'k.client': this.client };
+        // By the time the last save goes out, enhanced navigation may have made this form into one of the next page's.
+        this.#fields = { _handler: new FormData(form).get('_handler'), 'k.doc': documentId, 'k.client': this.client };
         this.revision = revision;
         this.readOnly = readOnly;
         this.preview = preview;
         this.strings = strings;
         this.others = new Map();
+        /** How many of this tab's edits the server has turned down. */
+        this.lostCount = 0;
         this.#queue = new SaveQueue(tool.merge);
         this.#lastSync = this.#lastTick = Date.now();
 
@@ -142,11 +150,13 @@ export class LiveDocument {
                 this.#undo.shift();
             }
         }
-        for (const part of parts) {
-            const own = parts.length === 1 ? units : part.flatMap(op => this.#tool.explode(op) ?? []);
-            this.#enqueue(part, own, { group, urgent, guardFrom });
-        }
+        this.#enqueueParts(parts, units, { group, urgent, guardFrom });
         return true;
+    }
+
+    /** Whether the server can be asked to apply these operations all or not at all. */
+    fitsOneSet(operations) {
+        return split(operations).length === 1;
     }
 
     undo() {
@@ -244,13 +254,20 @@ export class LiveDocument {
             this.checkOut(target, { delay: Infinity });
             this.#mine.get(target).sentAt = Date.now();
         }
-        const set = this.#enqueue(missing.map(target => this.#tool.checkOut(target)), [], { urgent: true, group: missing.length > 1 });
-        missing.forEach(target => set.waited.add(target));
-        const dropped = await new Promise(resolve => set.done.push(resolve));
-        if (dropped === null || dropped.length === 0) {
-            return dropped === null ? missing : [];
+        const answers = await Promise.all(chunk(missing, MAX_PART_OPERATIONS).map(async part => {
+            const set = this.#enqueue(part.map(target => this.#tool.checkOut(target)), [], { urgent: true, group: part.length > 1 });
+            part.forEach(target => set.waited.add(target));
+            return { part, dropped: await new Promise(resolve => set.done.push(resolve)) };
+        }));
+        if (answers.some(({ dropped }) => dropped === null)) {
+            return missing;
         }
-        missing.forEach(target => this.#mine.delete(target));
+        if (answers.every(({ dropped }) => dropped.length === 0)) {
+            return [];
+        }
+        for (const { part, dropped } of answers) {
+            part.forEach(target => dropped.length > 0 ? this.#mine.delete(target) : this.checkIn(target));
+        }
         const taken = missing.filter(target => this.others.has(target));
         return taken.length > 0 ? taken : missing;
     }
@@ -289,6 +306,23 @@ export class LiveDocument {
         return null;
     }
 
+    /** Reads the stored version again, for as long as it takes. */
+    async reload() {
+        if (this.#reloading) {
+            this.#needsReload = true;
+            return;
+        }
+        this.#reloading = true;
+        this.#needsReload = false;
+        for (let wait = RELOAD_WAIT; !this.#abort.signal.aborted && !this.#stopped && await this.#tool.reload() === false; wait = Math.min(wait * 2, MAX_BACKOFF)) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+        }
+        this.#reloading = false;
+        if (this.#needsReload && !this.hasUnsavedStructure) {
+            await this.reload();
+        }
+    }
+
     dispose() {
         this.#sendLast();
         clearInterval(this.#timer);
@@ -325,6 +359,12 @@ export class LiveDocument {
         return changed;
     }
 
+    #enqueueParts(parts, units, options) {
+        for (const part of parts) {
+            this.#enqueue(part, parts.length === 1 ? units : part.flatMap(op => this.#tool.explode(op) ?? []), options);
+        }
+    }
+
     #enqueue(operations, units, { group = false, urgent = false, guardFrom = null }) {
         if (this.preview) {
             this.#stored.clear();
@@ -352,7 +392,8 @@ export class LiveDocument {
         const operations = step.operations.flatMap(op => {
             const units = this.#tool.explode(op);
             if (units === null) {
-                const taken = this.#tool.prefixes(op).some(prefix => [...this.#foreign].some(([key, clock]) => clock > step.clock && key.startsWith(prefix)));
+                const removes = this.#tool.removes(op);
+                const taken = removes !== null && [...this.#foreign].some(([key, clock]) => clock > step.clock && removes(key));
                 skipped += taken ? 1 : 0;
                 return taken ? [] : [op];
             }
@@ -363,8 +404,10 @@ export class LiveDocument {
         if (operations.length > 0) {
             const inverse = [];
             const units = this.#perform(operations, inverse);
-            to.push({ operations: inverse, group: step.group, clock: this.#clock });
-            this.#enqueue(operations, units, { group: step.group });
+            const parts = split(operations);
+            const group = step.group && parts.length === 1;
+            to.push({ operations: inverse, group, clock: this.#clock });
+            this.#enqueueParts(parts, units, { group });
             this.#tool.changed();
         }
         return { operations, skipped };
@@ -433,8 +476,7 @@ export class LiveDocument {
             this.#report();
         }
         if (this.#needsReload && !this.hasUnsavedStructure) {
-            this.#needsReload = false;
-            await this.#tool.reload();
+            await this.reload();
         }
         if (this.#failures === 0 || this.#retryAt === 0) {
             this.#pump();
@@ -475,7 +517,7 @@ export class LiveDocument {
     }
 
     #send(fields, options) {
-        return sendAction(this.#form, { ...this.#fields, ...fields }, { quiet: true, followRedirect: false, recoverToken: true, ...options });
+        return sendAction(this.#form, { ...this.#fields, ...fields }, { quiet: true, followRedirect: false, recoverToken: true, url: this.#url, ...options });
     }
 
     #check(result) {
@@ -543,8 +585,7 @@ export class LiveDocument {
             this.#tool.changed();
         }
         if (this.#needsReload && !this.#busy && !this.hasUnsavedStructure) {
-            this.#needsReload = false;
-            void this.#tool.reload();
+            void this.reload();
         }
     }
 
@@ -630,6 +671,7 @@ export class LiveDocument {
         }
         set.done.forEach(resolve => resolve((lost.checkOuts ?? []).filter(op => set.waited.has(this.#tool.targetOf(op)))));
         if (lost.length > 0) {
+            this.lostCount += lost.length;
             this.#tool.lost(lost);
         }
     }
@@ -713,15 +755,12 @@ export class LiveDocument {
     }
 }
 
+/** Divides operations into what one change set can hold, and those that list many cells with them. */
 function split(operations) {
-    if (operations.length === 1) {
-        return [operations];
-    }
     const parts = [[]];
     let length = 0;
-    for (const operation of operations) {
-        const own = JSON.stringify(operation).length;
-        if (length > 0 && length + own > MAX_PART_LENGTH) {
+    for (const { operation, own } of operations.flatMap(divide)) {
+        if (length > 0 && (length + own > MAX_PART_LENGTH || parts.at(-1).length === MAX_PART_OPERATIONS)) {
             parts.push([]);
             length = 0;
         }
@@ -729,6 +768,15 @@ function split(operations) {
         length += own;
     }
     return parts;
+}
+
+function divide(operation) {
+    const own = JSON.stringify(operation).length;
+    if (own <= MAX_PART_LENGTH || !(operation.cells?.length > 1)) {
+        return [{ operation, own }];
+    }
+    const half = Math.ceil(operation.cells.length / 2);
+    return chunk(operation.cells, half).flatMap(cells => divide({ ...operation, cells }));
 }
 
 export function randomId(length = 10) {

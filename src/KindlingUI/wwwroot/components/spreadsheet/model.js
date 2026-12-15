@@ -1,3 +1,5 @@
+import { chunk } from '../../core/chunk.js';
+
 const MAX_CACHED_ROWS = 100000;
 
 export const SIZE = '#size';
@@ -216,9 +218,14 @@ export class WorkbookModel {
         }
     }
 
-    prefixes(op) {
-        const at = `${op.sheet}/`;
-        return op.op === 'deleteRows' ? op.rows.map(row => `${at}${row}/`) : op.op === 'deleteSheet' ? [at] : [];
+    removes(op) {
+        const ids = new Set(op.op === 'deleteRows' ? op.rows : op.columns);
+        switch (op.op) {
+            case 'deleteSheet': return key => key.startsWith(`${op.sheet}/`);
+            case 'deleteRows': return key => key.startsWith(`${op.sheet}/`) && ids.has(key.split('/')[1]);
+            case 'deleteCols': return key => key.startsWith(`${op.sheet}/`) && ids.has(key.split('/')[2]?.replace(/#f$/, ''));
+            default: return null;
+        }
     }
 
     /** Folds an edit into the last waiting operation when that says nothing about order. */
@@ -456,10 +463,6 @@ class Sheet {
         }
         return chunk(cells, 2000).map(part => ({ op: 'cells', sheet: this.id, cells: part }));
     }
-}
-
-export function chunk(items, size) {
-    return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 }
 
 function countBelow(sorted, position) {

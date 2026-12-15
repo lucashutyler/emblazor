@@ -35,6 +35,7 @@ public partial class KPresentation : WholeDocumentToolBase<Deck>
     private object ClientClasses() => new
     {
         Slide = Slot(Theme.Deck.Slide, Classes?.Slide),
+        PrintedNotes = Slot(Theme.Deck.PrintedNotes, Classes?.PrintedNotes),
         SlideItem = Slot(Theme.Deck.SlideItem, Classes?.SlideItem),
         Input = Theme.TextField.Input,
         Button = Slot(Theme.Editor.NoticeButton, Classes?.Editor?.NoticeButton),

@@ -441,4 +441,51 @@ public sealed class SpreadsheetTests(SampleServer server)
         await Expect(page.Locator("[data-k-document=ledger] tbody th").First).ToHaveTextAsync("101");
         await Expect(page.Locator("[data-k-document=budget] tbody th").First).ToHaveTextAsync("1");
     }
+
+    [Fact]
+    public async Task A_formula_taken_to_another_sheet_still_means_what_it_meant()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        await tab.TypeAsync("E1", "=SUM(Second!A1:A2,B1:B3)");
+        await Expect(tab.Cell("E1")).ToHaveTextAsync("6");
+        await tab.SelectAsync("E1");
+        await Expect(tab.FormulaBar).ToHaveValueAsync("=SUM(Second!A1:A2,B1:B3)");
+
+        await tab.SelectAsync("B3", "C3");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+c");
+        await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Add sheet" }).ClickAsync();
+        await tab.SelectAsync("B7");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+v");
+        await Expect(tab.Cell("C7")).ToHaveTextAsync("6");
+        await tab.SelectAsync("C7");
+        await Expect(tab.FormulaBar).ToHaveValueAsync("=B7*2");
+
+        await tab.Page.GetByRole(AriaRole.Tab, new() { Name = "First" }).ClickAsync();
+        await tab.SelectAsync("C4");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+x");
+        await tab.Page.GetByRole(AriaRole.Tab, new() { Name = "Sheet 3" }).ClickAsync();
+        await tab.SelectAsync("A1");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+v");
+        await Expect(tab.Cell("A1")).ToHaveTextAsync("8");
+        await tab.SelectAsync("A1");
+        await Expect(tab.FormulaBar).ToHaveValueAsync("=First!B4*2");
+        await tab.NoErrorsAsync();
+    }
+
+    [Fact]
+    public async Task A_copied_formula_counts_from_where_its_cell_is_by_then()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        await tab.SelectAsync("C5");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+c");
+        await tab.SelectAsync("A2");
+        await RunAsync(tab, "table", "Insert row above");
+        await Expect(tab.Cell("A6")).ToHaveTextAsync("Item 5");
+
+        await tab.SelectAsync("C7");
+        await tab.Page.Keyboard.PressAsync("ControlOrMeta+v");
+
+        await tab.SelectAsync("C7");
+        await Expect(tab.FormulaBar).ToHaveValueAsync("=B7*2");
+    }
 }

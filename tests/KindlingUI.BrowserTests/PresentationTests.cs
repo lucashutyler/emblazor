@@ -403,13 +403,31 @@ public sealed class PresentationTests(SampleServer server)
         var tab = await PresentationPage.OpenAsync(server);
         await tab.Element("body").FocusAsync();
         await tab.Page.Keyboard.PressAsync("Delete");
+        await tab.Root.GetByRole(AriaRole.Textbox, new() { Name = "Speaker notes" }).FillAsync("Breathe");
         await tab.Page.EvaluateAsync("dispatchEvent(new Event('beforeprint'))");
 
         await tab.Page.EmulateMediaAsync(new() { Media = Media.Print });
 
         await Expect(tab.Root.Locator("[data-k-slide-page]")).ToHaveCountAsync(3);
-        await Expect(tab.Root.Locator("[data-k-slide-page]").First).ToHaveTextAsync("Title");
+        await Expect(tab.Root.Locator("[data-k-slide-page] [data-k-slide]").First).ToHaveTextAsync("Title");
+        await Expect(tab.Root.Locator("[data-k-slide-page]").First.GetByText("Breathe")).ToBeVisibleAsync();
         await Expect(tab.Root.Locator("[data-k-slide-page]").First).ToBeVisibleAsync();
         await Expect(tab.Root.Locator("[data-k-slot=app]")).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task A_slide_show_goes_on_from_the_same_place_when_its_slide_is_removed()
+    {
+        var first = await PresentationPage.OpenAsync(server);
+        var second = await first.OpenAnotherAsync("Grace");
+        await first.Slides.Nth(1).ClickAsync();
+        await first.Page.ClickAsync("[data-k-command=present]");
+        var show = first.Page.Locator("[data-k-deck-show]");
+        await Expect(show.Locator("[aria-live]")).ToHaveTextAsync("Slide 2 of 3");
+
+        await second.Slides.Nth(1).ClickAsync();
+        await second.Page.Keyboard.PressAsync("Delete");
+
+        await Expect(show.Locator("[aria-live]")).ToHaveTextAsync("Slide 2 of 2", new() { Timeout = 15000 });
     }
 }

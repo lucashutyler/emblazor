@@ -54,15 +54,14 @@ public sealed class Deck
     public Deck Add(Slide slide)
     {
         ArgumentNullException.ThrowIfNull(slide);
-        var number = Stored.Count + 1;
         var added = slide with
         {
-            Id = slide.Id.Length > 0 ? slide.Id : $"s{number}",
-            Elements = slide.Elements.Select((element, e) => element with
+            Id = slide.Id.Length > 0 ? slide.Id : FreeIds("s", Stored.Select(s => s.Id))(Stored.Count + 1),
+            Elements = WithIds(slide.Elements, e => e.Id, "e", (element, id) => element with
             {
-                Id = element.Id.Length > 0 ? element.Id : $"e{e + 1}",
-                Text = element.Text?.Select((block, b) => block.Id.Length > 0 ? block : block with { Id = $"b{b + 1}" }).ToList(),
-            }).ToList(),
+                Id = id,
+                Text = element.Text is null ? null : WithIds(element.Text, b => b.Id, "b", (block, blockId) => block with { Id = blockId }),
+            }),
         };
         if (!added.IsValid || Stored.Exists(s => s.Id == added.Id) || Stored.Count >= MaxSlides)
         {
@@ -71,6 +70,27 @@ public sealed class Deck
 
         Stored.Add(StoredSlide.From(added, 0, null));
         return this;
+    }
+
+    private static List<T> WithIds<T>(IReadOnlyList<T> items, Func<T, string> idOf, string prefix, Func<T, string, T> withId)
+    {
+        var free = FreeIds(prefix, items.Select(idOf));
+        return items.Select((item, i) => withId(item, idOf(item) is { Length: > 0 } id ? id : free(i + 1))).ToList();
+    }
+
+    /// <summary>Gives out the first id from a number on that isn't taken, and takes it.</summary>
+    private static Func<int, string> FreeIds(string prefix, IEnumerable<string> existing)
+    {
+        var taken = existing.ToHashSet(StringComparer.Ordinal);
+        return from =>
+        {
+            while (!taken.Add($"{prefix}{from}"))
+            {
+                from++;
+            }
+
+            return $"{prefix}{from}";
+        };
     }
 
     private sealed record StoredDeck

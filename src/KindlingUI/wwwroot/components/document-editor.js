@@ -53,7 +53,7 @@ class DocumentEditor {
         if (embedded) {
             this.#show();
         } else {
-            void this.#reload();
+            void this.live.reload();
         }
     }
 
@@ -96,7 +96,7 @@ class DocumentEditor {
             explode: op => op.op === 'setBlock' ? [{ key: `${op.block.id}/`, value: op.block, item: 0 }] : null,
             implode: units => units.filter(({ value }) => value).map(({ value }) => ({ op: 'setBlock', block: value })),
             invert: op => model.invert(op),
-            prefixes: op => op.op === 'removeBlock' ? [`${op.id}/`] : [],
+            removes: op => op.op === 'removeBlock' ? key => key === `${op.id}/` : null,
             apply: op => model.apply(op),
             checkOut: id => ({ op: 'checkout', id }),
             checkIn: id => ({ op: 'checkin', id }),
@@ -124,16 +124,12 @@ class DocumentEditor {
     async #reload() {
         const data = await this.live.request('load', {});
         if (!data?.content || this.live.hasUnsavedStructure) {
-            setTimeout(() => this.#abort.signal.aborted || this.#reload(), 1000);
-            return;
+            return false;
         }
+        // What isn't saved yet stays as it was typed.
+        const kept = data.content.blocks.filter(block => this.live.hasUnsaved(`${block.id}/`)).map(block => this.live.settleRead(`${block.id}/`, block));
         this.model.adopt(data.content.blocks);
-        for (const block of data.content.blocks) {
-            // What isn't saved yet stays as it was typed.
-            if (this.live.hasUnsaved(`${block.id}/`)) {
-                this.model.set(this.live.settleRead(`${block.id}/`, block));
-            }
-        }
+        kept.forEach(block => block && this.model.set(block));
         this.surface.sync();
         if (!this.#loaded) {
             this.#show();
@@ -205,7 +201,7 @@ class DocumentEditor {
     #commit(operations, join) {
         const structural = operations.filter(op => op.op !== 'setBlock');
         const created = operations.filter(op => op.op === 'insertBlock').map(op => op.block.id);
-        if (!this.live.edit(operations, { group: operations.length > 1, join })) {
+        if (!this.live.edit(operations, { group: operations.length > 1, join: operations.some(op => op.op !== 'setBlock') ? null : join })) {
             return false;
         }
         for (const { id } of structural.filter(op => op.op === 'removeBlock')) {

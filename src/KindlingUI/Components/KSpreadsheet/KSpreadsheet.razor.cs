@@ -13,6 +13,7 @@ namespace KindlingUI;
 public partial class KSpreadsheet : DocumentToolBase
 {
     private const int InitialRows = 100;
+    private const int MaxAttempts = 3;
     private const int StaticColumns = 26;
     private const int MaxFormulaRows = 5000;
 
@@ -54,21 +55,49 @@ public partial class KSpreadsheet : DocumentToolBase
             return;
         }
 
-        var store = await DocumentProvider(Aborted);
-        _header = await store.GetHeaderAsync(Aborted);
-        if (_header.Sheets.Count == 0)
+        // As for a read: the header and the rows have to be of one revision, or the first sync would apply changes twice.
+        for (var attempt = 1; ; attempt++)
         {
-            throw new InvalidOperationException($"The workbook '{DocumentId}' has no sheets. Add one with Workbook.AddSheet.");
-        }
+            var store = await DocumentProvider(Aborted);
+            _header = await store.GetHeaderAsync(Aborted);
+            if (_header.Sheets.Count == 0)
+            {
+                throw new InvalidOperationException($"The workbook '{DocumentId}' has no sheets. Add one with Workbook.AddSheet.");
+            }
 
+            try
+            {
+                await ReadPageAsync(store, _header);
+            }
+            catch (Exception) when (attempt < MaxAttempts && !Aborted.IsCancellationRequested)
+            {
+                if (await HasChangedAsync(store, _header))
+                {
+                    continue;
+                }
+
+                throw;
+            }
+
+            if (attempt == MaxAttempts || !await HasChangedAsync(store, _header))
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task<bool> HasChangedAsync(IWorkbookStore store, WorkbookHeader header) => (await store.GetHeaderAsync(Aborted)).Revision != header.Revision;
+
+    private async Task ReadPageAsync(IWorkbookStore store, WorkbookHeader header)
+    {
         var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
-        _sheet = _header.Sheets.FirstOrDefault(s => s.Id == query.GetValueOrDefault(QueryPrefix + "sheet")) ?? _header.Sheets[0];
+        _sheet = header.Sheets.FirstOrDefault(s => s.Id == query.GetValueOrDefault(QueryPrefix + "sheet")) ?? header.Sheets[0];
         var top = Math.Min(ParsePosition(query.GetValueOrDefault(QueryPrefix + "row")), Math.Max(0, _sheet.RowCount - 1));
         _left = (int)Math.Min(ParsePosition(query.GetValueOrDefault(QueryPrefix + "col")), Math.Max(0, _sheet.Columns.Count - 1));
-        _range = await ReadRangeAsync(store, _header, _sheet, top, InitialRows);
+        _range = await ReadRangeAsync(store, header, _sheet, top, InitialRows);
         if (IsStaticPreview)
         {
-            _range = await ReadPreviewAsync(store, _header, _range);
+            _range = await ReadPreviewAsync(store, header, _range);
         }
     }
 
@@ -123,14 +152,30 @@ public partial class KSpreadsheet : DocumentToolBase
         };
 
         // The parts of an answer are separate reads, so one that a save slipped into is read again.
-        for (var attempt = 0; attempt < 3; attempt++)
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var store = await DocumentProvider(Aborted);
             var header = await store.GetHeaderAsync(Aborted);
             var state = SyncState.Parse(header.SyncState);
-            var changes = await WorkbookSync.ChangesSinceAsync(store, state, client, since, Aborted);
-            var answer = read is null ? new RangeAnswer() : await read(store, header);
-            if ((await store.GetHeaderAsync(Aborted)).Revision != header.Revision)
+            IReadOnlyList<LoggedChange>? changes;
+            RangeAnswer answer;
+            try
+            {
+                changes = await WorkbookSync.ChangesSinceAsync(store, state, client, since, Aborted);
+                answer = read is null ? new RangeAnswer() : await read(store, header);
+            }
+            catch (Exception) when (!Aborted.IsCancellationRequested)
+            {
+                // A store may fail on a sheet that was deleted after the header was read.
+                if (await HasChangedAsync(store, header))
+                {
+                    continue;
+                }
+
+                throw;
+            }
+
+            if (await HasChangedAsync(store, header))
             {
                 continue;
             }
@@ -176,16 +221,19 @@ public partial class KSpreadsheet : DocumentToolBase
     private static Func<IWorkbookStore, WorkbookHeader, Task<RangeAnswer>> ParseAggregate(KindlingAction action)
     {
         var columns = action.Single("k.columns")?.Split(' ') ?? [];
-        if (columns.Length is 0 or > Workbook.MaxColumns || !columns.All(DocumentJson.IsId))
+        if (columns.Length is 0 or > Workbook.MaxColumns || !columns.All(DocumentJson.IsId) || columns.Distinct(StringComparer.Ordinal).Count() != columns.Length)
         {
             throw new BadRequestException("The columns aren't valid.");
         }
 
         var query = new SheetRangeQuery(ParseId(action, "k.sheet"), ParseId(action, "k.first"), ParseId(action, "k.last"), columns);
-        return async (store, header) => new RangeAnswer
+        return async (store, header) =>
         {
-            Sheet = query.SheetId,
-            Aggregate = header.Sheets.Any(s => s.Id == query.SheetId) ? await store.AggregateAsync(query) : null,
+            var sheet = header.Sheets.FirstOrDefault(s => s.Id == query.SheetId);
+            var total = sheet is not null && columns.All(id => sheet.Columns.Any(c => c.Id == id)) ? await store.AggregateAsync(query) : null;
+
+            // A sum too large for a number can't be sent. Without a total the formula shows that it has none.
+            return new RangeAnswer { Sheet = query.SheetId, Aggregate = total is { } found && double.IsFinite(found.Sum) ? found : null };
         };
     }
 

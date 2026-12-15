@@ -326,4 +326,30 @@ public class WorkbookChangesTests
     [Fact]
     public void A_formula_in_a_new_sheet_cannot_refer_to_one_that_is_not_there() =>
         Assert.Contains("Nowhere", Assert.Throws<ArgumentException>(() => _workbook.AddSheet("Plan", [["=Nowhere!A1"]])).Message);
+
+    [Fact]
+    public void A_group_that_would_leave_no_columns_or_too_many_changes_nothing()
+    {
+        var none = Save("a", 1, [Set("r1", "c2", 1, group: 1), new DeleteColumns { Sheet = "s1", Columns = ["c1", "c2", "c3"], Group = 1 }]);
+        var many = Save("a", 2, [Set("r1", "c2", 1, group: 1), new InsertColumns { Sheet = "s1", Columns = Enumerable.Range(0, Workbook.MaxColumns - 2).Select(i => $"n{i}").ToList(), Group = 1 }]);
+
+        Assert.Equal([DropReasons.Group, DropReasons.Limit], none.Dropped!.Select(d => d.Why));
+        Assert.Equal([DropReasons.Group, DropReasons.Limit], many.Dropped!.Select(d => d.Why));
+        Assert.Equal(1200d, Value("r1", "c2"));
+    }
+
+    [Theory]
+    [InlineData("""[{"op":"cells","sheet":"s1","cells":[null]}]""")]
+    [InlineData("""[{"op":"results","sheet":"s1","cells":[null]}]""")]
+    [InlineData("""[{"op":"format","sheet":"s1","cells":[["r1","c1"]],"format":{"align":"center, right"}}]""")]
+    public void Malformed_operations_are_refused_rather_than_failing(string json) =>
+        Assert.Throws<BadRequestException>(() => ChangeRequest.ParseOperations<SheetOperation>(System.Text.Encoding.UTF8.GetBytes(json), o => o.IsValid()));
+
+    [Fact]
+    public void A_date_outside_a_calendar_is_still_shown()
+    {
+        var cell = new SheetCell { Value = 80000d, Format = new() { Number = SheetNumberFormat.Date } };
+
+        Assert.Equal("01/11/2119", SheetCellText.Format(cell, System.Globalization.CultureInfo.GetCultureInfo("ar-SA")));
+    }
 }
