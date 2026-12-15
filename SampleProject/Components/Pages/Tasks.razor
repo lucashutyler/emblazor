@@ -1,0 +1,8 @@
+@page "/tasks"
+@inject Workspace Workspace
+
+<PageTitle>Tasks · @Workspace.Settings.Name</PageTitle>
+
+<PageHeader Title="Tasks" Lead="Double-click a cell to change it. Sorting and filters are kept in the address, so a view can be shared." />
+
+<TaskGrid />

@@ -35,6 +35,7 @@ src/
       components/              Per-component enhancement modules
       emblazor.css             Theme tokens and base styles
   Emblazor.Analyzers/          Roslyn analyzers, packed into the Emblazor package
+SampleProject/                 Starter app on the Default theme: small, complete, meant to be copied
 samples/
   Emblazor.Sample/             Static SSR app on the Default theme that exercises every component
   Emblazor.Sample.Bootstrap/   Bootstrap integration

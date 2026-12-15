@@ -137,7 +137,7 @@ dialog[data-e-confirm] {
 
 /* ── 2. Default theme tokens ──────────────────────────────────────────────────────────────────── */
 
-:root {
+:where(:root) {
     --e-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --e-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --e-radius: 0.5rem;
@@ -177,7 +177,7 @@ dialog[data-e-confirm] {
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not([data-e-mode="light"]):not(.light) {
+    :where(:root:not([data-e-mode="light"]):not(.light)) {
         color-scheme: dark;
         --e-bg: #09090b;
         --e-fg: #fafafa;
@@ -205,8 +205,7 @@ dialog[data-e-confirm] {
     }
 }
 
-:root[data-e-mode="dark"],
-:root.dark {
+:where(:root[data-e-mode="dark"], :root.dark) {
     color-scheme: dark;
     --e-bg: #09090b;
     --e-fg: #fafafa;
@@ -2613,7 +2612,7 @@ a.e-stepper__link:hover .e-stepper__title {
 
 /* ── Default theme: Chart ── */
 
-:root {
+:where(:root) {
     --e-chart-1: #257de0;
     --e-chart-2: #f47230;
     --e-chart-3: #00b894;
@@ -2623,7 +2622,7 @@ a.e-stepper__link:hover .e-stepper__title {
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not([data-e-mode="light"]):not(.light) {
+    :where(:root:not([data-e-mode="light"]):not(.light)) {
         --e-chart-1: #338ced;
         --e-chart-2: #e76624;
         --e-chart-3: #00a888;
@@ -2633,8 +2632,7 @@ a.e-stepper__link:hover .e-stepper__title {
     }
 }
 
-:root[data-e-mode="dark"],
-:root.dark {
+:where(:root[data-e-mode="dark"], :root.dark) {
     --e-chart-1: #338ced;
     --e-chart-2: #e76624;
     --e-chart-3: #00a888;

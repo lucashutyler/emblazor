@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <!-- Outside this repository, replace both with the Emblazor package, which includes the analyzer. -->
+  <ItemGroup>
+    <ProjectReference Include="../src/Emblazor/Emblazor.csproj" />
+    <ProjectReference Include="../src/Emblazor.Analyzers/Emblazor.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

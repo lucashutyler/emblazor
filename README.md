@@ -224,6 +224,18 @@ How the pieces fit:
 
 Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing Emblazor components with the framework's own markup on the same page. The [theming guide](docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
 
+## Start from a working app
+
+[`SampleProject`](SampleProject) is a small, complete app to learn from or copy: projects, tasks and people, with a
+brief and a budget people can edit together. It's built from an empty project with Emblazor's components, its own
+colors and no JavaScript, and it keeps its data in a folder, so there's nothing to install.
+
+```bash
+dotnet run --project SampleProject
+```
+
+Then open http://localhost:5190.
+
 ## Run the gallery locally
 
 `samples/Emblazor.Sample` is the gallery behind the live demo: every component with live demos, code and API

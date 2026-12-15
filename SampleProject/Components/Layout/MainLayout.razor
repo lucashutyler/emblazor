@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+@inject Workspace Workspace
+
+<EAppShell Sticky SidebarWidth="15rem">
+    <Header>
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">@Icons.Check</span>
+            @Workspace.Settings.Name
+        </a>
+        <EButton Size="ButtonSize.Small" OpenDialog="new-task">New task</EButton>
+    </Header>
+    <Sidebar>
+        <ENavMenu AriaLabel="Main">
+            <ENavLink Href="/" Match="NavLinkMatch.All" Icon="Icons.Home">Overview</ENavLink>
+            <ENavLink Href="/projects" Icon="Icons.Folder">Projects</ENavLink>
+            <ENavLink Href="/tasks" Icon="Icons.List" Badge="@OpenTasks">Tasks</ENavLink>
+            <ENavLink Href="/people" Icon="Icons.People">People</ENavLink>
+            <ENavLink Href="/settings" Icon="Icons.Settings">Settings</ENavLink>
+        </ENavMenu>
+    </Sidebar>
+    <ChildContent>
+        @Body
+    </ChildContent>
+</EAppShell>
+
+<NewTaskDialog />
+
+@code {
+    private string? OpenTasks => Workspace.Tasks.Count(t => t.Status != WorkStatus.Done) is > 0 and var count ? count.ToString() : null;
+}
