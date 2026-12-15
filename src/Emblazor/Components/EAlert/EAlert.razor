@@ -1,0 +1,51 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+
+@EmblazorAssetsFragment
+<div @attributes="AdditionalAttributes" class="@AlertClass" role="@(IsUrgent ? "alert" : "status")" data-level="@Level.ToString().ToLowerInvariant()"
+     data-e="@(Dismissible ? "alert" : null)">
+    @if (Icon is not null)
+    {
+        <span class="@Slot(Theme.Alert.Icon, Classes?.Icon)" aria-hidden="true">@Icon</span>
+    }
+    <div class="@Slot(Theme.Alert.Content, Classes?.Content)">
+        @if (Title is not null)
+        {
+            <div class="@Slot(Theme.Alert.Title, Classes?.Title)">@Title</div>
+        }
+        @if (ChildContent is not null)
+        {
+            <div class="@Slot(Theme.Alert.Description, Classes?.Description)" data-e-alert-description>@ChildContent</div>
+        }
+    </div>
+    @if (Dismissible)
+    {
+        <button type="button" class="@Slot(Theme.Alert.Dismiss, Classes?.Dismiss)" aria-label="@Strings.Dismiss" hidden data-e-dismiss>
+            <span aria-hidden="true" data-e-glyph>✕</span>
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>How important the message is. Warnings and errors are announced right away (<c>role="alert"</c>); the others politely.</summary>
+    [Parameter] public AlertLevel Level { get; set; } = AlertLevel.Info;
+
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The message.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A decorative icon shown before the message, such as an SVG.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    /// <summary>Adds a button that hides the alert in the browser. It needs JavaScript, so it's hidden until the runtime starts.</summary>
+    [Parameter] public bool Dismissible { get; set; }
+
+    [Parameter] public AlertClasses? Classes { get; set; }
+
+    private bool IsUrgent => Level is AlertLevel.Warning or AlertLevel.Error;
+
+    private string? AlertClass => Css.Join(
+        RootClass(Theme.Alert.Root, Classes?.Root),
+        Slot(Theme.Alert.Level(Level), Classes?.Level(Level)));
+}

@@ -1,0 +1,49 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+
+@EmblazorAssetsFragment
+<div @attributes="AdditionalAttributes" class="@RootClass(Theme.Progress.Root, Classes?.Root)" data-state="@(Value is null ? "indeterminate" : "determinate")">
+    @if (Label is not null)
+    {
+        <div class="@Slot(Theme.Progress.Header, Classes?.Header)">
+            <label for="@_id" class="@Slot(Theme.Progress.Label, Classes?.Label)">@Label</label>
+            @if (Percent is { } percent)
+            {
+                <span class="@Slot(Theme.Progress.Value, Classes?.Value)" aria-hidden="true">@percent</span>
+            }
+        </div>
+    }
+    <progress id="@_id" class="@Slot(Theme.Progress.Bar, Classes?.Bar)" value="@ClampedValue?.ToString(CultureInfo.InvariantCulture)"
+              max="@Max.ToString(CultureInfo.InvariantCulture)" aria-label="@(Label is null ? AriaLabel ?? Strings.Loading : null)">@Percent</progress>
+</div>
+
+@code {
+    private string _id = "";
+
+    /// <summary>How much is done, from 0 to <see cref="Max"/>. Leave it null while the amount isn't known, for an indeterminate bar.</summary>
+    [Parameter] public double? Value { get; set; }
+
+    [Parameter] public double Max { get; set; } = 100;
+
+    /// <summary>A visible label above the bar, shown with the percentage done.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Names the bar for assistive technology when there's no <see cref="Label"/>. Defaults to the Loading string.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    [Parameter] public ProgressClasses? Classes { get; set; }
+
+    private double? ClampedValue => Value is { } value ? Math.Clamp(value, 0, Max) : null;
+
+    private string? Percent => ClampedValue is { } value ? (value / Max).ToString("P0", CultureInfo.CurrentCulture) : null;
+
+    protected override void OnInitialized() => _id = NewId("eprogress");
+
+    protected override void OnParametersSet()
+    {
+        if (!(Max > 0) || double.IsInfinity(Max))
+        {
+            throw new ArgumentOutOfRangeException(nameof(Max), Max, "Max must be a positive number.");
+        }
+    }
+}

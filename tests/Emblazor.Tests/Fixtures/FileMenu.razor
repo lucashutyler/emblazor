@@ -1,0 +1,17 @@
+<EMenu Name="file" Text="File" Classes="Classes">
+    <EMenuLabel>Document</EMenuLabel>
+    <EMenuItem Href="/open">Open</EMenuItem>
+    <EMenuItem Href="/share" Disabled>Share</EMenuItem>
+    <EMenuItem Name="archive" OnClick="Run">Archive</EMenuItem>
+    <EMenuItem Name="lock" OnClick="Run" Disabled>Lock</EMenuItem>
+    <EMenuDivider />
+    <EMenuItem Name="delete" OnClick="Run" Danger Confirm="Delete the file?">Delete</EMenuItem>
+</EMenu>
+
+@code {
+    [Parameter] public MenuClasses? Classes { get; set; }
+
+    private static void Run()
+    {
+    }
+}

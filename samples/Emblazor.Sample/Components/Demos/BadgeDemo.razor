@@ -1,0 +1,26 @@
+@page "/components/badge"
+@attribute [Demo("Badge", DemoCategory.Feedback, Description = "A small label for a status or a count.")]
+
+<DemoPage>
+    <DemoSection Title="Variants" Snippet="variants">
+        @* snippet:variants *@
+        <div class="demo-row">
+            <EBadge>New</EBadge>
+            <EBadge Variant="BadgeVariant.Secondary">Draft</EBadge>
+            <EBadge Variant="BadgeVariant.Outline">v2.1</EBadge>
+            <EBadge Variant="BadgeVariant.Success">Active</EBadge>
+            <EBadge Variant="BadgeVariant.Warning">Pending</EBadge>
+            <EBadge Variant="BadgeVariant.Danger">Overdue</EBadge>
+            <EBadge Variant="BadgeVariant.Info">Beta</EBadge>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="In context" Snippet="context">
+        @* snippet:context *@
+        <p>Inbox <EBadge Variant="BadgeVariant.Secondary">12</EBadge></p>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(EBadge)" />
+</DemoPage>

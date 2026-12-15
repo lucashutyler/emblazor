@@ -34,16 +34,16 @@ consumer's own `IWorkbookStore` (0012) it goes through the store's header and lo
 both take the same revision: a store writes a change set in one transaction, and a one-value document needs `Revision`
 in a column used as a concurrency token.
 
-**Three actions** on the component's form, each with the usual token and header, `k.doc` (which must equal the
-component's `DocumentId` on this request) and `k.client`, a random id made when the page loads.
+**Three actions** on the component's form, each with the usual token and header, `e.doc` (which must equal the
+component's `DocumentId` on this request) and `e.client`, a random id made when the page loads.
 
-*Save.* `k.seq` is this tab's change-set number, `k.since` the last revision it has synced to, `k.from` the revision
-it had synced to when the oldest edit in the set was made, and `k.ops` a JSON file part: its length is known before it
+*Save.* `e.seq` is this tab's change-set number, `e.since` the last revision it has synced to, `e.from` the revision
+it had synced to when the oldest edit in the set was made, and `e.ops` a JSON file part: its length is known before it
 is parsed, and it isn't subject to the form reader's per-value limit.
 
 ```
-k.action=save  k.doc=budget-2027  k.client=Qm3vT0aXk1  k.seq=12  k.since=412  k.from=411
-k.ops=[{"op":"cells","sheet":"s1","cells":[["r8f2","c2",1200],["r8f2","c3",{"f":"...","v":1440}]]},
+e.action=save  e.doc=budget-2027  e.client=Qm3vT0aXk1  e.seq=12  e.since=412  e.from=411
+e.ops=[{"op":"cells","sheet":"s1","cells":[["r8f2","c2",1200],["r8f2","c3",{"f":"...","v":1440}]]},
        {"op":"insertRows","sheet":"s1","after":"r8f2","at":52001,"rows":["rk31"]}]
 ```
 
@@ -52,12 +52,12 @@ k.ops=[{"op":"cells","sheet":"s1","cells":[["r8f2","c2",1200],["r8f2","c3",{"f":
     "changes": [{ "revision": 414, "ops": [{ "op": "cells", "sheet": "s1", "cells": [["r2a9", "c2", 80]] }] }] } }
 ```
 
-*Sync*, the heartbeat: `k.since` only. The answer is the other tabs' change sets after that revision, as a save's
-`changes`, and every live check-out, the tab's own marked `mine`. When `k.since` is older than the log, it is `reload`
+*Sync*, the heartbeat: `e.since` only. The answer is the other tabs' change sets after that revision, as a save's
+`changes`, and every live check-out, the tab's own marked `mine`. When `e.since` is older than the log, it is `reload`
 instead.
 
 ```
-k.action=sync  k.doc=budget-2027  k.client=Qm3vT0aXk1  k.since=416
+e.action=sync  e.doc=budget-2027  e.client=Qm3vT0aXk1  e.since=416
 ```
 
 ```json
@@ -68,11 +68,11 @@ k.action=sync  k.doc=budget-2027  k.client=Qm3vT0aXk1  k.since=416
 { "ok": true, "data": { "revision": 9120, "reload": true } }
 ```
 
-*Range*, the spreadsheet's read: a sheet, a count, and either `k.top`, a row position, or `k.anchor`, a row id to read
+*Range*, the spreadsheet's read: a sheet, a count, and either `e.top`, a row position, or `e.anchor`, a row id to read
 around. It is capped at 20,000 cells (provisional). `rev` is the row's last revision.
 
 ```
-k.action=range  k.doc=budget-2027  k.sheet=s1  k.top=52000  k.count=100
+e.action=range  e.doc=budget-2027  e.sheet=s1  e.top=52000  e.count=100
 ```
 
 ```json
@@ -109,12 +109,12 @@ extra requests.
   Renewing stops after 60 s without a keystroke, when the tab is hidden and when the connection is lost, so nobody can
   hold a cell by walking away. Leaving the page checks in if the last post gets through, and otherwise the lease runs
   out.
-- An editor whose lease ran out stays open. Its commit goes in a change set of its own with `k.guard=1` and, as
-  `k.from`, the revision the tab had when the editor opened, so it is kept only if nobody changed that row meanwhile.
-- `KPresentation` checks out the element being edited by the same rules. It saves while the check-out is held, and
+- An editor whose lease ran out stays open. Its commit goes in a change set of its own with `e.guard=1` and, as
+  `e.from`, the revision the tab had when the editor opened, so it is kept only if nobody changed that row meanwhile.
+- `EPresentation` checks out the element being edited by the same rules. It saves while the check-out is held, and
   checks in on leaving.
 
-**Paragraphs** in `KDocumentEditor` (and headings, list items and every other block) are checked out like cells, with
+**Paragraphs** in `EDocumentEditor` (and headings, list items and every other block) are checked out like cells, with
 these differences:
 
 - Clicking into a paragraph to read it doesn't take it; the first change does. The check-out is held while the caret
@@ -133,7 +133,7 @@ The name is the component's optional `EditorName`, read on the server for each r
 
 **The last save wins** everywhere else, by unit: a cell's content, a cell's format, a row's or column's size, a
 block's content, an element's geometry, each other property of an element, and an item's place in its order. A block
-is replaced whole: an offset into text someone else has changed would corrupt it, so `KDocumentEditor`'s blocks must
+is replaced whole: an offset into text someone else has changed would corrupt it, so `EDocumentEditor`'s blocks must
 stay small. A delete beats an edit: an operation whose target no longer exists is skipped and named in `dropped`, and
 the editor tells the user which edits weren't kept. A malformed change set is refused whole. A cell nobody has checked
 out is simply overwritten, by a later edit, a paste or a fill. There is no conflict response, no base revision and no
@@ -142,22 +142,22 @@ prompt.
 **Batching.** A shared save queue (`core/save-queue.js`) collects operations as edits are applied. It sends after a
 pause in editing (provisionally 1 s), at the latest 5 s after the first unsent edit, and when the page is hidden. Only
 one request is in flight. Operations made meanwhile go into the next change set, where successive edits of the same
-unit merge. The operations, `k.seq` and `k.from` of the set in flight are frozen, so a retry changes nothing but
-`k.since` and `k.guard`. An edit over the cap (provisionally 1 MB), such as a large paste or an import, is split into
+unit merge. The operations, `e.seq` and `e.from` of the set in flight are frozen, so a retry changes nothing but
+`e.since` and `e.guard`. An edit over the cap (provisionally 1 MB), such as a large paste or an import, is split into
 several change sets. There are no snapshots: a million rows can't travel in one request, and nothing is left that
 needs one.
 
 **Retries apply once.** Inside `ApplyTo`, a change set whose client is in the writer list with a sequence number at or
-past `k.seq` is a duplicate: nothing is applied, and the answer carries the revision and the `dropped` it got the
-first time, the changes since `k.since` and the live check-outs. So after a lost response, a retry doesn't write again
+past `e.seq` is a duplicate: nothing is applied, and the answer carries the revision and the `dropped` it got the
+first time, the changes since `e.since` and the live check-outs. So after a lost response, a retry doesn't write again
 over what someone else saved in between. A retry of a set that never arrived is a first arrival, and wins like any
-save. A client that isn't in the list but sends a `k.seq` above 1 has been pushed out of it, so the server can't tell
+save. A client that isn't in the list but sends a `e.seq` above 1 has been pushed out of it, so the server can't tell
 whether this is a retry and treats the set as guarded.
 
 **Old edits don't overwrite.** A change set, first attempt or retry, whose oldest edit is more than 30 s old
-(provisional) when it is sent, after a disconnection or a laptop's sleep, carries `k.guard=1`. The server then applies
-an operation only where the row, block or element hasn't changed since `k.from`, or was last changed by this same tab.
-The comparison is with `k.from`, not `k.since`: a reconnecting tab syncs before it saves, so by then `k.since` is past
+(provisional) when it is sent, after a disconnection or a laptop's sleep, carries `e.guard=1`. The server then applies
+an operation only where the row, block or element hasn't changed since `e.from`, or was last changed by this same tab.
+The comparison is with `e.from`, not `e.since`: a reconnecting tab syncs before it saves, so by then `e.since` is past
 the very changes the guard looks for. The rest are skipped and named in `dropped`; the server's version stands there,
 and the editor lists the edits that weren't kept, with their content, until the user dismisses the list. That is the
 whole merge. If the set is refused, all of it is listed and the stored version is loaded.
@@ -229,7 +229,7 @@ a locked budget refuses them as well, and the user finds out before typing much.
 code: the exception becomes a 500, the queue retries, and the retry applies or is answered as a duplicate.
 `DocumentProvider` serves `range`, `sync` and `load`; `save` doesn't call it.
 
-**Untrusted input.** Before the handler runs: antiforgery, `k.doc` against `DocumentId`, the shapes of the ids,
+**Untrusted input.** Before the handler runs: antiforgery, `e.doc` against `DocumentId`, the shapes of the ids,
 numbers and revisions, the payload's length against the cap before it is parsed, then a strict parse into typed
 operations, where an unknown operation or property refuses the whole set, and each tool's limits on counts and text
 length. A range read's count is clamped. Inside `ApplyTo`: that each target exists. A read-only component renders no
@@ -264,7 +264,7 @@ save action, and still syncs.
 
 What building it settled, added or changed:
 
-- **Every read syncs.** `range` posts `k.since` and its answer carries `changes`, `checkouts` and `reload` like a
+- **Every read syncs.** `range` posts `e.since` and its answer carries `changes`, `checkouts` and `reload` like a
   sync's, so rows are never shown next to a change they already contain. The server reads again when a save lands in
   between, up to three times, then answers 503.
 - **More actions.** `aggregate` answers a total over a range too large to load, `load` the whole of a document or deck

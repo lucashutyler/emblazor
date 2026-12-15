@@ -1,0 +1,227 @@
+@page "/"
+@layout LandingLayout
+@inject GalleryPreferences Preferences
+@inject PeopleStore People
+@inject EmblazorToasts Toasts
+@inject NavigationManager Navigation
+
+<PageTitle>Emblazor · Blazor components for static SSR</PageTitle>
+
+<section class="hero">
+    <span class="hero__badge">Static SSR · .NET 10 and later · Zero JavaScript to write</span>
+    <h1 class="hero__title">Interactive Blazor components, <em>no circuit required</em></h1>
+    <p class="hero__lead">
+        Drop a component on a static server-rendered page and it just works: inline editing, autosave, dialogs
+        and toasts, each a small POST to the page you're already on. No SignalR, no WebAssembly, no endpoints to map.
+    </p>
+    <div class="hero__actions">
+        <EButton Href="@DemoCatalog.KitchenSinkRoute" Size="ButtonSize.Large">Browse components</EButton>
+        <EButton Href="@GalleryLinks.Repository" Size="ButtonSize.Large" Variant="ButtonVariant.Outline">View on GitHub</EButton>
+    </div>
+    <code class="hero__install"><span>$</span> dotnet add package Emblazor</code>
+</section>
+
+<section class="landing-section" aria-labelledby="try-it">
+    <h2 class="landing-section__title" id="try-it">Try it in the @GalleryPreferences.Label(Preferences.Theme) theme</h2>
+    <p class="landing-section__lead">
+        Everything below is live. Double-click a cell to edit it, sort a column, filter by name, or add a teammate.
+        Open your browser's network tab: each change is one small request that returns a few bytes of JSON.
+    </p>
+    <div class="showcase">
+        <div class="showcase__panel">
+            <h3>Team</h3>
+            <EGrid TItem="Person" Name="showcase" Items="Showcase" Key="p => p.Id" OnRowUpdated="SaveAsync">
+                <EColumn Field="p => p.Name" Editable Sortable Filterable />
+                <EColumn Field="p => p.Department" Editable Sortable />
+                <EColumn Field="p => p.Salary" Format="C0" Editable Sortable />
+                <EColumn Field="p => p.Active" Editable Header="Status">
+                    @(context.Active ? "Active" : "Away")
+                </EColumn>
+            </EGrid>
+        </div>
+        <div class="showcase__panel">
+            <h3>Add a teammate</h3>
+            <EForm Model="Teammate" Name="teammate" OnValidSubmit="AddAsync" ResetOnSuccess>
+                <div class="demo-stack">
+                    <ETextField @bind-Value="Teammate.Name" Placeholder="Grace Hopper"
+                                Hint="A name that's already on the team gets a server-side error." />
+                    <ESelect @bind-Value="Teammate.Department" />
+                    <ENumericField @bind-Value="Teammate.Salary" Step="1000" Placeholder="90000">
+                        <Prefix>$</Prefix>
+                    </ENumericField>
+                    <div class="demo-row">
+                        <EButton Type="ButtonType.Submit">Add to team</EButton>
+                        <EButton Variant="ButtonVariant.Ghost" OpenDialog="about">How does this work?</EButton>
+                    </div>
+                </div>
+            </EForm>
+        </div>
+    </div>
+    <EDialog Name="about" Title="A form without a circuit" Description="This dialog is a native <dialog> element.">
+        <p>
+            The form posts to this page with Blazor's named form handling. Emblazor's runtime sends it in the
+            background and shows the server's validation messages next to each field. Once it's valid, the handler adds
+            the teammate, raises a toast and navigates back here, so the grid shows the new row. Turn off JavaScript
+            and it still submits as a regular form.
+        </p>
+    </EDialog>
+</section>
+
+<section class="landing-section" aria-labelledby="themes">
+    <h2 class="landing-section__title" id="themes">One set of components, any design system</h2>
+    <p class="landing-section__lead">
+        Components never hardcode a framework's classes. A theme supplies the classes for every slot, and state is
+        exposed as <code>data-</code> attributes. Pick a theme to restyle this whole site.
+    </p>
+    <div class="theme-cards">
+        @foreach (var theme in EmblazorThemes.All)
+        {
+            <a class="theme-card" href="@ThemeUrl(theme)" data-enhance-nav="false" aria-current="@(theme == Preferences.Theme ? "true" : null)">
+                <div class="theme-card__swatches" aria-hidden="true">
+                    @foreach (var color in Swatches(theme))
+                    {
+                        <span style="background: @color"></span>
+                    }
+                </div>
+                <h3 class="theme-card__name">
+                    @GalleryPreferences.Label(theme)
+                    @if (theme == Preferences.Theme)
+                    {
+                        <span class="theme-card__current">Current</span>
+                    }
+                </h3>
+                <p class="theme-card__text">@Describe(theme)</p>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="landing-section" aria-labelledby="why">
+    <h2 class="landing-section__title" id="why">Why Emblazor</h2>
+    <p class="landing-section__lead">Static SSR is fast, cheap to host and simple to reason about. Emblazor keeps it that way.</p>
+    <div class="feature-grid">
+        @foreach (var feature in Features)
+        {
+            <div class="feature">
+                <span class="feature__icon" aria-hidden="true">@feature.Icon</span>
+                <h3 class="feature__title">@feature.Title</h3>
+                <p class="feature__text">@feature.Text</p>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="landing-section" aria-labelledby="code">
+    <h2 class="landing-section__title" id="code">The whole integration</h2>
+    <p class="landing-section__lead">
+        Register the services, then use components in ordinary <code>.razor</code> pages. Handlers are plain C# methods.
+    </p>
+    <div class="demo-section__preview">
+        <pre><code>@LandingContent.SampleCode</code></pre>
+    </div>
+</section>
+
+<section class="landing-section" aria-labelledby="components">
+    <h2 class="landing-section__title" id="components">Components</h2>
+    <p class="landing-section__lead">Each page shows every option live, with its code and API reference.</p>
+    <div class="component-index">
+        @foreach (var group in DemoCatalog.All.GroupBy(e => e.Demo.Category))
+        {
+            <div class="component-index__group">
+                <h3>@group.Key</h3>
+                <ul class="component-index__list">
+                    @foreach (var entry in group)
+                    {
+                        <li>
+                            <a class="component-index__item" href="@entry.Route">
+                                <strong>@entry.Demo.Title</strong>
+                                <span>@entry.Demo.Description</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly (string Icon, string Title, string Text)[] Features =
+    [
+        ("⚡", "No circuit", "No SignalR connection, no WebSocket, no server memory per user. Scale out like any stateless web app."),
+        ("📄", "The page is the endpoint", "Every interaction posts to the current page through Blazor's named forms. Nothing to map, nothing to secure twice."),
+        ("🧩", "HTML first", "Components render accessible HTML that works before JavaScript loads, and still works if it never does."),
+        ("🪶", "Tiny responses", "Edits come back as compact JSON. Only regions drawn from your own templates are re-rendered."),
+        ("🎨", "Bring your design system", "Default, Bootstrap, Tailwind and shadcn themes, or your own. Every element is a named slot."),
+        ("📦", "Zero client dependencies", "A small runtime of plain ES modules, loaded for you. No npm, no bundler, no script tags."),
+    ];
+
+    private TeammateInput Teammate { get; } = new();
+
+    private IQueryable<Person> Showcase => People.Query().OrderByDescending(p => p.Id).Take(6);
+
+    private string ThemeUrl(EmblazorTheme theme) => $"/gallery/preferences?theme={theme.Name}&returnUrl=%2F%23themes";
+
+    private static string[] Swatches(EmblazorTheme theme) => theme.Name switch
+    {
+        "bootstrap" => ["#0d6efd", "#6c757d", "#198754", "#212529"],
+        "tailwind" => ["#2563eb", "#0ea5e9", "#a1a1aa", "#18181b"],
+        "shadcn" => ["#171717", "#737373", "#e5e5e5", "#ffffff"],
+        _ => ["#2563eb", "#71717a", "#e4e4e7", "#18181b"],
+    };
+
+    private static string Describe(EmblazorTheme theme) => theme.Name switch
+    {
+        "bootstrap" => "Bootstrap 5.3 classes and CSS variables. Bring Bootstrap the way you already do.",
+        "tailwind" => "Tailwind v4 utilities, generated from the class manifest the package ships.",
+        "shadcn" => "The shadcn/ui look on its CSS variable tokens. Paste in any shadcn palette.",
+        _ => "Emblazor's own look on --e-* custom properties. No CSS framework needed.",
+    };
+
+    private Task SaveAsync(RowUpdate<Person> update)
+    {
+        if (People.Find((int)update.Key) is not { } person)
+        {
+            update.AddError("That person no longer exists.");
+            return Task.CompletedTask;
+        }
+
+        update.ApplyTo(person);
+        People.Save(person);
+        return Task.CompletedTask;
+    }
+
+    private async Task AddAsync(FormSubmission submission)
+    {
+        // Long enough to see the button's pending state.
+        await Task.Delay(300);
+        var name = Teammate.Name!.Trim();
+        if (People.Query().Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            submission.AddError(() => Teammate.Name, $"{name} is already on the team.");
+            return;
+        }
+
+        People.Add(new Person
+        {
+            Name = name,
+            Email = $"{string.Concat(name.ToLowerInvariant().Where(char.IsLetter))}@example.com",
+            Department = Teammate.Department,
+            Salary = Teammate.Salary!.Value,
+            HiredOn = DateOnly.FromDateTime(DateTime.Today),
+        });
+        Toasts.Success($"{name} is on the team.", "Teammate added");
+        Navigation.NavigateTo("/#try-it");
+    }
+
+    private sealed class TeammateInput
+    {
+        [Required, StringLength(60, MinimumLength = 2)]
+        public string? Name { get; set; }
+
+        public Department Department { get; set; }
+
+        [Required, Range(30000, 400000)]
+        public decimal? Salary { get; set; }
+    }
+}

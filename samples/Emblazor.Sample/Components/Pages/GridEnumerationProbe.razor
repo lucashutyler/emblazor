@@ -1,0 +1,20 @@
+@page "/probe/enumeration"
+@inject EnumerationProbe Probe
+@inject PeopleStore People
+
+<PageTitle>Enumeration probe</PageTitle>
+
+<EGrid TItem="Person" Name="tracked" Items="Probe.Query()" Key="p => p.Id" OnRowUpdated="Save" PageSize="5">
+    <EColumn Field="p => p.Name" Editable Sortable Filterable />
+</EGrid>
+
+@code {
+    private void Save(RowUpdate<Person> update)
+    {
+        if (People.Find((int)update.Key) is { } person)
+        {
+            update.ApplyTo(person);
+            People.Save(person);
+        }
+    }
+}

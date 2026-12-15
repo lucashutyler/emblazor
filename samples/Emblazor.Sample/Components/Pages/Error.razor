@@ -1,0 +1,19 @@
+@page "/error"
+@layout LandingLayout
+@using System.Diagnostics
+
+<PageTitle>Error · Emblazor</PageTitle>
+<section class="hero">
+    <h1 class="hero__title">Something went wrong</h1>
+    <p class="hero__lead">An error occurred while processing your request.</p>
+    @if (RequestId is not null)
+    {
+        <p class="demo-note">Request ID: <code>@RequestId</code></p>
+    }
+</section>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId => Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

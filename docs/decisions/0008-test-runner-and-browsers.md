@@ -11,11 +11,11 @@ a contributor's machine.
 - `global.json` sets `"test": { "runner": "Microsoft.Testing.Platform" }`. Test projects use xUnit v3 as an
   executable (`OutputType=Exe`) with no `Microsoft.NET.Test.Sdk` or VSTest adapter. Run suites with
   `dotnet test --project tests/<Project>`.
-- Browser tests launch the Chromium that Playwright installs by default. Setting `KINDLING_CHROMIUM` to a
+- Browser tests launch the Chromium that Playwright installs by default. Setting `EMBLAZOR_CHROMIUM` to a
   browser executable overrides it, for machines where the pinned build isn't available.
 - Browser tests host the sample app in-process with `WebApplicationFactory` on a real Kestrel port.
 
 ## Consequences
 
-- CI runs `pwsh tests/KindlingUI.BrowserTests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium`
-  before the browser suite and doesn't set `KINDLING_CHROMIUM`.
+- CI runs `pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium`
+  before the browser suite and doesn't set `EMBLAZOR_CHROMIUM`.

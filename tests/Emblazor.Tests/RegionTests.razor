@@ -1,0 +1,76 @@
+@inherits EmblazorTestContext
+
+@code {
+    [Fact]
+    public void A_region_renders_a_div_the_runtime_can_find_with_the_consumer_s_classes()
+    {
+        var rendered = Render(@<ERegion Name="people" Class="list" data-testid="people"><p>Ada</p></ERegion>);
+
+        var region = rendered.Find("div[data-e-region]");
+        Assert.Equal("eregion-people", region.GetAttribute("data-e-id"));
+        Assert.Equal("list", region.GetAttribute("class"));
+        Assert.Equal("people", region.GetAttribute("data-testid"));
+        Assert.Equal("Ada", region.QuerySelector("p")!.TextContent);
+    }
+
+    [Fact]
+    public void Two_regions_with_one_name_fail_with_a_clear_message()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(@<div><ERegion Name="people" /><ERegion Name="people" /></div>));
+
+        Assert.Contains("Two ERegion components on this page are named 'people'", error.Message);
+    }
+
+    [Fact]
+    public void A_pager_outside_its_target_marks_itself_so_it_can_be_fetched_with_the_region()
+    {
+        var rendered = Render(@<div>
+                                  <ERegion Name="people" />
+                                  <EPagination Page="2" PageSize="10" TotalItems="100" Target="people" />
+                              </div>);
+
+        var nav = rendered.Find("nav");
+        Assert.Equal("pagination", nav.GetAttribute("data-e"));
+        Assert.Equal("eregion-people", nav.GetAttribute("data-e-target"));
+        Assert.Equal("epagination-people", nav.GetAttribute("data-e-id"));
+    }
+
+    [Fact]
+    public void A_pager_inside_its_target_is_updated_with_the_region_and_needs_no_id()
+    {
+        var rendered = Render(@<ERegion Name="people"><EPagination Page="2" PageSize="10" TotalItems="100" Target="people" /></ERegion>);
+
+        var nav = rendered.Find("nav");
+        Assert.Equal("eregion-people", nav.GetAttribute("data-e-target"));
+        Assert.False(nav.HasAttribute("data-e-id"));
+    }
+
+    [Fact]
+    public void A_targeted_pager_with_one_page_renders_hidden_so_a_later_page_count_can_show_it()
+    {
+        var rendered = Render(@<EPagination Page="1" PageSize="10" TotalItems="4" Target="people" />);
+
+        Assert.True(rendered.Find("nav").HasAttribute("hidden"));
+    }
+
+    [Fact]
+    public void A_pager_without_a_target_stays_plain_links()
+    {
+        var nav = Render(@<EPagination Page="2" PageSize="10" TotalItems="100" />).Find("nav");
+
+        Assert.False(nav.HasAttribute("data-e"));
+        Assert.False(nav.HasAttribute("data-e-id"));
+    }
+
+    [Fact]
+    public void Two_pagers_outside_one_region_fail_with_a_clear_message()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(@<div>
+                                                                              <EPagination Page="1" PageSize="10" TotalItems="100" Target="people" />
+                                                                              <ERegion Name="people" />
+                                                                              <EPagination Page="1" PageSize="10" TotalItems="100" Target="people" />
+                                                                          </div>));
+
+        Assert.Contains("Only one EPagination outside the 'people' region can target it", error.Message);
+    }
+}

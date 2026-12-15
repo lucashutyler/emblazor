@@ -1,0 +1,76 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+
+@EmblazorAssetsFragment
+<dialog @attributes="AdditionalAttributes" id="@Id" class="@RootClass(Theme.Dialog.Root, Classes?.Root)" data-e="dialog"
+        aria-labelledby="@(HasHeader ? _titleId : null)" aria-describedby="@(Description is null ? null : _descriptionId)"
+        open="@Open" data-e-show-modal="@Open" data-e-close-on-submit="@CloseOnSubmit" data-e-dismissible="@Dismissible">
+    <div class="@Slot(Theme.Dialog.Content, Classes?.Content)">
+        @if (HasHeader)
+        {
+            <div class="@Slot(Theme.Dialog.Header, Classes?.Header)">
+                <h2 id="@_titleId" class="@Slot(Theme.Dialog.Title, Classes?.Title)">@(TitleContent ?? (RenderFragment)(b => b.AddContent(0, Title)))</h2>
+                @if (Description is not null)
+                {
+                    <p id="@_descriptionId" class="@Slot(Theme.Dialog.Description, Classes?.Description)">@Description</p>
+                }
+            </div>
+        }
+        @if (Dismissible)
+        {
+            <button type="button" class="@Slot(Theme.Dialog.Close, Classes?.Close)" commandfor="@Id" command="close" aria-label="@Strings.Close">
+                <span aria-hidden="true" data-e-glyph>✕</span>
+            </button>
+        }
+        <div class="@Slot(Theme.Dialog.Body, Classes?.Body)">
+            @ChildContent
+        </div>
+        @if (Footer is not null)
+        {
+            <div class="@Slot(Theme.Dialog.Footer, Classes?.Footer)">
+                @Footer
+            </div>
+        }
+    </div>
+</dialog>
+
+@code {
+    private string _titleId = "";
+    private string _descriptionId = "";
+
+    /// <summary>Identifies the dialog. Buttons open it with <c>OpenDialog="name"</c>.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    [Parameter] public string? Title { get; set; }
+
+    [Parameter] public RenderFragment? TitleContent { get; set; }
+
+    [Parameter] public string? Description { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    /// <summary>Renders the dialog already open, e.g. after a server-side validation failure.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Shows a close button and lets Escape and a backdrop click close the dialog.</summary>
+    [Parameter] public bool Dismissible { get; set; } = true;
+
+    /// <summary>Closes the dialog when an <c>EForm</c> inside it submits successfully.</summary>
+    [Parameter] public bool CloseOnSubmit { get; set; } = true;
+
+    [Parameter] public DialogClasses? Classes { get; set; }
+
+    private string Id => IdFor(Name);
+
+    private bool HasHeader => Title is not null || TitleContent is not null;
+
+    public static string IdFor(string name) => FormNameFor("edialog", name);
+
+    protected override void OnInitialized()
+    {
+        _titleId = NewId("edialog-title");
+        _descriptionId = NewId("edialog-desc");
+    }
+}

@@ -28,13 +28,13 @@ jobs:
             11.0.x
 
       - name: Publish the gallery
-        run: dotnet publish samples/KindlingUI.Sample -c Release -f net10.0 -o out/gallery
+        run: dotnet publish samples/Emblazor.Sample -c Release -f net10.0 -o out/gallery
 
       # GitHub Pages can't run the gallery's server, so it gets a static copy with a notice that actions need one.
       - name: Export the gallery as static pages
         run: |
-          (cd out/gallery && Gallery__StaticPreview=true ASPNETCORE_URLS=http://127.0.0.1:5180 dotnet KindlingUI.Sample.dll &)
-          dotnet run --project tools/KindlingUI.StaticSite -c Release -- http://127.0.0.1:5180 out/gallery out/site "/${{ github.event.repository.name }}/"
+          (cd out/gallery && Gallery__StaticPreview=true ASPNETCORE_URLS=http://127.0.0.1:5180 dotnet Emblazor.Sample.dll &)
+          dotnet run --project tools/Emblazor.StaticSite -c Release -- http://127.0.0.1:5180 out/gallery out/site "/${{ github.event.repository.name }}/"
 
       - uses: actions/configure-pages@v6
 

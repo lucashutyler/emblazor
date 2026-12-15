@@ -1,0 +1,45 @@
+@page "/components/chip"
+@attribute [Demo("Chip", DemoCategory.Data, Description = "Compact tags that can be removed in the browser only or through a server OnRemove action.")]
+@inject EmblazorToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Static" Snippet="static">
+        @* snippet:static *@
+        <div class="demo-row">
+            <EChip>Design</EChip>
+            <EChip>Engineering</EChip>
+            <EChip>Sales</EChip>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Removable in the browser" Description="Removable takes the chip away without a request. The button needs JavaScript, so it only appears once the runtime runs." Snippet="client">
+        @* snippet:client *@
+        <div class="demo-row">
+            <EChip Removable>Remote</EChip>
+            <EChip Removable>Full-time</EChip>
+            <EChip Removable>Senior</EChip>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Removed on the server" Description="OnRemove runs on the server. The chip disappears right away and comes back with an error if the server fails. Each chip needs a stable Name. Without JavaScript the button posts the page. (The demo doesn't store anything, so the chips return on reload.)" Snippet="server">
+        @* snippet:server *@
+        <div class="demo-row">
+            @foreach (var department in Enum.GetValues<Department>())
+            {
+                <EChip Name="@($"department-{department}")" OnRemove="() => Remove(department)">@department</EChip>
+            }
+            <EChip Name="locked" OnRemove="RemoveLocked">Locked</EChip>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(EChip)" />
+</DemoPage>
+
+@code {
+    private void Remove(Department department) => Toasts.Info($"Removed {department}.");
+
+    private static void RemoveLocked() => throw new InvalidOperationException("This tag is locked.");
+}

@@ -9,7 +9,7 @@ but many consumers stay on LTS releases.
 ## Decision
 
 - `net10.0` is the minimum and is always built.
-- `Directory.Build.props` adds `net11.0` to `KindlingTargetFrameworks` when the installed SDK is 11.0 or later, so
+- `Directory.Build.props` adds `net11.0` to `EmblazorTargetFrameworks` when the installed SDK is 11.0 or later, so
   contributors on a .NET 10 SDK can still build and test everything.
 - .NET 11-only APIs are used behind `#if NET11_0_OR_GREATER`, and only where they make a real difference.
   The `net10.0` build must offer the same features, even if implemented less elegantly.

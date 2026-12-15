@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
 
-namespace KindlingUI.Sample.Data;
+namespace Emblazor.Sample.Data;
 
 public enum WorkMode
 {

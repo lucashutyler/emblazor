@@ -1,0 +1,11 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+
+<div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Label, Menu?.Classes?.Label)" role="none">@ChildContent</div>
+
+@code {
+    [CascadingParameter] private EMenu? Menu { get; set; }
+
+    /// <summary>The heading text for the items that follow.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

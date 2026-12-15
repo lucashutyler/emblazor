@@ -1,0 +1,82 @@
+@namespace Emblazor
+@inherits EmblazorComponentBase
+@inject NavigationManager Navigation
+
+@EmblazorAssetsFragment
+@{ var theme = Theme.AppShell; }
+<div @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" style="@RootStyle" data-e="app-shell" data-sticky="@Sticky">
+    <a class="@Slot(theme.SkipLink, Classes?.SkipLink)" href="@SkipHref" data-e-shell-skip>@Strings.SkipToContent</a>
+    @if (Header is not null || Sidebar is not null)
+    {
+        <header class="@Slot(theme.Header, Classes?.Header)" data-e-shell-header>
+            @if (Sidebar is not null)
+            {
+                <button type="button" class="@Slot(theme.MenuButton, Classes?.MenuButton)" commandfor="@_sidebarId" command="show-modal"
+                        aria-label="@Strings.OpenNavigation" data-e-shell-menu>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+            }
+            <div class="@Slot(theme.HeaderContent, Classes?.HeaderContent)">@Header</div>
+        </header>
+    }
+    <div class="@Slot(theme.Body, Classes?.Body)" data-e-shell-body>
+        @if (Sidebar is not null)
+        {
+            <dialog id="@_sidebarId" class="@Slot(theme.Sidebar, Classes?.Sidebar)" aria-label="@Strings.Navigation" closedby="any" data-e-shell-sidebar>
+                <div class="@Slot(theme.SidebarContent, Classes?.SidebarContent)" data-e-shell-sidebar-content>
+                    <button type="button" class="@Slot(theme.SidebarClose, Classes?.SidebarClose)" commandfor="@_sidebarId" command="close"
+                            aria-label="@Strings.CloseNavigation" data-e-shell-close>
+                        <span aria-hidden="true" data-e-glyph>✕</span>
+                    </button>
+                    @Sidebar
+                </div>
+            </dialog>
+        }
+        <div class="@Slot(theme.Content, Classes?.Content)" data-e-shell-content>
+            <main id="@_mainId" class="@Slot(theme.Main, Classes?.Main)" tabindex="-1" data-e-shell-main>
+                @ChildContent
+            </main>
+            @if (Footer is not null)
+            {
+                <footer class="@Slot(theme.Footer, Classes?.Footer)" data-e-shell-footer>@Footer</footer>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _mainId = "";
+    private string _sidebarId = "";
+
+    /// <summary>The header bar's content, typically a brand link and actions. Its first and last children sit at opposite ends.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    /// <summary>Navigation, usually an <see cref="ENavMenu"/>. Shown beside the content once the shell is 48rem wide, and as a drawer below that.</summary>
+    [Parameter] public RenderFragment? Sidebar { get; set; }
+
+    /// <summary>The page content, rendered in <c>&lt;main&gt;</c>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    /// <summary>A CSS width for the sidebar and the drawer, e.g. <c>18rem</c>.</summary>
+    [Parameter] public string SidebarWidth { get; set; } = "16rem";
+
+    /// <summary>Keeps the header at the top of the window while the page scrolls.</summary>
+    [Parameter] public bool Sticky { get; set; }
+
+    [Parameter] public AppShellClasses? Classes { get; set; }
+
+    /// <summary>The page's own URL, because a bare fragment would resolve against the base href to another page.</summary>
+    private string SkipHref => $"{Navigation.Uri.Split('#')[0]}#{_mainId}";
+
+    private string RootStyle => $"--e-app-shell-sidebar-width: {SidebarWidth}; {AdditionalAttributes?.GetValueOrDefault("style")}".TrimEnd(' ', ';');
+
+    protected override void OnInitialized()
+    {
+        _mainId = NewId("eapp-main");
+        _sidebarId = NewId("eapp-sidebar");
+    }
+}

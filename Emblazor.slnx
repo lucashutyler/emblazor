@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Emblazor/Emblazor.csproj" />
+    <Project Path="src/Emblazor.Analyzers/Emblazor.Analyzers.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Emblazor.Sample/Emblazor.Sample.csproj" />
+    <Project Path="samples/Emblazor.Sample.Bootstrap/Emblazor.Sample.Bootstrap.csproj" />
+    <Project Path="samples/Emblazor.Sample.Tailwind/Emblazor.Sample.Tailwind.csproj" />
+    <Project Path="samples/Emblazor.Sample.Shadcn/Emblazor.Sample.Shadcn.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Emblazor.Tests/Emblazor.Tests.csproj" />
+    <Project Path="tests/Emblazor.IntegrationTests/Emblazor.IntegrationTests.csproj" />
+    <Project Path="tests/Emblazor.BrowserTests/Emblazor.BrowserTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Emblazor.StaticSite/Emblazor.StaticSite.csproj" />
+    <Project Path="tools/Emblazor.ThemeManifest/Emblazor.ThemeManifest.csproj" />
+  </Folder>
+</Solution>

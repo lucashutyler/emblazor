@@ -15,10 +15,10 @@ mode, because the component being read (and anything inside it, such as a form i
 ## Decision
 
 The runtime sends a **region query**: a GET of the page at the new URL, the same request the link would make, with
-the header `Kindling-Region` listing the `data-k-id`s it wants, separated by spaces (at most 8). The page renders
+the header `Emblazor-Region` listing the `data-e-id`s it wants, separated by spaces (at most 8). The page renders
 as for any GET. Each component whose id is listed wraps its root in markers named by that id (`RootOrRegion` on the
-base class), and the middleware returns `{ "ok": true, "regions": { "kgrid-paged": "<div ...>" } }`
-(`Cache-Control: no-store`, `Vary: Kindling-Region`). A list that isn't made of component ids is a 400; an id that
+base class), and the middleware returns `{ "ok": true, "regions": { "egrid-paged": "<div ...>" } }`
+(`Cache-Control: no-store`, `Vary: Emblazor-Region`). A list that isn't made of component ids is a 400; an id that
 didn't render is a 404. Redirects come back as `redirect`.
 
 The client morphs each region into its component, so focus, the caret in a filter box and scroll position stay, and
@@ -27,10 +27,10 @@ the runtime starts, updates or stops components inside it. Then it records the U
 steps are like pages. Blazor's enhanced navigation reloads the page for an entry it didn't create when Back lands on
 it, so Back still works. A failed query shows an error toast and puts the previous URL back.
 
-Content the consumer renders isn't a component, so it goes in a `KRegion` (a plain `<div>` with a page-unique
-`Name`). `KPagination.Target` names it: a page link fetches the region, and the pager too when it's outside the
+Content the consumer renders isn't a component, so it goes in an `ERegion` (a plain `<div>` with a page-unique
+`Name`). `EPagination.Target` names it: a page link fetches the region, and the pager too when it's outside the
 region. A region updates the pagers inside it, so only one pager outside a region may target it; a second fails at
-render time with a message saying so. `KRegion` has no classes record: it has no look of its own, and `Class` and
+render time with a message saying so. `ERegion` has no classes record: it has no look of its own, and `Class` and
 other attributes pass through to its `<div>`.
 
 No antiforgery token is involved: the request is a GET that changes nothing, the same as following the link.
@@ -41,4 +41,4 @@ No antiforgery token is involved: the request is a GET that changes nothing, the
   requested components cross the wire and only they change in the browser.
 - Without JavaScript nothing changes: the links and the GET filter form navigate as before.
 - In a static preview (0010) a region query can't be answered; it says so, and the URL and the typed text stay.
-- A `KPagination` without a `Target` is still a set of links that enhanced navigation follows.
+- An `EPagination` without a `Target` is still a set of links that enhanced navigation follows.

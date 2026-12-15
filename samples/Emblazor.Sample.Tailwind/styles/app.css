@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/*
+ * Tailwind can't see the class names compiled into Emblazor, so point it at the class manifest. In an app that
+ * uses the NuGet package, the package copies the manifest into obj/ on build:
+ *
+ *     @source "../obj/emblazor-tailwind.txt";
+ *
+ * This sample references the library project directly, so it reads the manifest from the source tree.
+ */
+@source "../../../src/Emblazor/wwwroot/emblazor-tailwind.txt";
+
+@layer base {
+    body {
+        @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    }
+}

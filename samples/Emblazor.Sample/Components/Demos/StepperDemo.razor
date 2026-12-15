@@ -1,0 +1,157 @@
+@page "/components/stepper"
+@attribute [Demo("Stepper", DemoCategory.Navigation, Description = "A step indicator for multi-step flows. The current step lives in the URL, so Back and Next are links and the browser's back button works.")]
+@inject NavigationManager Navigation
+@inject EmblazorToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Wizard" Description="Linear steppers only link to steps already passed. Finish goes to FinishHref." Snippet="wizard">
+        @* snippet:wizard *@
+        <EStepper Name="setup" Linear FinishHref="/components/stepper">
+            <EStep Title="Install" Description="Add the package">
+                <p>Add the <code>Emblazor</code> package to a Blazor app that renders on the server.</p>
+            </EStep>
+            <EStep Title="Register" Description="One line">
+                <p>Call <code>builder.Services.AddEmblazor()</code> in <code>Program.cs</code>.</p>
+            </EStep>
+            <EStep Title="Build" Description="Use the components">
+                <p>Import the <code>Emblazor</code> namespace and put components on a page. There's nothing else to wire up.</p>
+            </EStep>
+        </EStepper>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Free navigation" Description="Without Linear, every step in the indicator is a link. Name steps to get readable URLs." Snippet="free">
+        @* snippet:free *@
+        <EStepper Name="tour">
+            <EStep Title="Grid" Name="grid">
+                <p>Inline editing, sorting, filtering and paging, with every change saved through a small server action.</p>
+            </EStep>
+            <EStep Title="Forms" Name="forms">
+                <p>Fields bind and validate on the server, and errors appear in place without a page reload.</p>
+            </EStep>
+            <EStep Title="Charts" Name="charts">
+                <p>Bar, line, area and pie charts drawn as SVG on the server, with a data table for screen readers.</p>
+            </EStep>
+        </EStepper>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Multi-step form" Description="Each step is an EForm. Next submits it; a valid submit navigates to the next step and carries the answers in the URL. Finish validates them all again, then starts over with a toast." Snippet="form">
+        @* snippet:form *@
+        <EStepper Name="hire" Linear>
+            <EStep Title="Profile" Name="profile" Form="hire-profile">
+                <EForm Model="_profile" Name="hire-profile" OnValidSubmit="SaveProfile">
+                    <ETextField @bind-Value="_profile.Name" />
+                    <ETextField @bind-Value="_profile.Email" Type="TextFieldType.Email" />
+                </EForm>
+            </EStep>
+            <EStep Title="Role" Name="role" Form="hire-role">
+                <EForm Model="_role" Name="hire-role" OnValidSubmit="SaveRole">
+                    <ETextField @bind-Value="_role.Title" />
+                    <ETextField @bind-Value="_role.Team" />
+                </EForm>
+            </EStep>
+            <EStep Title="Confirm" Name="confirm" Form="hire-confirm">
+                <EForm Model="_confirm" Name="hire-confirm" OnValidSubmit="Finish">
+                    <dl class="demo-summary">
+                        <dt>Full name</dt><dd>@HireName</dd>
+                        <dt>Email</dt><dd>@HireEmail</dd>
+                        <dt>Job title</dt><dd>@HireTitle</dd>
+                        <dt>Team</dt><dd>@HireTeam</dd>
+                    </dl>
+                    <ETextField @bind-Value="_confirm.Note" Multiline />
+                </EForm>
+            </EStep>
+        </EStepper>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(EStepper)" />
+    <DemoApi For="typeof(EStep)" />
+</DemoPage>
+
+@code {
+    private ProfileInput _profile = new();
+    private RoleInput _role = new();
+    private readonly ConfirmInput _confirm = new();
+
+    [SupplyParameterFromQuery(Name = "hire.name")] private string? HireName { get; set; }
+
+    [SupplyParameterFromQuery(Name = "hire.email")] private string? HireEmail { get; set; }
+
+    [SupplyParameterFromQuery(Name = "hire.title")] private string? HireTitle { get; set; }
+
+    [SupplyParameterFromQuery(Name = "hire.team")] private string? HireTeam { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _profile = new ProfileInput { Name = HireName, Email = HireEmail };
+        _role = new RoleInput { Title = HireTitle, Team = HireTeam };
+    }
+
+    private void SaveProfile() => GoTo("role", new()
+    {
+        ["hire.name"] = _profile.Name,
+        ["hire.email"] = _profile.Email,
+    });
+
+    private void SaveRole() => GoTo("confirm", new()
+    {
+        ["hire.title"] = _role.Title,
+        ["hire.team"] = _role.Team,
+    });
+
+    private void Finish(FormSubmission submission)
+    {
+        var profile = new ProfileInput { Name = HireName, Email = HireEmail };
+        var role = new RoleInput { Title = HireTitle, Team = HireTeam };
+        if (!IsValid(profile) || !IsValid(role))
+        {
+            submission.AddError("Some earlier answers are missing or invalid. Go back and check them.");
+            return;
+        }
+
+        Toasts.Success($"{profile.Name} joins {role.Team} as {role.Title}.", "Welcome aboard");
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["hire.step"] = null,
+            ["hire.name"] = null,
+            ["hire.email"] = null,
+            ["hire.title"] = null,
+            ["hire.team"] = null,
+        }));
+    }
+
+    private void GoTo(string step, Dictionary<string, object?> values)
+    {
+        values["hire.step"] = step;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(values));
+    }
+
+    private static bool IsValid(object input) =>
+        Validator.TryValidateObject(input, new ValidationContext(input), null, validateAllProperties: true);
+
+    private sealed class ProfileInput
+    {
+        [Required, StringLength(60, MinimumLength = 2), Display(Name = "Full name")]
+        public string? Name { get; set; }
+
+        [Required, EmailAddress, Display(Name = "Email")]
+        public string? Email { get; set; }
+    }
+
+    private sealed class RoleInput
+    {
+        [Required, StringLength(60, MinimumLength = 2), Display(Name = "Job title")]
+        public string? Title { get; set; }
+
+        [Required, StringLength(40), Display(Name = "Team")]
+        public string? Team { get; set; }
+    }
+
+    private sealed class ConfirmInput
+    {
+        [StringLength(200), Display(Name = "Anything we should know?")]
+        public string? Note { get; set; }
+    }
+}

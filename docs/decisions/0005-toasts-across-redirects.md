@@ -2,7 +2,7 @@
 
 ## Context
 
-`KindlingToasts` lets any handler raise a notification. With JavaScript, toasts ride along in the action's JSON
+`EmblazorToasts` lets any handler raise a notification. With JavaScript, toasts ride along in the action's JSON
 response. Without JavaScript, a successful plain form post redirects back to the page (post/redirect/get), and
 the toast would be lost with the request that raised it. CLAUDE.md forbids per-user server state, so the toast
 can't be parked on the server.
@@ -10,7 +10,7 @@ can't be parked on the server.
 ## Decision
 
 When a request ends with pending toasts and a redirect, they're written to a cookie named
-`kindling-toasts`: the app's base path, `SameSite=Lax`, one minute, at most five toasts. The next full page
+`emblazor-toasts`: the app's base path, `SameSite=Lax`, one minute, at most five toasts. The next full page
 render reads the cookie, renders the toasts into the toast region as HTML (visible without JavaScript), and
 deletes the cookie. The cookie isn't `HttpOnly`, because when the redirect is followed by enhanced navigation
 the runtime reads, clears and shows it on the client instead.

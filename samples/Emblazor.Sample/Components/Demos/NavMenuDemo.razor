@@ -1,0 +1,46 @@
+@page "/components/nav-menu"
+@attribute [Demo("Nav menu", DemoCategory.Navigation, Description = "Sidebar navigation whose current link is worked out on the server from the URL, with icons, badges and collapsible groups built on details and summary.")]
+
+<DemoPage>
+    <DemoSection Title="Navigation" Snippet="menu"
+                 Description="The link for this page has aria-current=&quot;page&quot;, and its group is expanded because it contains it. Other groups start collapsed unless they're Open.">
+        @* snippet:menu *@
+        <div style="width: 16rem">
+            <ENavMenu AriaLabel="Components">
+                <ENavLink Href="/components/app-shell" Icon="DemoIcons.Layers">App shell</ENavLink>
+                <ENavLink Href="/components/breadcrumbs" Icon="DemoIcons.Home" Badge="New">Breadcrumbs</ENavLink>
+                <ENavGroup Title="Navigation" Icon="DemoIcons.Compass">
+                    <ENavLink Href="/components/nav-menu">Nav menu</ENavLink>
+                    <ENavLink Href="/components/tabs">Tabs</ENavLink>
+                </ENavGroup>
+                <ENavGroup Title="Layout" Icon="DemoIcons.Inbox">
+                    <ENavLink Href="/components/accordion">Accordion</ENavLink>
+                    <ENavGroup Title="More">
+                        <ENavLink Href="/components/app-shell/preview">Shell preview</ENavLink>
+                    </ENavGroup>
+                </ENavGroup>
+                <ENavGroup Title="Actions" Icon="DemoIcons.Settings" Open>
+                    <ENavLink Href="/components/button" Badge="3">Button</ENavLink>
+                </ENavGroup>
+            </ENavMenu>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Matching" Snippet="matching"
+                 Description="By default (Prefix) a link is also current on the pages below it, segment by segment, as Projects is for projects/new in the app shell preview. Match=&quot;NavLinkMatch.All&quot; needs the exact page. Query strings and fragments never matter.">
+        @* snippet:matching *@
+        <div style="width: 16rem">
+            <ENavMenu AriaLabel="Matching examples">
+                <ENavLink Href="/components/nav-menu">This page, Prefix</ENavLink>
+                <ENavLink Href="/components/nav-menu?view=compact" Match="NavLinkMatch.All">This page with a query, All</ENavLink>
+                <ENavLink Href="/components/app-shell" Match="NavLinkMatch.All">Another page, All</ENavLink>
+            </ENavMenu>
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoApi For="typeof(ENavMenu)" />
+    <DemoApi For="typeof(ENavLink)" />
+    <DemoApi For="typeof(ENavGroup)" />
+</DemoPage>

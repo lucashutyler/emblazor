@@ -1,0 +1,23 @@
+@using System.ComponentModel.DataAnnotations
+
+<EForm Model="Model" Name="signup" OnValidSubmit="Submitted">
+    <ETextField @bind-Value="Model.Name" />
+    <ETextField @bind-Value="Model.Email" Hint="We never share it." />
+</EForm>
+
+@code {
+    public sealed class Signup
+    {
+        [Required, StringLength(20, MinimumLength = 2), Display(Name = "Full name")]
+        public string? Name { get; set; }
+
+        [Required, EmailAddress]
+        public string? Email { get; set; }
+    }
+
+    [Parameter] public Signup Model { get; set; } = new();
+
+    private static void Submitted(FormSubmission submission)
+    {
+    }
+}

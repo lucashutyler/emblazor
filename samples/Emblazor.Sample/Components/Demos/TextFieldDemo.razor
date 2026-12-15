@@ -1,0 +1,63 @@
+@page "/components/text-field"
+@attribute [Demo("Text field", DemoCategory.Forms, Order = 1, Description = "Labelled text inputs and textareas with hints, adornments and validation. Outside a form, OnChange saves each change on the server.")]
+@inject EmblazorToasts Toasts
+
+<DemoPage>
+    <DemoSection Title="Types" Snippet="types">
+        @* snippet:types *@
+        <div class="demo-grid">
+            <ETextField Name="text" Label="Text" Placeholder="Plain text" />
+            <ETextField Name="email" Label="Email" Type="TextFieldType.Email" Placeholder="you@example.com" />
+            <ETextField Name="password" Label="Password" Type="TextFieldType.Password" />
+            <ETextField Name="search" Label="Search" Type="TextFieldType.Search" Placeholder="Search people" />
+            <ETextField Name="tel" Label="Phone" Type="TextFieldType.Tel" />
+            <ETextField Name="url" Label="Website" Type="TextFieldType.Url" Placeholder="https://" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Hints, adornments and states" Snippet="states">
+        @* snippet:states *@
+        <div class="demo-grid">
+            <ETextField Name="handle" Label="Handle" Hint="Letters and numbers only.">
+                <Prefix>@@</Prefix>
+            </ETextField>
+            <ETextField Name="domain" Label="Subdomain" Required>
+                <Suffix>.example.com</Suffix>
+            </ETextField>
+            <ETextField Name="locked" Label="Disabled" Value="Can't touch this" Disabled />
+            <ETextField Name="bio" Label="Bio" Multiline Rows="3" Placeholder="A line or two about you" />
+        </div>
+        @* /snippet *@
+    </DemoSection>
+
+    <DemoSection Title="Autosave" Snippet="autosave"
+                 Description="A field outside a form with OnChange saves when you leave it. The handler can reject the value; the field shows the message and keeps what you typed. Try a nickname shorter than three characters.">
+        @* snippet:autosave *@
+        <div class="demo-stack">
+            <ETextField Name="nickname" Label="Nickname" Value="@Nickname" OnChange="SaveNickname" Hint="Saved as soon as you leave the field." />
+        </div>
+        @* /snippet *@
+        <p class="demo-output">Saved on the server: @(Saved ?? "(nothing yet)")</p>
+    </DemoSection>
+
+    <DemoApi For="typeof(ETextField)" />
+</DemoPage>
+
+@code {
+    private static string? Saved;
+
+    private string Nickname => Saved ?? "blazer";
+
+    private void SaveNickname(ValueChange<string?> change)
+    {
+        if (change.Value is not { Length: >= 3 } value)
+        {
+            change.Reject("Use at least three characters.");
+            return;
+        }
+
+        Saved = value;
+        Toasts.Success($"Nickname saved as {value}.");
+    }
+}

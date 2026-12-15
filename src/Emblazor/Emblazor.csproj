@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(EmblazorTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Emblazor</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>Emblazor</PackageId>
+    <Description>Interactive-feeling Blazor components for static server-side rendering. No SignalR circuit, no WebAssembly payload, no endpoints to wire up.</Description>
+    <PackageTags>blazor;ssr;static-ssr;razor;components;datagrid;forms;htmx</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Emblazor.Tests" />
+    <InternalsVisibleTo Include="Emblazor.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="build/Emblazor.targets" Pack="true" PackagePath="build;buildTransitive" />
+  </ItemGroup>
+
+  <!-- The analyzer ships inside this package (analyzers/dotnet/cs) instead of as a package of its own. -->
+  <ItemGroup>
+    <ProjectReference Include="../Emblazor.Analyzers/Emblazor.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="EmblazorPackAnalyzer" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <None Include="../Emblazor.Analyzers/bin/$(Configuration)/netstandard2.0/Emblazor.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Tailwind can't see class names compiled into this assembly, so the Tailwind and Shadcn theme classes are
+    written to a manifest that consumers point @source at. The generator reflects over the built themes, so the
+    manifest can never drift from them; a test fails if the committed file is stale.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../../tools/Emblazor.ThemeManifest/Emblazor.ThemeManifest.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+  </ItemGroup>
+  <Target Name="EmblazorGenerateTailwindManifest" AfterTargets="Build" Condition="'$(TargetFramework)' == 'net10.0'">
+    <PropertyGroup>
+      <_EmblazorManifestTool>$(MSBuildThisFileDirectory)../../tools/Emblazor.ThemeManifest/bin/$(Configuration)/net10.0/Emblazor.ThemeManifest.dll</_EmblazorManifestTool>
+      <_EmblazorDotnet>$(DOTNET_HOST_PATH)</_EmblazorDotnet>
+      <_EmblazorDotnet Condition="'$(_EmblazorDotnet)' == ''">dotnet</_EmblazorDotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_EmblazorDotnet)&quot; &quot;$(_EmblazorManifestTool)&quot; &quot;$(TargetPath)&quot; &quot;$(MSBuildThisFileDirectory)wwwroot/emblazor-tailwind.txt&quot;" />
+  </Target>
+
+</Project>

@@ -1,0 +1,38 @@
+@page "/probe/document"
+@inject DocumentStore Documents
+@inject ImageStore Images
+
+<PageTitle>Document probe</PageTitle>
+<EDocumentEditor DocumentId="@Doc" EditorName="@Editor" DocumentProvider="OpenAsync" OnSave="Save" OnImageUpload="Images.ReceiveAsync" Label="Probe" />
+<a href="/probe">Elsewhere</a>
+
+@code {
+    /// <summary>A document of its own for each test.</summary>
+    [SupplyParameterFromQuery] public string Doc { get; set; } = "probe";
+
+    [SupplyParameterFromQuery] public string? Editor { get; set; }
+
+    /// <summary>How many blocks it starts with, when it should be a long one.</summary>
+    [SupplyParameterFromQuery] public int Blocks { get; set; }
+
+    private Task<TextDocument> OpenAsync(CancellationToken cancellationToken) => Task.FromResult(TextDocument.Load(Documents.Read(Key, Create)));
+
+    private void Save(TextDocumentChanges changes)
+    {
+        if (changes.Operations.OfType<SetBlock>().Any(o => o.Block.Text?.Any(t => t.Text.Contains("reject me", StringComparison.Ordinal)) == true))
+        {
+            changes.Reject("That word isn't allowed.");
+            return;
+        }
+
+        Documents.Update(Key, Create, stored =>
+        {
+            var document = TextDocument.Load(stored);
+            return changes.ApplyTo(document) ? document.ToArray() : null;
+        });
+    }
+
+    private string Key => $"text/{Doc}";
+
+    private byte[] Create() => Blocks > 0 ? SampleDocuments.LongDocument(Math.Min(Blocks, 20_000)) : SampleDocuments.SmallDocument();
+}
