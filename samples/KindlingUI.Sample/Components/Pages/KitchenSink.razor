@@ -50,6 +50,9 @@
         <KitchenSinkTile Demo="typeof(DocumentEditorDemo)" Wide>
             <KDocumentEditor Name="sink-proposal" DocumentId="sink-proposal" Label="Proposal" DocumentProvider="OpenProposalAsync" OnSave="SaveProposal" />
         </KitchenSinkTile>
+        <KitchenSinkTile Demo="typeof(PresentationDemo)" Wide>
+            <KPresentation Name="sink-kickoff" DocumentId="sink-kickoff" Label="Kickoff" DocumentProvider="OpenKickoffAsync" OnSave="SaveKickoff" />
+        </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(SpreadsheetDemo)" Wide>
             <KSpreadsheet Name="sink-budget" DocumentId="sink-budget" Label="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
         </KitchenSinkTile>
@@ -224,6 +227,15 @@
     {
         var document = TextDocument.Load(stored);
         return changes.ApplyTo(document) ? document.ToArray() : null;
+    });
+
+    private Task<Deck> OpenKickoffAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(Deck.Load(Documents.Read("sink-kickoff", SampleDecks.Kickoff)));
+
+    private void SaveKickoff(DeckChanges changes) => Documents.Update("sink-kickoff", SampleDecks.Kickoff, stored =>
+    {
+        var deck = Deck.Load(stored);
+        return changes.ApplyTo(deck) ? deck.ToArray() : null;
     });
 
     private void SaveBudget(WorkbookChanges changes) => Documents.Update("sink-budget", SampleDocuments.Budget, stored =>

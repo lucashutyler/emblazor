@@ -6,6 +6,20 @@ const TEXT_KINDS = new Set(['paragraph', 'heading', 'listItem', 'quote', 'code']
 export const MAX_INDENT = 8;
 export const MAX_TEXT = 32767;
 
+/** The kinds a style list offers, by the name its option has. */
+export const BLOCK_STYLES = {
+    paragraph: { kind: 'paragraph' },
+    heading1: { kind: 'heading', level: 1 },
+    heading2: { kind: 'heading', level: 2 },
+    heading3: { kind: 'heading', level: 3 },
+    quote: { kind: 'quote' },
+    code: { kind: 'code' },
+};
+
+export function styleName(block) {
+    return block.kind === 'heading' ? `heading${Math.min(block.level, 3)}` : BLOCK_STYLES[block.kind] ? block.kind : 'paragraph';
+}
+
 export function isText(block) {
     return TEXT_KINDS.has(block.kind);
 }

@@ -41,6 +41,7 @@ public static class KindlingThemes
         Editor = EditorClasses.Default,
         Spreadsheet = SpreadsheetClasses.Default,
         Document = DocumentClasses.Default,
+        Deck = DeckClasses.Default,
     };
 
     /// <summary>Bootstrap 5.3 classes and variables. Bring Bootstrap's CSS the way you already do.</summary>
@@ -82,6 +83,7 @@ public static class KindlingThemes
         Editor = EditorClasses.Bootstrap,
         Spreadsheet = SpreadsheetClasses.Bootstrap,
         Document = DocumentClasses.Bootstrap,
+        Deck = DeckClasses.Bootstrap,
     };
 
     /// <summary>Tailwind CSS v4 utilities. Point <c>@source</c> at the class manifest so Tailwind generates them.</summary>
@@ -122,6 +124,7 @@ public static class KindlingThemes
         Editor = EditorClasses.Tailwind,
         Spreadsheet = SpreadsheetClasses.Tailwind,
         Document = DocumentClasses.Tailwind,
+        Deck = DeckClasses.Tailwind,
     };
 
     /// <summary>The shadcn/ui look: Tailwind utilities on shadcn's CSS variable tokens (<c>--primary</c>, <c>--muted</c>, ...).</summary>
@@ -162,6 +165,7 @@ public static class KindlingThemes
         Editor = EditorClasses.Shadcn,
         Spreadsheet = SpreadsheetClasses.Shadcn,
         Document = DocumentClasses.Shadcn,
+        Deck = DeckClasses.Shadcn,
     };
 
     public static IReadOnlyList<KindlingTheme> All { get; } = [Default, Bootstrap, Tailwind, Shadcn];
