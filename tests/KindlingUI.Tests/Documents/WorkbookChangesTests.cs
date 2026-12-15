@@ -1,3 +1,4 @@
+using System.Globalization;
 using KindlingUI.Documents;
 
 namespace KindlingUI.Tests.Documents;
@@ -349,7 +350,10 @@ public class WorkbookChangesTests
     public void A_date_outside_a_calendar_is_still_shown()
     {
         var cell = new SheetCell { Value = 80000d, Format = new() { Number = SheetNumberFormat.Date } };
+        // Which calendar Saudi Arabia defaults to depends on the platform's culture data.
+        var culture = (CultureInfo)CultureInfo.GetCultureInfo("ar-SA").Clone();
+        culture.DateTimeFormat.Calendar = new UmAlQuraCalendar();
 
-        Assert.Equal("01/11/2119", SheetCellText.Format(cell, System.Globalization.CultureInfo.GetCultureInfo("ar-SA")));
+        Assert.Equal("01/11/2119", SheetCellText.Format(cell, culture));
     }
 }
