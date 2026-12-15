@@ -18,11 +18,23 @@ export function actionForm(root) {
  * Unless `quiet`, failures without field errors are reported with an error toast. `onProgress` receives
  * the uploaded fraction (0 to 1) of the request body. `optimistic` marks an action whose change the page already
  * shows, so a static preview, which has no server to send it to, can treat it as saved.
+ *
+ * `timeout` fails the action after that many milliseconds without an answer or upload progress. `keepalive` lets it
+ * outlive the page, for small bodies. `followRedirect: false` leaves a redirect in the result for the caller, and
+ * `recoverToken` fetches a fresh antiforgery token and tries once more when the server refused the old one.
  */
-export async function sendAction(form, fields = {}, { quiet = false, signal, files, onProgress, optimistic = false } = {}) {
+export async function sendAction(form, fields = {}, options = {}) {
     if (isStaticPreview()) {
-        return previewResult(optimistic, quiet);
+        return previewResult(options.optimistic ?? false, options.quiet ?? false);
     }
+    const result = await post(form, fields, options);
+    if (result.code === 'antiforgery' && options.recoverToken && await refreshToken(form)) {
+        return post(form, fields, options);
+    }
+    return result;
+}
+
+async function post(form, fields, { quiet = false, signal, files, onProgress, timeout, keepalive = false, followRedirect = true, recoverToken = false }) {
 
     const body = new FormData(form);
     for (const [name, value] of Object.entries(fields)) {
@@ -39,22 +51,30 @@ export async function sendAction(form, fields = {}, { quiet = false, signal, fil
     }
 
     const url = form.getAttribute('action') || location.href;
+    const deadline = timeout ? startDeadline(timeout, signal) : null;
+    const effectiveSignal = deadline?.signal ?? signal;
     let response;
     try {
-        response = onProgress
-            ? await postWithProgress(url, body, signal, onProgress)
+        response = onProgress || (timeout && !keepalive)
+            ? await postWithProgress(url, body, effectiveSignal, fraction => {
+                deadline?.extend();
+                onProgress?.(fraction);
+            })
             : await fetch(url, {
                 method: 'POST',
                 body,
-                signal,
+                signal: effectiveSignal,
+                keepalive,
                 credentials: 'same-origin',
                 headers: { [ACTION_HEADER]: '1', Accept: 'application/json' },
             });
     } catch (error) {
-        if (error?.name === 'AbortError') {
+        if (error?.name === 'AbortError' && !deadline?.expired) {
             return { ok: false, aborted: true };
         }
         return fail(strings().networkError, 0, quiet);
+    } finally {
+        deadline?.stop();
     }
 
     let result = null;
@@ -71,13 +91,62 @@ export async function sendAction(form, fields = {}, { quiet = false, signal, fil
     if (result.toasts?.length) {
         showToasts(result.toasts);
     }
-    if (!result.ok && !result.errors && !quiet) {
+    const willRetry = recoverToken && result.code === 'antiforgery';
+    if (!result.ok && !result.errors && !result.redirect && !quiet && !willRetry) {
         showToast({ message: result.error || strings().serverError, level: 'error' });
     }
-    if (result.redirect) {
+    if (result.redirect && followRedirect) {
         navigate(result.redirect);
     }
     return result;
+}
+
+function startDeadline(timeout, signal) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    let timer;
+    const deadline = {
+        signal: controller.signal,
+        expired: false,
+        extend() {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                deadline.expired = true;
+                controller.abort();
+            }, timeout);
+        },
+        stop() {
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', abort);
+        },
+    };
+    if (signal?.aborted) {
+        abort();
+    }
+    signal?.addEventListener('abort', abort, { once: true });
+    deadline.extend();
+    return deadline;
+}
+
+const TOKEN = 'input[name="__RequestVerificationToken"]';
+
+async function refreshToken(form) {
+    const current = form.querySelector(TOKEN);
+    if (!current || !form.id) {
+        return false;
+    }
+    try {
+        const response = await fetch(form.getAttribute('action') || location.href, { credentials: 'same-origin', headers: { Accept: 'text/html' }, signal: AbortSignal.timeout(10000) });
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const fresh = page.getElementById(form.id)?.querySelector(TOKEN);
+        if (!response.ok || !fresh) {
+            return false;
+        }
+        current.value = fresh.value;
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -126,6 +195,10 @@ function isStaticPreview() {
 // fetch can't report upload progress, so requests that need it go through XMLHttpRequest.
 function postWithProgress(url, body, signal, onProgress) {
     return new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+            reject(new DOMException('The request was aborted.', 'AbortError'));
+            return;
+        }
         const xhr = new XMLHttpRequest();
         const abort = () => xhr.abort();
         xhr.open('POST', url);

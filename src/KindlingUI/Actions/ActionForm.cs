@@ -81,10 +81,11 @@ internal sealed class ActionForm : ComponentBase, IDisposable
                 throw new InvalidOperationException(ActionErrors.AntiforgeryMissing);
             }
 
-            Request.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, ActionErrors.AntiforgeryFailed));
+            Request.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, ActionErrors.AntiforgeryFailed, ActionCodes.Antiforgery));
             return;
         }
 
+        Request.ReachedHandler = true;
         var action = new KindlingAction(await http.Request.ReadFormAsync(), Request.IsAction);
         try
         {
