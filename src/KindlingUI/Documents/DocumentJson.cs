@@ -35,7 +35,10 @@ internal static partial class DocumentJson
     private static partial Regex Color();
 }
 
-/// <summary>A change set or document that can't be what the component's own client wrote.</summary>
+/// <summary>A posted field or change set that the component's own client wouldn't have sent.</summary>
+internal sealed class BadRequestException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>A stored document that can't be read.</summary>
 public sealed class DocumentFormatException : Exception
 {
     public DocumentFormatException(string message)

@@ -27,6 +27,8 @@ public abstract class KindlingComponentBase : ComponentBase
     /// <summary>True while serving an action request, when only the action form and any requested region matter.</summary>
     protected bool IsActionRequest => RequestState.IsAction;
 
+    private protected bool IsStaticPreview => OptionsAccessor.Value.StaticPreview;
+
     private protected KindlingRequest Kindling => RequestState;
 
     /// <summary>Classes for the root element: theme slot, instance slot, then <see cref="Class"/>.</summary>

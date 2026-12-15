@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KindlingUI.BrowserTests;
 
@@ -17,9 +18,14 @@ public class SampleServer : IAsyncLifetime
     /// <summary>Configuration the sample app starts with, over its own.</summary>
     protected virtual IReadOnlyDictionary<string, string> Settings { get; } = new Dictionary<string, string>();
 
+    /// <summary>The server's clock, for leases that take longer to run out than a test should.</summary>
+    public AdjustableTime Time { get; } = new();
+
+    public IServiceProvider Services => _factory!.Services;
+
     public async ValueTask InitializeAsync()
     {
-        _factory = new SampleFactory(Settings);
+        _factory = new SampleFactory(Settings, Time);
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseAddress = _factory.ClientOptions.BaseAddress;
@@ -71,7 +77,7 @@ public class SampleServer : IAsyncLifetime
         }
     }
 
-    private sealed class SampleFactory(IReadOnlyDictionary<string, string> settings) : WebApplicationFactory<Program>
+    private sealed class SampleFactory(IReadOnlyDictionary<string, string> settings, TimeProvider time) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -79,8 +85,20 @@ public class SampleServer : IAsyncLifetime
             {
                 builder.UseSetting(key, value);
             }
+
+            builder.ConfigureServices(services => services.AddSingleton(time));
         }
     }
+}
+
+/// <summary>Real time plus whatever a test has skipped.</summary>
+public sealed class AdjustableTime : TimeProvider
+{
+    private long _skipped;
+
+    public override DateTimeOffset GetUtcNow() => base.GetUtcNow().AddTicks(Interlocked.Read(ref _skipped));
+
+    public void Skip(TimeSpan time) => Interlocked.Add(ref _skipped, time.Ticks);
 }
 
 /// <summary>The sample app as it's exported to a static host: actions are answered in the browser.</summary>

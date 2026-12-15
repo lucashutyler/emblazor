@@ -79,4 +79,7 @@ public sealed record KindlingStrings
     public string ShowChildren { get; init; } = "Show contents";
     public string StepCompleted { get; init; } = "completed";
     public string ChartCategory { get; init; } = "Category";
+
+    /// <summary>The text of the spreadsheet, the document editor and the presentation.</summary>
+    public EditorStrings Editors { get; init; } = new();
 }

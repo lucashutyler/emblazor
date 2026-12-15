@@ -8,6 +8,7 @@ builder.Services.AddRazorComponents();
 builder.Services.AddKindlingUI(options => options.StaticPreview = builder.Configuration.GetValue<bool>("Gallery:StaticPreview"));
 builder.Services.AddSingleton<PeopleStore>();
 builder.Services.AddSingleton<EnumerationProbe>();
+builder.Services.AddSingleton<DocumentStore>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<GalleryPreferences>();
 

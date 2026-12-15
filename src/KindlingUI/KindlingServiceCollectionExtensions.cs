@@ -21,6 +21,7 @@ public static class KindlingServiceCollectionExtensions
         }
 
         services.AddHttpContextAccessor();
+        services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<KindlingRequest>();
         services.TryAddScoped(sp => new KindlingToasts(sp.GetRequiredService<IHttpContextAccessor>(), sp.GetRequiredService<KindlingRequest>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, KindlingStartupFilter>());

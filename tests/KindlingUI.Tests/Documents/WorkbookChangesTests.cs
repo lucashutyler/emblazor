@@ -309,6 +309,6 @@ public class WorkbookChangesTests
     [InlineData("""[{"op":"format","sheet":"s1","cells":[["r1","c1"]],"format":{"color":"red;x"}}]""")]
     public void Operations_a_client_could_not_have_made_are_refused(string json)
     {
-        Assert.Throws<DocumentFormatException>(() => ChangeRequest.ParseOperations<SheetOperation>(System.Text.Encoding.UTF8.GetBytes(json), o => o.IsValid()));
+        Assert.Throws<BadRequestException>(() => ChangeRequest.ParseOperations<SheetOperation>(System.Text.Encoding.UTF8.GetBytes(json), o => o.IsValid()));
     }
 }
