@@ -1,0 +1,27 @@
+@page "/probe/form-actions"
+@using System.ComponentModel.DataAnnotations
+@inject EmblazorToasts Toasts
+
+<PageTitle>Actions in a form probe</PageTitle>
+
+<EForm Model="Input" Name="edit" OnValidSubmit="Save">
+    <ETextField @bind-Value="Input.Name" />
+    <EChip Name="tag" OnRemove="@(() => Toasts.Info("Tag removed"))">Tag</EChip>
+    <EMenu Name="more" Text="More">
+        <EMenuItem Name="archive" OnClick="@(() => Toasts.Info("Archived"))">Archive</EMenuItem>
+    </EMenu>
+    <EButton Name="delete" Variant="ButtonVariant.Danger" OnClick="@(() => Toasts.Info("Deleted"))">Delete</EButton>
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+@code {
+    private EditInput Input { get; } = new();
+
+    private void Save() => Toasts.Success($"Saved {Input.Name}");
+
+    public sealed class EditInput
+    {
+        [Required]
+        public string? Name { get; set; }
+    }
+}

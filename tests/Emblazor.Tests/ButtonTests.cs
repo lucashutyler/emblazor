@@ -56,4 +56,16 @@ public sealed class ButtonTests : EmblazorTestContext
     {
         Assert.Throws<ArgumentException>(() => Render<EButton>(p => p.Add(b => b.Name, "has space").Add(b => b.OnClick, () => { })));
     }
+
+    [Fact]
+    public void An_action_form_inside_an_EForm_is_rendered_after_it()
+    {
+        var form = Render<EForm>(p => p
+            .Add(f => f.Model, new object())
+            .AddChildContent<EButton>(b => b.Add(x => x.Name, "delete").Add(x => x.OnClick, () => { }).AddChildContent("Delete")));
+
+        Assert.Empty(form.FindAll("form form"));
+        Assert.Equal("ebutton-delete-form", form.Find("form[data-e=form] button").GetAttribute("form"));
+        Assert.NotNull(form.Find("form[data-e=form] ~ form#ebutton-delete-form"));
+    }
 }

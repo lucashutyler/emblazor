@@ -16,11 +16,7 @@
     <EBreadcrumb Text="@Item.Title" />
 </EBreadcrumbs>
 
-<PageHeader Title="@Item.Title">
-    <Actions>
-        <EButton Name="delete-task" Variant="ButtonVariant.Outline" OnClick="Delete" Confirm="Delete this task?">Delete task</EButton>
-    </Actions>
-</PageHeader>
+<PageHeader Title="@Item.Title" />
 
 <div class="narrow">
     <EForm Model="Item" Name="task-form" OnValidSubmit="Save">
@@ -34,6 +30,7 @@
         <EAutocomplete @bind-Value="Item.PersonId" OnSearch="SearchPeople" OptionText="id => Workspace.FindPerson(id)?.Name" Placeholder="Type a name" />
         <div class="actions">
             <EButton Type="ButtonType.Submit">Save changes</EButton>
+            <EButton Name="delete-task" Variant="ButtonVariant.Outline" OnClick="Delete" Confirm="Delete this task?">Delete task</EButton>
         </div>
     </EForm>
 </div>

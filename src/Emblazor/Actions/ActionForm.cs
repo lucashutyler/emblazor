@@ -1,3 +1,4 @@
+using Emblazor.Forms;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -9,10 +10,12 @@ namespace Emblazor.Actions;
 /// The hidden form every server action goes through. The client runtime submits it with fetch; without
 /// JavaScript, buttons point at it through their <c>form</c> attribute and it posts like any other form.
 /// Blazor's named form handling routes the POST back here, so the page is the endpoint.
+/// Forms can't nest, so inside an <see cref="EForm"/> this one is rendered after it: see <see cref="ActionFormOutlet"/>.
 /// </summary>
 internal sealed class ActionForm : ComponentBase, IDisposable
 {
     private string? _registeredName;
+    private ActionFormOutlet? _outlet;
 
     [Parameter, EditorRequired] public string FormName { get; set; } = "";
 
@@ -25,6 +28,11 @@ internal sealed class ActionForm : ComponentBase, IDisposable
 
     /// <summary>After a successful plain (no-JavaScript) post, redirect back so a refresh doesn't repeat the action.</summary>
     [Parameter] public bool RefreshAfterPlainPost { get; set; }
+
+    /// <summary>Renders the form here even inside an <see cref="EForm"/>, for one that a template element holds.</summary>
+    [Parameter] public bool InPlace { get; set; }
+
+    [CascadingParameter] private EFormContext? EnclosingForm { get; set; }
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
@@ -40,8 +48,11 @@ internal sealed class ActionForm : ComponentBase, IDisposable
 
     public static string IdFor(string formName) => formName + "-form";
 
+    protected override void OnInitialized() => _outlet = InPlace ? null : EnclosingForm?.ActionForms;
+
     protected override void OnParametersSet()
     {
+        _outlet?.Set(this, RenderForm);
         if (_registeredName == FormName)
         {
             return;
@@ -57,6 +68,14 @@ internal sealed class ActionForm : ComponentBase, IDisposable
     }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+        if (_outlet is null)
+        {
+            RenderForm(builder);
+        }
+    }
+
+    private void RenderForm(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, "form");
         builder.AddAttribute(1, "method", "post");
@@ -116,6 +135,7 @@ internal sealed class ActionForm : ComponentBase, IDisposable
 
     public void Dispose()
     {
+        _outlet?.Remove(this);
         if (_registeredName is not null)
         {
             Request.UnregisterForm(_registeredName);
