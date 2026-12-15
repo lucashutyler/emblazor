@@ -11,7 +11,7 @@ public sealed class ChartTests(SampleServer server)
     {
         var page = await server.OpenAsync("/components/chart");
         var chart = Chart(page, "Headcount by department");
-        var tooltip = chart.Locator("[data-k-tooltip]");
+        var tooltip = chart.Locator("[data-k-chart-tooltip]");
         await Assertions.Expect(tooltip).ToBeHiddenAsync();
 
         var first = chart.Locator("[data-k-mark][tabindex='0']");
@@ -40,11 +40,37 @@ public sealed class ChartTests(SampleServer server)
 
         await chart.Locator("circle[data-k-mark][data-k-i='2'][data-k-s='0']").HoverAsync(new() { Force = true });
 
-        var tooltip = chart.Locator("[data-k-tooltip]");
+        var tooltip = chart.Locator("[data-k-chart-tooltip]");
         await Assertions.Expect(tooltip).ToBeVisibleAsync();
         await Assertions.Expect(tooltip.Locator("[data-k-slot='rows'] > *")).ToHaveCountAsync(2);
         await Assertions.Expect(chart.Locator("[data-k-crosshair]")).Not.ToHaveAttributeAsync("hidden", "");
         await Assertions.Expect(chart.Locator("circle[data-k-i='2'][data-active]")).ToHaveCountAsync(2);
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Theory]
+    [InlineData("default", "Headcount by department")]
+    [InlineData("bootstrap", "Headcount by department")]
+    [InlineData("tailwind", "Headcount by department")]
+    [InlineData("shadcn", "Headcount by department")]
+    [InlineData("default", "Hires per year")]
+    [InlineData("default", "Total headcount")]
+    [InlineData("default", "Share of headcount")]
+    public async Task Hovering_a_mark_paints_its_tooltip(string theme, string title)
+    {
+        var page = await server.OpenAsync($"/gallery/preferences?theme={theme}&returnUrl=%2Fcomponents%2Fchart");
+        var chart = Chart(page, title).First;
+        var tooltip = chart.Locator("[data-k-chart-tooltip]");
+
+        await chart.Locator("[data-k-mark][data-k-i='1']").First.HoverAsync(new() { Force = true });
+        await Assertions.Expect(tooltip).ToBeVisibleAsync();
+
+        // ToBeVisibleAsync passes for an element that clip-path keeps from painting, so compare the pixels.
+        var box = (await tooltip.BoundingBoxAsync())!;
+        var clip = new PageScreenshotOptions { Animations = ScreenshotAnimations.Disabled, Clip = new() { X = box.X, Y = box.Y, Width = box.Width, Height = box.Height } };
+        var shown = await page.ScreenshotAsync(clip);
+        await tooltip.EvaluateAsync("element => { element.style.visibility = 'hidden'; }");
+        Assert.NotEqual(shown, await page.ScreenshotAsync(clip));
         Assert.Empty(server.ErrorsOn(page));
     }
 
