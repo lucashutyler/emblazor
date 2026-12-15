@@ -42,7 +42,7 @@ public sealed class ClipboardCorpusTests(SampleServer server)
         await tab.CaretAsync("Title", 0, "Item two", 8);
 
         await PasteAsync(tab.Page, "document", source);
-        await Expect(tab.Root).Not.ToHaveAttributeAsync("data-state", "saved");
+        await Expect(tab.Block("Item two")).ToHaveCountAsync(0);
         await tab.SavedAsync();
 
         Compare("document", source, string.Concat(tab.Stored().Blocks.Select(Describe)));

@@ -342,7 +342,8 @@ export class TextSurface {
 
     /**
      * Makes a change. `change(draft)` edits the draft and returns the selection to leave, or nothing to keep it. While
-     * the answer to a check-out is awaited, changes made meanwhile line up behind it.
+     * the answer to a check-out is awaited, changes made meanwhile line up behind it. Changes with the same `join` in
+     * the same block undo together. The block is read here, as a change that waited can find the caret in another one.
      */
     run(change, options = {}) {
         if (this.#waiting) {
@@ -384,7 +385,7 @@ export class TextSurface {
             });
             return;
         }
-        if (!this.host.commit(draft.operations, options)) {
+        if (!this.host.commit(draft.operations, options.join ? { join: `${options.join} ${this.range.focus.id}` } : {})) {
             return;
         }
         const marks = this.#marks;
@@ -483,7 +484,6 @@ export class TextSurface {
     }
 
     type(text) {
-        const join = `type ${this.range.focus.id}`;
         if (text === ' ' && this.isCollapsed && this.#expandShortcut()) {
             return;
         }
@@ -491,7 +491,7 @@ export class TextSurface {
             const point = this.#cut(draft);
             const marks = this.#marks;
             return this.#insertRuns(draft, point, (runs, offset) => plain(text, marks ?? formatAt(runs, offset)));
-        }, { join });
+        }, { join: 'type' });
     }
 
     #insertRuns(draft, point, create) {
@@ -584,7 +584,7 @@ export class TextSurface {
                 return this.#removeWhole(draft, block);
             }
             return backward ? this.#joinBackward(draft, block) : this.#joinForward(draft, block);
-        }, { join: `delete ${this.range.focus.id}` });
+        }, { join: 'delete' });
     }
 
     #joinBackward(draft, block) {
@@ -1069,7 +1069,7 @@ export class TextSurface {
                 this.#set(draft, current, cell, runs);
             }
             return range;
-        }, { join: `type ${id}` });
+        }, { join: 'type' });
         this.sync(id);
     }
 
