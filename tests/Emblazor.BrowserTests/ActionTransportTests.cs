@@ -97,4 +97,22 @@ public sealed class ActionTransportTests(SampleServer server)
         Assert.False(await page.EvaluateAsync<bool>("() => window.scriptRan === true"));
         Assert.EndsWith("/probe/redirect", page.Url);
     }
+
+    [Fact]
+    public async Task The_toast_cookie_is_deleted_under_a_path_base()
+    {
+        var page = await server.OpenAsync("/base/probe");
+
+        var left = await page.EvaluateAsync<string>("""
+            async () => {
+                document.cookie = `emblazor-toasts=${encodeURIComponent('[{"message":"Carried","level":"info"}]')}; Path=/base`;
+                const { initToasts } = await import('/_content/Emblazor/core/toast.js');
+                initToasts();
+                return document.cookie;
+            }
+            """);
+
+        await Assertions.Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("Carried");
+        Assert.DoesNotContain("emblazor-toasts", left);
+    }
 }

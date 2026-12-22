@@ -100,15 +100,15 @@ export function initToasts() {
     if (serverRendered.length > 0) {
         raise(container);
     }
-    consumeCookie(serverRendered.length > 0);
+    consumeCookie(container.dataset.eCookiePath ?? '/', serverRendered.length > 0);
 }
 
-function consumeCookie(alreadyRendered) {
+function consumeCookie(path, alreadyRendered) {
     const entry = document.cookie.split('; ').find(c => c.startsWith(`${COOKIE}=`));
     if (!entry) {
         return;
     }
-    document.cookie = `${COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+    document.cookie = `${COOKIE}=; Max-Age=0; Path=${path}; SameSite=Lax`;
     if (alreadyRendered) {
         return;
     }

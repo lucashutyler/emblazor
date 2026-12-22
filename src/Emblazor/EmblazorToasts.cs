@@ -23,10 +23,14 @@ public sealed class EmblazorToasts
     internal const string CookieName = "emblazor-toasts";
     private const int MaxCarried = 5;
 
+    // Browsers silently drop a cookie over 4096 bytes, name and attributes included.
+    private const int MaxCookieValueLength = 3800;
+
     private readonly List<EmblazorToast> _pending = [];
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly EmblazorRequest _request;
     private bool _redirectHooked;
+    private string? _cookiePath;
 
     internal EmblazorToasts(IHttpContextAccessor httpContextAccessor, EmblazorRequest request)
     {
@@ -42,6 +46,12 @@ public sealed class EmblazorToasts
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         _pending.Add(new EmblazorToast(message, level, title));
+        // Taken now: an app's UsePathBase has put it back by the time the action middleware writes the cookie.
+        if (_httpContextAccessor.HttpContext is { } context)
+        {
+            _cookiePath = CookiePath(context);
+        }
+
         CarryAcrossRedirect();
         Changed?.Invoke();
     }
@@ -106,10 +116,9 @@ public sealed class EmblazorToasts
             return;
         }
 
-        var carried = JsonSerializer.Serialize(_pending.TakeLast(MaxCarried), EmblazorActionMiddleware.JsonOptions);
-        context.Response.Cookies.Append(CookieName, carried, new CookieOptions
+        context.Response.Cookies.Append(CookieName, CookieValue(_pending.TakeLast(MaxCarried).ToArray()), new CookieOptions
         {
-            Path = CookiePath(context),
+            Path = _cookiePath ?? CookiePath(context),
             HttpOnly = false,
             IsEssential = true,
             SameSite = SameSiteMode.Lax,
@@ -118,6 +127,46 @@ public sealed class EmblazorToasts
         });
     }
 
-    private static string CookiePath(HttpContext context) =>
+    /// <summary>The toasts as JSON, with the longest texts cut short until the cookie is small enough to keep.</summary>
+    private static string CookieValue(EmblazorToast[] toasts)
+    {
+        while (true)
+        {
+            var json = JsonSerializer.Serialize(toasts, EmblazorActionMiddleware.JsonOptions);
+            if (Uri.EscapeDataString(json).Length <= MaxCookieValueLength)
+            {
+                return json;
+            }
+
+            var longest = 0;
+            for (var i = 1; i < toasts.Length; i++)
+            {
+                if (TextLength(toasts[i]) > TextLength(toasts[longest]))
+                {
+                    longest = i;
+                }
+            }
+
+            var toast = toasts[longest];
+            toasts[longest] = toast.Message.Length >= (toast.Title?.Length ?? 0)
+                ? toast with { Message = Shorten(toast.Message) }
+                : toast with { Title = Shorten(toast.Title!) };
+        }
+
+        static int TextLength(EmblazorToast toast) => toast.Message.Length + (toast.Title?.Length ?? 0);
+    }
+
+    private static string Shorten(string text)
+    {
+        var length = text.Length * 3 / 4;
+        if (length > 0 && char.IsHighSurrogate(text[length - 1]))
+        {
+            length--;
+        }
+
+        return text[..length] + "…";
+    }
+
+    internal static string CookiePath(HttpContext context) =>
         context.Request.PathBase.HasValue ? context.Request.PathBase.Value! : "/";
 }

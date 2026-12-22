@@ -93,4 +93,54 @@ public sealed class ActionPipelineTests(SampleApp app)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("\"ok\":false", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task A_redirect_carries_only_the_newest_five_toasts()
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/redirect");
+
+        await session.ActionAsync("ebutton-many");
+        var next = await session.GetAsync("/probe");
+
+        Assert.DoesNotContain("Toast number 2.", next);
+        for (var i = 3; i <= 7; i++)
+        {
+            Assert.Contains($"Toast number {i}.", next);
+        }
+    }
+
+    [Fact]
+    public async Task Long_carried_toasts_are_cut_short_to_fit_in_the_cookie()
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/redirect");
+
+        var response = await session.PostAsync("ebutton-long", [], action: true);
+        var cookie = ToastCookie(response);
+        var next = await session.GetAsync("/probe");
+
+        Assert.InRange(cookie.Length, 1, 4096);
+        Assert.Contains("Short and sweet.", next);
+        Assert.Contains("Accents", next);
+        Assert.Contains("é…", WebUtility.HtmlDecode(next));
+    }
+
+    [Theory]
+    [InlineData("", "path=/;")]
+    [InlineData("/base", "path=/base;")]
+    public async Task The_toast_cookie_is_scoped_to_the_path_base(string pathBase, string expected)
+    {
+        var session = app.Open();
+        await session.GetAsync(pathBase + "/probe/redirect");
+
+        var response = await session.PostAsync("ebutton-many", [], action: true);
+        var next = await session.GetAsync(pathBase + "/probe");
+
+        Assert.Contains(expected, ToastCookie(response));
+        Assert.Contains($"data-e-cookie-path=\"{(pathBase.Length == 0 ? "/" : pathBase)}\"", next);
+    }
+
+    private static string ToastCookie(HttpResponseMessage response) =>
+        Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("emblazor-toasts=", StringComparison.Ordinal));
 }

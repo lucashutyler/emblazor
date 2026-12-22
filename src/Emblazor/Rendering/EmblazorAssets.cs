@@ -91,6 +91,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.AddAttribute(55, "aria-live", "polite");
         builder.AddAttribute(56, "data-e-strings", ClientStrings());
         builder.AddAttribute(57, "data-e-static-preview", Options.Value.StaticPreview);
+        builder.AddAttribute(58, "data-e-cookie-path", HttpContext is null ? null : EmblazorToasts.CookiePath(HttpContext));
         foreach (var toast in _carried.Concat(Toasts.Pending))
         {
             BuildToast(builder, toast);

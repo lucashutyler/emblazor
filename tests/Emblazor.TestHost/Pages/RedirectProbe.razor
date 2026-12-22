@@ -1,7 +1,29 @@
 @page "/probe/redirect"
 @inject NavigationManager Navigation
+@inject EmblazorToasts Toasts
 
 <PageTitle>Redirect probe</PageTitle>
 
 <EButton Name="script" OnClick="@(() => Navigation.NavigateTo("javascript:window.scriptRan=true"))">Redirect to a script</EButton>
-<EButton Name="away" OnClick="@(() => Navigation.NavigateTo("/probe"))">Redirect to a page</EButton>
+<EButton Name="many" OnClick="LeaveWithMany">Leave with seven toasts</EButton>
+<EButton Name="long" OnClick="LeaveWithLong">Leave with long toasts</EButton>
+
+@code {
+    private void LeaveWithMany()
+    {
+        for (var i = 1; i <= 7; i++)
+        {
+            Toasts.Info($"Toast number {i}.");
+        }
+
+        Navigation.NavigateTo("/probe");
+    }
+
+    private void LeaveWithLong()
+    {
+        Toasts.Info("Short and sweet.");
+        Toasts.Warning(new string('é', 3000), "Accents");
+        Toasts.Error(string.Concat(Enumerable.Repeat("🙂 ", 2000)));
+        Navigation.NavigateTo("/probe");
+    }
+}
