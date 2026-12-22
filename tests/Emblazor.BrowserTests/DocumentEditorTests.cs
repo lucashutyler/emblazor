@@ -432,12 +432,14 @@ public sealed class DocumentEditorTests(SampleServer server)
     [Fact]
     public async Task An_input_method_keeps_its_place_while_the_paragraph_is_reserved()
     {
-        var tab = await DocumentPage.OpenAsync(server);
+        var tab = await DocumentPage.OpenAsync(server, editor: "Ada");
+        var other = await tab.OpenAnotherAsync("Grace");
         await tab.CaretAsync(First, 5);
         var session = await tab.Page.Context.NewCDPSessionAsync(tab.Page);
 
         await session.SendAsync("Input.imeSetComposition", new() { ["text"] = "に", ["selectionStart"] = 1, ["selectionEnd"] = 1 });
-        await tab.Page.WaitForTimeoutAsync(1500);
+        await Expect(other.Block("First")).ToHaveAttributeAsync("data-taken", "Ada", new() { Timeout = 15000 });
+        await tab.SavedAsync();
         Assert.Equal(6, await tab.Page.EvaluateAsync<int>("getSelection().focusOffset"));
         await session.SendAsync("Input.imeSetComposition", new() { ["text"] = "にほ", ["selectionStart"] = 2, ["selectionEnd"] = 2 });
         await session.SendAsync("Input.insertText", new() { ["text"] = "日本" });

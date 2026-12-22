@@ -12,15 +12,13 @@
 </EForm>
 
 <EFileUpload TValue="IReadOnlyList<IFormFile>" Name="docs" Label="Documents" Multiple MaxFiles="3" MaxFileSize="4096" Accept=".txt"
-             OnUpload="ReceiveAsync" />
+             OnUpload="Receive" />
 
 @code {
     private ApplicationInput Input { get; } = new();
 
-    private async Task ReceiveAsync(FileUpload upload)
+    private void Receive(FileUpload upload)
     {
-        // Slow enough that the browser tests can see the upload in progress.
-        await Task.Delay(300);
         if (upload.Files.Any(f => f.FileName.StartsWith("refuse", StringComparison.OrdinalIgnoreCase)))
         {
             upload.Reject("That file was refused.");

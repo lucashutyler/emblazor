@@ -24,8 +24,9 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
         document ??= Guid.NewGuid().ToString("N");
         var page = await server.OpenAsync("/probe");
         var opened = new SpreadsheetPage(server, page, document);
-        await page.GotoAsync($"/probe/spreadsheet?doc={document}&editor={editor}");
+        await page.GotoReadyAsync($"/probe/spreadsheet?doc={document}&editor={editor}");
         await Assertions.Expect(opened.Cell("A1")).ToHaveTextAsync("Item 1");
+        await Assertions.Expect(opened.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 15000 });
         return opened;
     }
 
@@ -94,7 +95,7 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
 
     public async Task NoErrorsAsync()
     {
-        await page.WaitForTimeoutAsync(50);
+        await page.SettleAsync();
         Assert.Empty(server.ErrorsOn(page));
     }
 }

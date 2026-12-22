@@ -20,8 +20,9 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
         document ??= Guid.NewGuid().ToString("N");
         var page = await server.OpenAsync("/probe");
         var opened = new DocumentPage(server, page, document);
-        await page.GotoAsync($"/probe/document?doc={document}&editor={editor}&blocks={blocks}");
+        await page.GotoReadyAsync($"/probe/document?doc={document}&editor={editor}&blocks={blocks}");
         await Assertions.Expect(opened.Surface).ToBeVisibleAsync();
+        await Assertions.Expect(opened.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 15000 });
         return opened;
     }
 
@@ -48,7 +49,7 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
                 getSelection().setBaseAndExtent(...place(text, offset), ...place(toText ?? text, toOffset ?? offset));
             }
             """, new object?[] { text, offset, toText, toOffset });
-        await page.WaitForTimeoutAsync(30);
+        await page.SettleAsync();
     }
 
     public Task PasteAsync(string text, string html = "") => page.EvaluateAsync("""
@@ -85,7 +86,7 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
 
     public async Task NoErrorsAsync()
     {
-        await page.WaitForTimeoutAsync(50);
+        await page.SettleAsync();
         Assert.Empty(server.ErrorsOn(page));
     }
 }

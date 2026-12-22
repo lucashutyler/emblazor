@@ -22,10 +22,13 @@ public sealed class FileUploadTests(SampleServer server)
         var field = Field(page, "docs");
         var progress = field.Locator("progress");
 
+        var answer = await page.HoldPostsAsync($"**{Path}");
+
         await Input(page, "docs").SetInputFilesAsync([Text("notes.txt", "hello world"), Text("todo.txt", "ship it")]);
 
         await Assertions.Expect(field).ToHaveAttributeAsync("data-state", "uploading");
         await Assertions.Expect(progress).ToBeVisibleAsync();
+        answer.SetResult();
         await Assertions.Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("Received notes.txt (11 bytes), todo.txt (7 bytes).");
         await Assertions.Expect(progress).ToBeHiddenAsync();
         Assert.Equal(1, await progress.EvaluateAsync<double>("p => p.value"));

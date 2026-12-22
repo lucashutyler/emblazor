@@ -101,7 +101,8 @@ public sealed class PerformanceTests(SampleServer server, ITestOutputHelper outp
     {
         var page = await server.OpenAsync("/probe/spreadsheet?large=true&doc=ledger");
         await Expect(page.Locator("[data-e-sheet-cell]").First).ToBeVisibleAsync();
-        await page.WaitForTimeoutAsync(1000);
+        await Expect(page.Locator("[data-e-sheet-row][data-state=loading]")).ToHaveCountAsync(0);
+        await page.SettleAsync();
         var reads = 0;
         page.Request += (_, request) => reads += request.PostData?.Contains("\"e.action\"\r\n\r\nrange", StringComparison.Ordinal) == true ? 1 : 0;
 
@@ -169,7 +170,7 @@ public sealed class PerformanceTests(SampleServer server, ITestOutputHelper outp
         await page.Keyboard.PressAsync(tool == "sheet" ? "Enter" : "Escape");
         await Expect(root).Not.ToHaveAttributeAsync("data-state", "saved");
         await Expect(root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 10000 });
-        await page.WaitForTimeoutAsync(6000);
+        await page.WaitForRequestFinishedAsync(new() { Predicate = request => SpreadsheetPage.IsAction(request, "sync"), Timeout = 30000 });
 
         Assert.NotEmpty(posts);
         CheckTime($"{tool}: slowest save or heartbeat", posts.Max(), 250);
@@ -235,10 +236,10 @@ public sealed class PerformanceTests(SampleServer server, ITestOutputHelper outp
                 }, true);
             }
             """);
-        foreach (var key in Typed)
+        foreach (var (index, key) in Typed.Index())
         {
             await page.Keyboard.PressAsync(key == ' ' ? "Space" : key.ToString());
-            await page.WaitForTimeoutAsync(30);
+            await page.WaitForFunctionAsync("painted => window.paints.length >= painted", index + 1);
         }
 
         return Percentile(await page.EvaluateAsync<double[]>("window.paints"), 0.75);

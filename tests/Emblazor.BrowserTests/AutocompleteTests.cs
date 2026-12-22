@@ -89,7 +89,7 @@ public sealed partial class AutocompleteTests(SampleServer server)
     [Fact]
     public async Task A_server_search_waits_for_a_pause_in_typing_and_sends_one_request()
     {
-        var page = await server.OpenAsync(Path);
+        var page = await server.OpenPausedAsync(Path);
         var searches = new List<string>();
         page.Request += (_, request) =>
         {
@@ -100,7 +100,16 @@ public sealed partial class AutocompleteTests(SampleServer server)
         };
         var combobox = Combobox(page, "Input.PersonId");
 
-        await combobox.PressSequentiallyAsync("ada", new() { Delay = 40 });
+        foreach (var letter in "ada")
+        {
+            await page.Clock.RunForAsync(200);
+            await combobox.PressSequentiallyAsync($"{letter}");
+        }
+
+        await page.Clock.RunForAsync(200);
+        Assert.Empty(searches);
+        await page.Clock.RunForAsync(100);
+        await page.Clock.ResumeAsync();
         var options = Field(page, "Input.PersonId").Locator("[role=option]");
         await Assertions.Expect(options.First).ToBeVisibleAsync();
 

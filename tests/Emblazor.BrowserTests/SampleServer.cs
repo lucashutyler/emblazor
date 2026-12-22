@@ -43,7 +43,17 @@ public class SampleServer : IAsyncLifetime
         });
     }
 
-    public async Task<IPage> OpenAsync(string path)
+    /// <summary>Opens a page whose timers and clock stand still until the test moves them on.</summary>
+    public async Task<IPage> OpenPausedAsync(string path)
+    {
+        var page = await OpenAsync(path, fakeClock: true);
+        await page.Clock.PauseAtAsync(DateTime.Now.AddMinutes(1));
+        return page;
+    }
+
+    public Task<IPage> OpenAsync(string path) => OpenAsync(path, fakeClock: false);
+
+    private async Task<IPage> OpenAsync(string path, bool fakeClock)
     {
         var context = await NewContextAsync();
         var page = await context.NewPageAsync();
@@ -58,9 +68,12 @@ public class SampleServer : IAsyncLifetime
             }
         };
         page.PageError += (_, error) => errors.Add(error);
-        await page.GotoAsync(path);
-        await page.WaitForFunctionAsync("() => globalThis.__emblazor !== undefined");
-        await page.EvaluateAsync("() => globalThis.__emblazor.ready()");
+        if (fakeClock)
+        {
+            await page.Clock.InstallAsync();
+        }
+
+        await page.GotoReadyAsync(path);
         return page;
     }
 

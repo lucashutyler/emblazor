@@ -30,8 +30,10 @@ public sealed class GalleryTests(SampleServer server)
 
         Assert.False(await button.Locator("[data-e-spinner]").IsVisibleAsync());
 
+        var answer = await page.HoldPostsAsync("**/components/button");
         await button.ClickAsync();
         await Assertions.Expect(button.Locator("[data-e-spinner]")).ToBeVisibleAsync();
+        answer.SetResult();
         await Assertions.Expect(button.Locator("[data-e-spinner]")).ToBeHiddenAsync();
     }
 
