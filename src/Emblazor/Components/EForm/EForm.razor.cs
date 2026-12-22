@@ -39,7 +39,7 @@ public partial class EForm
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
-    [CascadingParameter] private UnreachableContent? Unswapped { get; set; }
+    [CascadingParameter] private UnreachableContent? UnreachableFrom { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
@@ -65,9 +65,9 @@ public partial class EForm
     protected override void OnParametersSet()
     {
         ArgumentNullException.ThrowIfNull(Model);
-        if (Unswapped is not null)
+        if (UnreachableFrom is not null)
         {
-            throw Unswapped.Refuse("EForm");
+            throw UnreachableFrom.Refuse("EForm");
         }
 
         if (_registeredName != FormName)
