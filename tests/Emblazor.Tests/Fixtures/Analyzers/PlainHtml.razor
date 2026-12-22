@@ -1,0 +1,9 @@
+<button @onclick="Increment">@count</button>
+<input @bind="text" />
+
+@code {
+    private int count;
+    private string text = "";
+
+    private void Increment() => count += text.Length;
+}

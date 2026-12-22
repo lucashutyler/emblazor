@@ -1,5 +1,7 @@
 # 0009: How EMB0001 decides what a handler is and which state is stale
 
+Superseded by [0015](0015-analyzers.md).
+
 ## Context
 
 The one rule consumers need to know is that handlers run on a fresh request. The README promises an analyzer

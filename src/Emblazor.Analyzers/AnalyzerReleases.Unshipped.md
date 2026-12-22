@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 EMB0001 | Usage | Warning | StateAcrossRequestsAnalyzer
+EMB0002 | Usage | Warning | RenderModeAnalyzer

@@ -1,0 +1,39 @@
+<EButton Name="check" OnClick="Check">Check</EButton>
+<EButton Name="total" OnClick="Total">Total</EButton>
+<EButton Name="parse" OnClick="Parse">Parse</EButton>
+
+@code {
+    private readonly List<string> errors = [];
+    private readonly Dictionary<int, string> labels = [];
+    private int total;
+    private AnalyzedPerson? cache;
+
+    private int parsed;
+    private int low;
+    private int high;
+
+    private void Parse()
+    {
+        int.TryParse("1", out parsed);
+        (low, high) = (parsed, parsed);
+        Console.WriteLine(low + high);
+    }
+
+    private void Check()
+    {
+        errors.Clear();
+        errors.Add("a");
+        labels[0] = "a";
+        Console.WriteLine(errors.Count);
+    }
+
+    private void Total()
+    {
+        total = 0;
+        total += 1;
+        cache ??= new();
+        errors.Clear();
+        errors.Add(total + cache.Name);
+        Console.WriteLine(errors.Count);
+    }
+}

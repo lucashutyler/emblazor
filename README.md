@@ -165,7 +165,9 @@ private async Task SaveAsync(RowUpdate<Person> update)
     await db.SaveChangesAsync();
 }
 
-// ❌ Doesn't work: selectedPerson was set during a previous render, which no longer exists
+// ❌ Doesn't work: selectedPerson was set by an earlier request, whose component no longer exists
+private void Select(RowAction<Person> action) => selectedPerson = db.People.Find(action.Key)!;
+
 private async Task SaveAsync(RowUpdate<Person> update)
 {
     update.ApplyTo(selectedPerson);
@@ -173,7 +175,14 @@ private async Task SaveAsync(RowUpdate<Person> update)
 }
 ```
 
-A bundled Roslyn analyzer (EMB0001) warns when a handler reads state that isn't rebuilt per request, like `selectedPerson` above.
+Bundled Roslyn analyzers report the mistakes that would otherwise only show when someone uses the component:
+
+| Rule | Warns when | Doesn't see |
+|---|---|---|
+| **EMB0001** | A handler or data provider reads state that its request doesn't rebuild, like `selectedPerson` above: a field or property that another handler assigns, a collection that another handler adds to or removes from, or a counter the handler increments. It follows the methods and properties the handler calls, including inherited ones. | State touched directly by a lambda in markup (`OnClick="@(() => count++)"`), base classes from other projects, and state reached through another object (`model.Tags.Add(...)`). Anything `OnInitialized` or `OnParametersSet` sets counts as rebuilt. |
+| **EMB0002** | A component with `@rendermode` hands Emblazor a handler or data provider. Server actions need static SSR. | A render mode set by a parent, or for the whole app in `App.razor`. |
+
+If EMB0001 is wrong about a value, suppress it with `#pragma warning disable EMB0001` and say why the value is there on every request. Mistakes that already fail when the page first renders, with a message saying what to fix (a grid without `Key`, two unnamed buttons), have no analyzer.
 
 ### Requirements
 

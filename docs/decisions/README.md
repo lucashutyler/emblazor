@@ -14,9 +14,10 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0006](0006-theme-adapter-stylesheets.md) | Themes may ship an adapter stylesheet for state styling |
 | [0007](0007-grid-client-and-server-modes.md) | EGrid works in client mode or server mode, decided by its parameters |
 | [0008](0008-test-runner-and-browsers.md) | Microsoft.Testing.Platform, and a configurable Chromium for browser tests |
-| [0009](0009-emb0001-handler-state-analyzer.md) | How EMB0001 decides what a handler is and which state is stale |
+| [0009](0009-emb0001-handler-state-analyzer.md) | How EMB0001 decides what a handler is and which state is stale (superseded by 0015) |
 | [0010](0010-static-preview.md) | A static preview answers actions in the browser |
 | [0011](0011-region-queries.md) | State kept in the URL updates one component with a region query |
 | [0012](0012-advanced-tools.md) | How the spreadsheet, document editor and presentation fit the invariants and the package |
 | [0013](0013-live-save-protocol.md) | Live saves are change sets, the last save wins, and a heartbeat syncs |
 | [0014](0014-the-name.md) | The name is Emblazor, and what carries it |
+| [0015](0015-analyzers.md) | Which mistakes get an analyzer, and how EMB0001 and EMB0002 decide |
