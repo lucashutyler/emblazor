@@ -155,14 +155,14 @@ dotnet test --project tests/Emblazor.BrowserTests   # requires: pwsh tests/Embla
 
 ## Adding a component
 
-1. Check the README roadmap and invariants. If the component needs something the invariants forbid, stop and write an ADR first.
+1. Check the component's issue on the [project board](https://github.com/users/lucashutyler/projects/1) and the invariants. If the component needs something the invariants forbid, stop and write an ADR first.
 2. Build the HTML-only version first and test its markup with bUnit.
 3. Add server actions through the shared action pipeline. Don't create a one-off POST mechanism.
 4. Add the client enhancement module in `wwwroot/components/`.
 5. Define the component's classes record and fill every slot in all built-in themes. Expose state as `data-` attributes.
 6. Add a page to the Default sample that exercises every parameter and event, and the same component to the Bootstrap, Tailwind and Shadcn samples. Check that it looks right in each, in light and dark mode.
 7. Add integration tests for each action and browser tests for the client behavior.
-8. Tick the item in the README roadmap.
+8. List the component in the README under "What's in the box".
 
 ## Working style
 

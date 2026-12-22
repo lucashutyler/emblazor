@@ -78,12 +78,14 @@ public class SampleServer : IAsyncLifetime
     }
 
     /// <summary>A browser context whose requests see the running test's data. Every context has to come from here.</summary>
-    public Task<IBrowserContext> NewContextAsync(BrowserNewContextOptions? options = null)
+    public async Task<IBrowserContext> NewContextAsync(BrowserNewContextOptions? options = null)
     {
         options ??= new();
         options.BaseURL = BaseAddress.ToString();
         options.ExtraHTTPHeaders = new Dictionary<string, string> { [TestDataSets.Header] = TestId };
-        return Browser!.NewContextAsync(options);
+        var context = await Browser!.NewContextAsync(options);
+        await Traces.StartAsync(context);
+        return context;
     }
 
     /// <summary>Script errors and console errors the page has logged so far.</summary>
@@ -91,6 +93,7 @@ public class SampleServer : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        await Traces.StopFinishedAsync();
         if (Browser is not null)
         {
             await Browser.DisposeAsync();

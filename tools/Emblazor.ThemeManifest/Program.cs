@@ -17,21 +17,9 @@ var classes = new SortedSet<string>(StringComparer.Ordinal);
 foreach (var themeName in new[] { "Tailwind", "Shadcn" })
 {
     var theme = themes.GetProperty(themeName, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
-    foreach (var slots in theme.GetType().GetProperties().Where(p => p.PropertyType.Name.EndsWith("Classes", StringComparison.Ordinal)))
+    foreach (var slots in theme.GetType().GetProperties().Where(p => p.PropertyType != typeof(string) && p.Name != "EqualityContract"))
     {
-        var record = slots.GetValue(theme);
-        if (record is null)
-        {
-            continue;
-        }
-
-        foreach (var slot in record.GetType().GetProperties().Where(p => p.PropertyType == typeof(string)))
-        {
-            if (slot.GetValue(record) is string value)
-            {
-                classes.UnionWith(value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-            }
-        }
+        Collect(slots, theme);
     }
 }
 
@@ -46,3 +34,26 @@ Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 File.WriteAllText(output, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 Console.WriteLine($"Emblazor: wrote {classes.Count} classes to {output}");
 return 0;
+
+// Fails the build on a slot shape it doesn't know, so that no class can be left out of the manifest unnoticed.
+void Collect(PropertyInfo property, object owner)
+{
+    var isString = property.PropertyType == typeof(string);
+    if (!isString && !property.PropertyType.Name.EndsWith("Classes", StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException($"{property.DeclaringType!.Name}.{property.Name} is neither a class string nor a *Classes record.");
+    }
+
+    var value = property.GetValue(owner);
+    if (value is string names)
+    {
+        classes.UnionWith(names.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+    else if (value is not null)
+    {
+        foreach (var slot in value.GetType().GetProperties())
+        {
+            Collect(slot, value);
+        }
+    }
+}

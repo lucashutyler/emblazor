@@ -7,11 +7,11 @@
 **[Try the live gallery →](https://lucashutyler.github.io/emblazor/)** in the [Default](https://lucashutyler.github.io/emblazor/), [Bootstrap](https://lucashutyler.github.io/emblazor/bootstrap/),
 [Tailwind](https://lucashutyler.github.io/emblazor/tailwind/) or [shadcn](https://lucashutyler.github.io/emblazor/shadcn/) theme, light or dark.
 
-[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](docs/images/themes.png)](https://lucashutyler.github.io/emblazor/)
+[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](https://raw.githubusercontent.com/lucashutyler/emblazor/main/docs/images/themes.png)](https://lucashutyler.github.io/emblazor/)
 
 The live gallery is a static copy on GitHub Pages. Everything that runs in the browser works there, and edits stick
 until you reload, but nothing is saved, and searching and submitting need a server.
-[Run the gallery locally](#run-the-gallery-locally) to try everything.
+[Run the gallery locally](https://github.com/lucashutyler/emblazor#run-the-gallery-locally) to try everything.
 
 Install the package, put a component on a static SSR page, and it works:
 
@@ -145,12 +145,12 @@ few seconds, still over ordinary posts to the page. You store one value, and the
 - **A lost connection** is shown at once, and editing pauses until it's back, so little can be lost.
 - **Make `Revision` a concurrency token,** so that two saves at the same moment can't overwrite each other.
 - **Large spreadsheets** implement `IWorkbookStore` over your database, so only the rows near the view are read. The
-  sample's [`LedgerStore`](samples/Emblazor.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
+  sample's [`LedgerStore`](https://github.com/lucashutyler/emblazor/blob/main/samples/Emblazor.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
 - **Files.** The spreadsheet opens and exports CSV, the document Markdown. Excel, Word and PowerPoint files can't be
   opened, but what's copied from those programs can be pasted.
 
-The [performance budgets](docs/performance.md) say how large documents can be, and
-[ADR 0012](docs/decisions/0012-advanced-tools.md) and [ADR 0013](docs/decisions/0013-live-save-protocol.md) how it works.
+The [performance budgets](https://github.com/lucashutyler/emblazor/blob/main/docs/performance.md) say how large documents can be, and
+[ADR 0012](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0012-advanced-tools.md) and [ADR 0013](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0013-live-save-protocol.md) how it works.
 
 ### The one rule consumers need to know
 
@@ -222,11 +222,11 @@ How the pieces fit:
   ```
 - **shadcn-style:** shadcn/ui is a React copy-paste library, not a Blazor package, so Emblazor doesn't wrap it. The Shadcn theme reproduces its *look*: Tailwind utilities plus shadcn's CSS-variable tokens (`--background`, `--primary`, `--muted`, `--ring`, ...). If your app already defines those tokens, Emblazor components match them automatically.
 
-Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing Emblazor components with the framework's own markup on the same page. The [theming guide](docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
+Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing Emblazor components with the framework's own markup on the same page. The [theming guide](https://github.com/lucashutyler/emblazor/blob/main/docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
 
 ## Start from a working app
 
-[`SampleProject`](SampleProject) is a small, complete app to learn from or copy: projects, tasks and people, with a
+[`SampleProject`](https://github.com/lucashutyler/emblazor/tree/main/SampleProject) is a small, complete app to learn from or copy: projects, tasks and people, with a
 brief and a budget people can edit together. It's built from an empty project with Emblazor's components, its own
 colors and no JavaScript, and it keeps its data in a folder, so there's nothing to install.
 
@@ -275,105 +275,16 @@ Because every interaction is a standalone request, there's no circuit to lose, p
 5. **Feels like Blazor.** Parameters, `EventCallback`s, `RenderFragment`s and generic components follow the conventions Blazor developers already know.
 6. **Bring your own CSS framework.** Components don't hardcode any framework's classes. They ship with a built-in default theme and work equally well with Bootstrap, Tailwind or shadcn-style design systems.
 
-## Roadmap
+## Status and plans
 
-Checked items are done. The order is the planned order within each milestone.
-
-### Milestone 0 — Foundation
-
-- [x] Solution structure, CI build, NuGet packaging (single package; analyzer bundled)
-- [x] `AddEmblazor()` service registration
-- [x] Automatic per-request script and style emission (deduplicated)
-- [x] Action pipeline: named form handler, antiforgery, binding, `EventCallback` invocation
-- [x] Action response middleware (auto-registered): discard page HTML, return JSON result
-- [x] Data components skip enumeration during action requests
-- [x] Client runtime: action POST, JSON result application, error restore
-- [x] Region HTML responses for server-templated content (opt-in per column/component), applied by DOM morphing
-- [x] Enhanced navigation compatibility (`enhancedload` re-initialization, `data-permanent` handling)
-- [x] Styling slot system: per-component classes records, `Class` / `Classes` parameters, `data-` state attributes
-- [x] Theme registration (`options.Theme`) and the Default theme with `--e-*` tokens, light and dark
-- [x] Sample app covering every component
-- [x] Analyzer: handler reads state not rebuilt per request (EMB0001)
-- [x] Static preview (`options.StaticPreview`) for pages exported to a static host: edits stay in the browser, server-only actions say so
-
-### Milestone 1 — Data grid (the flagship)
-
-- [x] `EGrid` / `EColumn`: render, server-side sort and paging through query string
-- [x] Client-side sort and filter for loaded rows
-- [x] Templated columns (`RenderFragment<TItem>`) with `SortBy` value
-- [x] Inline cell editing → `OnRowUpdated`
-- [x] Validation errors returned and shown per cell
-- [x] Row selection → `OnSelectionChanged`
-- [x] Row actions (edit, delete, custom) → `OnRowAction`
-- [x] Server paging for large datasets (`IQueryable`, EF Core friendly)
-- [x] Column resize, reorder and visibility (client-side, persisted in `localStorage`)
-- [x] CSV export
-- [x] Empty, loading and error states
-
-### Milestone 2 — Styling integration prototypes
-
-Prove the slot and theme design against real frameworks before building out the component catalog. Each prototype is a sample app using `EGrid`, `ETextField`, `EButton` and `EDialog` (minimal versions built for the prototype) alongside the framework's own markup.
-
-- [x] `samples/Emblazor.Sample.Bootstrap`: Bootstrap theme, Bootstrap variables, color modes
-- [x] `samples/Emblazor.Sample.Tailwind`: Tailwind theme, `@source` class manifest, `data-[state=...]` variants
-- [x] `samples/Emblazor.Sample.Shadcn`: Shadcn theme, shadcn token set, dark mode via the `.dark` class
-- [x] Generated Tailwind class manifest, with a test that fails when a theme uses a class that isn't in it
-- [x] Integration guide per framework (setup, overriding slots, writing a custom theme)
-- [ ] Review: adjust slot names and the classes API from what the prototypes revealed, before Milestone 3
-
-### Milestone 3 — Forms and inputs
-
-- [x] `EForm` with DataAnnotations validation, server round trip and field-level errors
-- [x] `ETextField` (text, email, password, multiline)
-- [x] `ENumericField`
-- [x] `EDateField` / `EDateTimeField` (native inputs, enhanced)
-- [x] `ESelect`
-- [x] `EAutocomplete` with server search → `OnSearch` returning options
-- [x] `ECheckbox` / `ESwitch`
-- [x] `ERadioGroup`
-- [x] `EFileUpload` (multipart, progress)
-- [x] `EButton` with pending state during actions
-
-### Milestone 4 — Overlays and feedback
-
-- [x] `EDialog` (native `<dialog>`), including confirm dialogs
-- [x] `EMenu` / dropdown (Popover API)
-- [x] `ETooltip`
-- [x] `EToast` (server-issued from any handler, shown after the response)
-- [x] `EAlert`
-- [x] `EProgress` / `ESpinner`
-
-### Milestone 5 — Layout and navigation
-
-- [x] `EAppShell` (app bar, drawer, content)
-- [x] `ENavMenu` with active-route highlighting
-- [x] `ETabs` (client-side panels; optional query string sync)
-- [x] `EAccordion` (built on `<details>`)
-- [x] `EBreadcrumbs`
-- [x] `ECard`
-- [x] `EPagination` (standalone), with `Target` updating an `ERegion` in place
-- [x] `EChip` / `EBadge`
-
-### Milestone 6 — Documents
-
-- [x] Live saves: change sets over the action pipeline, check-outs, a heartbeat, recovery after a lost connection
-- [x] `ESpreadsheet` (formulas, range loading for millions of rows, CSV)
-- [x] `EDocumentEditor` (rich text, lists, tables, images, Markdown)
-- [x] `EPresentation` (text, shapes, images, tables, notes, full-screen show)
-- [x] Performance budgets and a clipboard and file corpus, run in CI
-- [ ] Excel files
-
-### Milestone 7 — Later
-
-- [x] `ETreeView`
-- [x] `EChart` (SVG, server-rendered with client tooltips)
-- [x] `EStepper` / wizard with step state in the request
-- [ ] Keyboard navigation and screen-reader audit across all components
-- [ ] Localization of built-in strings
+Emblazor is pre-release: the components listed under [What's in the box](https://github.com/lucashutyler/emblazor#whats-in-the-box) work today, and their API
+can still change. What's planned, in progress and done is tracked on the
+[project board](https://github.com/users/lucashutyler/projects/1), and each item is a GitHub
+[issue](https://github.com/lucashutyler/emblazor/issues).
 
 ## Contributing
 
-See [CLAUDE.md](CLAUDE.md) for architecture rules, coding conventions and testing expectations. They apply to human contributors too.
+See [CLAUDE.md](https://github.com/lucashutyler/emblazor/blob/main/CLAUDE.md) for architecture rules, coding conventions and testing expectations. They apply to human contributors too.
 
 ### Building and testing
 
@@ -387,8 +298,8 @@ dotnet test --project tests/Emblazor.BrowserTests
 ```
 
 The test projects use Microsoft.Testing.Platform, hence `--project`. With a .NET 11 SDK installed, everything also
-builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](docs/decisions).
+builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](https://github.com/lucashutyler/emblazor/tree/main/docs/decisions).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/lucashutyler/emblazor/blob/main/LICENSE)

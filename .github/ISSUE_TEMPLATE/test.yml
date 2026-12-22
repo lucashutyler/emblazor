@@ -1,0 +1,15 @@
+name: Test coverage
+description: A test is missing or weak
+labels: ["type:test"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What isn't covered
+      description: The behavior that could break without a test noticing.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
