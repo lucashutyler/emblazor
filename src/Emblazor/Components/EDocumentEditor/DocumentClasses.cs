@@ -85,7 +85,7 @@ public sealed record DocumentClasses
     internal static readonly DocumentClasses Tailwind = new()
     {
         Page = "h-[40rem] overflow-auto bg-zinc-100 px-4 py-8 dark:bg-zinc-900",
-        Content = "mx-auto max-w-3xl rounded-sm bg-white px-12 py-14 text-base leading-7 shadow-sm outline-none max-sm:px-6 dark:bg-zinc-950",
+        Content = "mx-auto max-w-3xl rounded-sm bg-white px-12 py-14 text-base leading-7 shadow-sm focus-visible:outline-hidden max-sm:px-6 dark:bg-zinc-950",
         Handle = "rounded px-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200",
         Paragraph = "mb-4 data-[align=center]:text-center data-[align=right]:text-right" + TailwindTaken,
         Heading = "mt-8 mb-3 font-semibold tracking-tight first:mt-0 data-[align=center]:text-center data-[align=right]:text-right data-[level=1]:text-3xl data-[level=2]:text-2xl data-[level=3]:text-xl data-[level=4]:text-lg" + TailwindTaken,
@@ -108,7 +108,7 @@ public sealed record DocumentClasses
     internal static readonly DocumentClasses Shadcn = new()
     {
         Page = "h-[40rem] overflow-auto bg-muted/40 px-4 py-8",
-        Content = "mx-auto max-w-3xl rounded-sm border bg-background px-12 py-14 text-base leading-7 shadow-xs outline-none max-sm:px-6",
+        Content = "mx-auto max-w-3xl rounded-sm border bg-background px-12 py-14 text-base leading-7 shadow-xs focus-visible:outline-hidden max-sm:px-6",
         Handle = "rounded px-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground",
         Paragraph = "mb-4 data-[align=center]:text-center data-[align=right]:text-right" + ShadcnTaken,
         Heading = "mt-8 mb-3 font-semibold tracking-tight first:mt-0 data-[align=center]:text-center data-[align=right]:text-right data-[level=1]:text-3xl data-[level=2]:text-2xl data-[level=3]:text-xl data-[level=4]:text-lg" + ShadcnTaken,

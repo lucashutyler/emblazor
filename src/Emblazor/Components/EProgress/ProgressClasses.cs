@@ -37,7 +37,7 @@ public sealed record ProgressClasses
         Header = "flex items-baseline justify-between gap-2 text-sm",
         Label = "font-medium text-zinc-900 dark:text-zinc-100",
         Value = "tabular-nums text-zinc-500 dark:text-zinc-400",
-        Bar = "block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-zinc-200 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-blue-600 [&::-webkit-progress-value]:transition-all dark:[&::-webkit-progress-value]:bg-blue-500 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-blue-600 dark:[&::-moz-progress-bar]:bg-blue-500 indeterminate:animate-pulse indeterminate:bg-blue-600/50",
+        Bar = "block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-zinc-200 dark:bg-zinc-800 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-blue-600 [&::-webkit-progress-value]:transition-all dark:[&::-webkit-progress-value]:bg-blue-500 [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-blue-600 dark:[&::-moz-progress-bar]:bg-blue-500 indeterminate:animate-pulse motion-reduce:indeterminate:animate-none indeterminate:bg-blue-600/50",
     };
 
     internal static readonly ProgressClasses Shadcn = new()
@@ -46,7 +46,7 @@ public sealed record ProgressClasses
         Header = "flex items-baseline justify-between gap-2 text-sm",
         Label = "leading-none font-medium",
         Value = "text-muted-foreground tabular-nums",
-        Bar = "block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-primary/20 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-primary [&::-webkit-progress-value]:transition-all [&::-moz-progress-bar]:bg-primary indeterminate:animate-pulse indeterminate:bg-primary/60",
+        Bar = "block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-primary/20 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-primary [&::-webkit-progress-value]:transition-all [&::-moz-progress-bar]:bg-primary indeterminate:animate-pulse motion-reduce:indeterminate:animate-none indeterminate:bg-primary/60",
     };
 }
 

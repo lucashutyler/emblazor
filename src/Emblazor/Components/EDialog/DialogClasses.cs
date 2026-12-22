@@ -56,7 +56,7 @@ public sealed record DialogClasses
         Description = "text-muted-foreground text-sm",
         Body = "text-sm",
         Footer = "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        Close = "absolute top-4 right-4 inline-flex size-6 items-center justify-center rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer",
+        Close = "absolute top-4 right-4 inline-flex size-6 items-center justify-center rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-hidden cursor-pointer",
     };
 }
 

@@ -76,7 +76,7 @@ public sealed record AlertClasses
         Content = "grid flex-1 gap-0.5",
         Title = "min-h-4 font-medium tracking-tight",
         Description = "text-sm text-muted-foreground [&_p]:leading-relaxed [&_p+p]:mt-1 [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 group-data-[level=error]/alert:text-destructive/90",
-        Close = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        Close = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 transition-opacity focus-visible:outline-hidden hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
     };
 }
 

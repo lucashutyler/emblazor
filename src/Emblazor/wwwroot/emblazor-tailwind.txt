@@ -453,7 +453,7 @@ focus-visible:border-ring
 focus-visible:outline-2
 focus-visible:outline-blue-500
 focus-visible:outline-blue-600
-focus-visible:outline-none
+focus-visible:outline-hidden
 focus-visible:outline-offset-2
 focus-visible:outline-offset-4
 focus-visible:outline-offset-[-2px]
@@ -471,7 +471,7 @@ focus:bg-zinc-100
 focus:border-blue-500
 focus:outline-2
 focus:outline-blue-500
-focus:outline-none
+focus:outline-hidden
 focus:ring-2
 focus:ring-blue-500/30
 focus:ring-inset
@@ -482,6 +482,13 @@ font-medium
 font-mono
 font-normal
 font-semibold
+forced-colors:bg-[CanvasText]
+forced-colors:bg-[Canvas]
+forced-colors:border
+forced-colors:border-[CanvasText]
+forced-colors:checked:bg-[Highlight]
+forced-colors:forced-color-adjust-none
+forced-colors:peer-checked:bg-[HighlightText]
 gap-0.5
 gap-1
 gap-1.5
@@ -624,7 +631,9 @@ ml-0.5
 ml-3.5
 ml-[1.125rem]
 ml-auto
+motion-reduce:animate-[spin_1.6s_linear_infinite]
 motion-reduce:data-[state=loading]:after:animate-none
+motion-reduce:indeterminate:animate-none
 ms-auto
 mt-0.5
 mt-1
@@ -643,7 +652,6 @@ opacity-90
 open:shadow-lg
 open:shadow-xl
 outline-hidden
-outline-none
 overflow-auto
 overflow-hidden
 overflow-x-auto

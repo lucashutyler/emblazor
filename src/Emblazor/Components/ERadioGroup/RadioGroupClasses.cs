@@ -53,7 +53,7 @@ public sealed record RadioGroupClasses
         Label = "mb-3 p-0 text-sm leading-none font-medium",
         List = "grid gap-3 data-[orientation=horizontal]:flex data-[orientation=horizontal]:flex-wrap data-[orientation=horizontal]:gap-x-6",
         Option = "flex items-center gap-3",
-        Input = "aspect-square size-4 shrink-0 cursor-pointer accent-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+        Input = "aspect-square size-4 shrink-0 cursor-pointer accent-primary focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
         OptionLabel = "text-sm leading-none font-medium",
     };
 }

@@ -55,7 +55,7 @@ public sealed record AccordionClasses
     {
         Root = "w-full",
         Item = "border-b last:border-b-0",
-        Trigger = "flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-md py-4 text-left text-sm font-medium transition-all outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        Trigger = "flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-md py-4 text-left text-sm font-medium transition-all focus-visible:outline-hidden hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50",
         Title = "",
         Chevron = "pointer-events-none size-4 shrink-0 translate-y-0.5 text-muted-foreground transition-transform duration-200 [[open]>summary>&]:rotate-180",
         Panel = "pt-0 pb-4 text-sm",

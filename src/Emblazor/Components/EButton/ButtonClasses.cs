@@ -76,12 +76,12 @@ public sealed record ButtonClasses
         Small = "h-8 px-3 text-xs",
         Medium = "h-9 px-4 text-sm",
         Large = "h-11 px-6 text-base",
-        Spinner = "size-4 animate-spin rounded-full border-2 border-current border-r-transparent",
+        Spinner = "size-4 animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-r-transparent",
     };
 
     internal static readonly ButtonClasses Shadcn = new()
     {
-        Root = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all cursor-pointer outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 data-[pending]:cursor-wait data-[pending]:opacity-80",
+        Root = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all cursor-pointer focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 data-[pending]:cursor-wait data-[pending]:opacity-80",
         Primary = "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
         Secondary = "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         Outline = "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
@@ -91,7 +91,7 @@ public sealed record ButtonClasses
         Small = "h-8 gap-1.5 px-3",
         Medium = "h-9 px-4 py-2",
         Large = "h-10 px-6",
-        Spinner = "size-4 animate-spin rounded-full border-2 border-current border-r-transparent",
+        Spinner = "size-4 animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-r-transparent",
     };
 }
 

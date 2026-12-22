@@ -51,7 +51,7 @@ public sealed record MenuClasses
         Trigger = "",
         Chevron = "size-4 opacity-60",
         Popup = "min-w-40 rounded-md border border-zinc-200 bg-white p-1 text-sm text-zinc-900 shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100",
-        Item = "flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-sm no-underline outline-none select-none hover:bg-zinc-100 focus:bg-zinc-100 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[variant=danger]:text-red-600 data-[variant=danger]:hover:bg-red-50 data-[variant=danger]:focus:bg-red-50 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 dark:data-[variant=danger]:text-red-400 dark:data-[variant=danger]:hover:bg-red-950 dark:data-[variant=danger]:focus:bg-red-950",
+        Item = "flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-sm no-underline focus-visible:outline-hidden select-none hover:bg-zinc-100 focus:bg-zinc-100 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[variant=danger]:text-red-600 data-[variant=danger]:hover:bg-red-50 data-[variant=danger]:focus:bg-red-50 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 dark:data-[variant=danger]:text-red-400 dark:data-[variant=danger]:hover:bg-red-950 dark:data-[variant=danger]:focus:bg-red-950",
         Heading = "px-2 py-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400",
         Divider = "-mx-1 my-1 h-px bg-zinc-200 dark:bg-zinc-800",
     };

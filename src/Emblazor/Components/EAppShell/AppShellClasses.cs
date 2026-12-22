@@ -87,14 +87,14 @@ public sealed record AppShellClasses
     internal static readonly AppShellClasses Shadcn = new()
     {
         Root = "bg-background text-foreground",
-        SkipLink = "m-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        SkipLink = "m-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-md focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-ring/50",
         Header = "flex min-h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60",
-        SidebarTrigger = "-ml-1 inline-flex size-8 cursor-pointer items-center justify-center rounded-md outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4",
+        SidebarTrigger = "-ml-1 inline-flex size-8 cursor-pointer items-center justify-center rounded-md focus-visible:outline-hidden hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4",
         HeaderContent = "flex min-w-0 flex-1 items-center justify-between gap-4",
         Body = "",
         Sidebar = "border-r bg-background text-foreground transition-transform duration-200 ease-in-out backdrop:bg-black/50 open:shadow-lg starting:open:-translate-x-full",
         SidebarContent = "flex flex-col gap-2 p-2",
-        SidebarClose = "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center self-end rounded-xs opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        SidebarClose = "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center self-end rounded-xs opacity-70 focus-visible:outline-hidden transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
         Content = "",
         Main = "p-4 md:p-6 lg:p-8",
         Footer = "border-t px-4 py-4 text-sm text-muted-foreground md:px-6 lg:px-8",

@@ -64,7 +64,7 @@ public sealed record EditorClasses
         Root = "flex flex-col overflow-hidden rounded-md border bg-background text-sm text-foreground",
         Toolbar = "flex flex-wrap items-center gap-2 border-b bg-muted/50 p-1.5",
         Group = "flex items-center gap-0.5",
-        Button = "inline-flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-accent aria-pressed:text-accent-foreground data-[command=bold]:font-bold data-[command=italic]:italic data-[command=underline]:underline data-[command=strike]:line-through",
+        Button = "inline-flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-md px-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-accent aria-pressed:text-accent-foreground data-[command=bold]:font-bold data-[command=italic]:italic data-[command=underline]:underline data-[command=strike]:line-through",
         Select = "h-8 rounded-md border border-input bg-background px-2 text-sm shadow-xs dark:bg-input/30",
         Color = "inline-flex h-8 cursor-pointer items-center gap-1 rounded-md px-2 hover:bg-accent [&>input]:size-4 [&>input]:cursor-pointer [&>input]:border-0 [&>input]:bg-transparent [&>input]:p-0",
         Status = "border-t px-3 py-1.5 text-xs text-muted-foreground [[data-state=disconnected]>&]:bg-destructive/10 [[data-state=disconnected]>&]:text-destructive [[data-state=retrying]>&]:text-destructive",

@@ -31,7 +31,7 @@ public sealed record ChipClasses
     {
         Root = "inline-flex h-7 items-center gap-1 rounded-full border bg-secondary px-2.5 text-sm text-secondary-foreground",
         Label = "truncate",
-        Remove = "-mr-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        Remove = "-mr-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-muted-foreground focus-visible:outline-hidden hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
     };
 }
 

@@ -436,7 +436,7 @@
 }
 
 .e-input:focus {
-    outline: none;
+    outline: 2px solid transparent;
     border-color: var(--e-primary);
     box-shadow: 0 0 0 3px var(--e-ring);
 }
@@ -879,7 +879,7 @@ th[aria-sort] .e-grid__sort-icon {
 
 .e-menu__item:hover,
 .e-menu__item:focus {
-    outline: none;
+    outline: 2px solid transparent;
     background: var(--e-hover);
 }
 
@@ -1149,7 +1149,7 @@ th[aria-sort] .e-grid__sort-icon {
 .e-card__link {
     color: inherit;
     text-decoration: none;
-    outline: none;
+    outline: 2px solid transparent;
 }
 
 .e-card__link:hover {
@@ -2027,7 +2027,7 @@ th[aria-sort] .e-grid__sort-icon {
 }
 
 .e-tree__item:focus {
-    outline: none;
+    outline: 2px solid transparent;
 }
 
 .e-tree__row {
@@ -2180,7 +2180,7 @@ a.e-stepper__link:hover .e-stepper__title {
 }
 
 .e-stepper__panel:focus {
-    outline: none;
+    outline: 2px solid transparent;
 }
 
 .e-stepper__footer {
@@ -2250,7 +2250,7 @@ a.e-stepper__link:hover .e-stepper__title {
 .e-chart__bar,
 .e-chart__point,
 .e-chart__slice {
-    outline: none;
+    outline: 2px solid transparent;
     transition: opacity 120ms;
 }
 
@@ -2391,7 +2391,7 @@ a.e-stepper__link:hover .e-stepper__title {
     background: var(--e-surface);
     font-size: 1rem;
     line-height: 1.7;
-    outline: none;
+    outline: 2px solid transparent;
 }
 
 .e-document__handle {
@@ -2708,7 +2708,7 @@ a.e-stepper__link:hover .e-stepper__title {
     padding: 0.5rem 0.75rem;
     border: 0;
     border-top: 1px solid var(--e-border);
-    outline: none;
+    outline: 2px solid transparent;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -2770,7 +2770,7 @@ a.e-stepper__link:hover .e-stepper__title {
     background: transparent;
     color: inherit;
     font: inherit;
-    outline: none;
+    outline: 2px solid transparent;
 }
 
 .e-sheet__grid {
@@ -2867,7 +2867,7 @@ a.e-stepper__link:hover .e-stepper__title {
     font: inherit;
     line-height: 24px;
     box-shadow: var(--e-shadow-lg);
-    outline: none;
+    outline: 2px solid transparent;
 }
 
 .e-sheet__grid [data-e-sheet-handle] {
@@ -2929,4 +2929,51 @@ a.e-stepper__link:hover .e-stepper__title {
 
 .e-link {
     color: var(--e-primary);
+}
+
+/* ── Default theme: reduced motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+    .e-dialog[open],
+    .e-toast,
+    .e-grid__td[data-state="saved"],
+    .e-tooltip__content:popover-open {
+        animation: none;
+    }
+}
+
+/* ── Default theme: forced colors ── */
+
+/* Forced colors drops backgrounds and shadows. The switch is made of nothing else, so it keeps its own system colors. */
+@media (forced-colors: active) {
+    .e-switch__input,
+    .e-switch__thumb {
+        forced-color-adjust: none;
+    }
+
+    .e-switch__input {
+        border: 1px solid CanvasText;
+        background: Canvas;
+    }
+
+    .e-switch__input:checked {
+        border-color: Highlight;
+        background: Highlight;
+    }
+
+    .e-switch__thumb {
+        background: CanvasText;
+    }
+
+    .e-switch__input:checked + .e-switch__thumb {
+        background: HighlightText;
+    }
+
+    .e-switch__input:disabled {
+        border-color: GrayText;
+    }
+
+    .e-switch__input:focus-visible {
+        outline-color: CanvasText;
+    }
 }

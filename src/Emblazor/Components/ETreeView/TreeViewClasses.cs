@@ -69,9 +69,9 @@ public sealed record TreeViewClasses
     {
         Root = "text-sm text-zinc-900 dark:text-zinc-100",
         Group = "pl-4",
-        Item = "outline-none",
+        Item = "focus-visible:outline-hidden",
         Branch = "",
-        Row = "flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2 py-1 outline-none hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 data-[focus-visible]:outline-2 data-[focus-visible]:-outline-offset-2 data-[focus-visible]:outline-blue-600 data-[selected]:bg-blue-50 data-[selected]:text-blue-900 dark:hover:bg-zinc-800 dark:data-[selected]:bg-blue-950/50 dark:data-[selected]:text-blue-100",
+        Row = "flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2 py-1 focus-visible:outline-hidden hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 data-[focus-visible]:outline-2 data-[focus-visible]:-outline-offset-2 data-[focus-visible]:outline-blue-600 data-[selected]:bg-blue-50 data-[selected]:text-blue-900 dark:hover:bg-zinc-800 dark:data-[selected]:bg-blue-950/50 dark:data-[selected]:text-blue-100",
         Chevron = "inline-flex size-4 shrink-0 items-center justify-center text-xs text-zinc-500 transition-transform [[open]>summary>&]:rotate-90 dark:text-zinc-400",
         Label = "flex min-w-0 flex-1 items-center gap-2",
         Checkbox = "size-4 rounded border-zinc-300 accent-blue-600",
@@ -84,9 +84,9 @@ public sealed record TreeViewClasses
     {
         Root = "text-sm",
         Group = "ml-3.5 border-l pl-2",
-        Item = "outline-none",
+        Item = "focus-visible:outline-hidden",
         Branch = "",
-        Row = "flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[focus-visible]:ring-[3px] data-[focus-visible]:ring-ring/50 data-[selected]:bg-accent data-[selected]:font-medium data-[selected]:text-accent-foreground",
+        Row = "flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 focus-visible:outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[focus-visible]:ring-[3px] data-[focus-visible]:ring-ring/50 data-[selected]:bg-accent data-[selected]:font-medium data-[selected]:text-accent-foreground",
         Chevron = "inline-flex size-4 shrink-0 items-center justify-center text-xs text-muted-foreground transition-transform [[open]>summary>&]:rotate-90",
         Label = "flex min-w-0 flex-1 items-center gap-2",
         Checkbox = "size-4 shrink-0 rounded-[4px] border border-input accent-primary",
