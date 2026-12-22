@@ -58,6 +58,15 @@ public abstract class EmblazorComponentBase : ComponentBase
         builder.CloseComponent();
     };
 
+    private protected static RenderFragment Unreachable(UnreachableContent kind, RenderFragment content) => builder =>
+    {
+        builder.OpenComponent<CascadingValue<UnreachableContent>>(0);
+        builder.AddComponentParameter(1, nameof(CascadingValue<UnreachableContent>.Value), kind);
+        builder.AddComponentParameter(2, nameof(CascadingValue<UnreachableContent>.IsFixed), true);
+        builder.AddComponentParameter(3, nameof(CascadingValue<UnreachableContent>.ChildContent), content);
+        builder.CloseComponent();
+    };
+
     /// <summary>Links styles and the runtime the first time any component renders on a page.</summary>
     private protected static RenderFragment EmblazorAssetsFragment { get; } = builder =>
     {
@@ -65,8 +74,11 @@ public abstract class EmblazorComponentBase : ComponentBase
         builder.CloseComponent();
     };
 
-    /// <summary>The hidden form this component's server actions post through.</summary>
-    private protected RenderFragment ActionFormFragment(string formName, Func<EmblazorAction, Task> onAction, string owner, bool hasExplicitName, bool refreshAfterPlainPost = false, bool inPlace = false) => builder =>
+    /// <summary>
+    /// The hidden form this component's server actions post through. <paramref name="hasHandlers"/> is false when the
+    /// consumer handles none of them, so the component also works where an action couldn't reach it.
+    /// </summary>
+    private protected RenderFragment ActionFormFragment(string formName, Func<EmblazorAction, Task> onAction, string owner, bool hasExplicitName, bool refreshAfterPlainPost = false, bool inPlace = false, bool hasHandlers = true) => builder =>
     {
         builder.OpenComponent<ActionForm>(0);
         builder.AddComponentParameter(1, nameof(ActionForm.FormName), formName);
@@ -75,6 +87,7 @@ public abstract class EmblazorComponentBase : ComponentBase
         builder.AddComponentParameter(4, nameof(ActionForm.HasExplicitName), hasExplicitName);
         builder.AddComponentParameter(5, nameof(ActionForm.RefreshAfterPlainPost), refreshAfterPlainPost);
         builder.AddComponentParameter(6, nameof(ActionForm.InPlace), inPlace);
+        builder.AddComponentParameter(7, nameof(ActionForm.HasHandlers), hasHandlers);
         builder.CloseComponent();
     };
 

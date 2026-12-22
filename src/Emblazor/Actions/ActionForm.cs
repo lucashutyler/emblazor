@@ -32,7 +32,11 @@ internal sealed class ActionForm : ComponentBase, IDisposable
     /// <summary>Renders the form here even inside an <see cref="EForm"/>, for one that a template element holds.</summary>
     [Parameter] public bool InPlace { get; set; }
 
+    [Parameter] public bool HasHandlers { get; set; } = true;
+
     [CascadingParameter] private EFormContext? EnclosingForm { get; set; }
+
+    [CascadingParameter] private UnreachableContent? Unswapped { get; set; }
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
@@ -52,6 +56,12 @@ internal sealed class ActionForm : ComponentBase, IDisposable
 
     protected override void OnParametersSet()
     {
+        // Before the name is claimed: rows of unnamed buttons would otherwise ask for names, which can't help.
+        if (Unswapped is not null && HasHandlers)
+        {
+            throw Unswapped.Refuse(Owner);
+        }
+
         _outlet?.Set(this, RenderForm);
         if (_registeredName == FormName)
         {

@@ -4,7 +4,8 @@
 @inherits EmblazorComponentBase
 
 @EmblazorAssetsFragment
-@ActionFormFragment(FormName, HandleActionAsync, "EGrid", Name is not null, refreshAfterPlainPost: true)
+@ActionFormFragment(FormName, HandleActionAsync, "EGrid", Name is not null, refreshAfterPlainPost: true,
+    hasHandlers: OnRowUpdated.HasDelegate || OnRowAction.HasDelegate || OnSelectionChanged.HasDelegate)
 <CascadingValue Value="this" IsFixed="true">
     @ChildContent
     @DeferredFragment(LoadAsync, RenderGrid)
@@ -17,13 +18,13 @@
         {
             if (_hasRegionItem)
             {
-                @RegionFragment(Row(_regionItem!, hidden: false))
+                @RegionFragment(Unreachable(UnreachableContent.Grid, Row(_regionItem!, hidden: false)))
             }
 
             return;
         }
 
-        @RootOrRegion(FormName, WithIds(FormName, RenderRoot))
+        @RootOrRegion(FormName, Unreachable(UnreachableContent.Grid, WithIds(FormName, RenderRoot)))
     }
 
     private void RenderRoot(RenderTreeBuilder __builder)

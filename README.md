@@ -195,6 +195,10 @@ The page's HTML is thrown away on an action request, so its own queries for that
 
 Skip only what's displayed. The components that have handlers must still render, so don't let skipped data decide whether they do, and keep loading whatever a handler or an `EForm`'s `Model` needs. Components such as `EGrid` already don't enumerate their data on an action request.
 
+### Server actions inside grid and tree templates don't work yet
+
+An action request doesn't render a grid's rows or a tree's items, so a button or switch in them couldn't be found again when it posted. A component with a server handler (`EButton OnClick`, `ESwitch OnChange`, `EMenuItem OnClick`, `EChip OnRemove`, an `EForm`, and the like) inside an `EGrid` column, toolbar, empty or error content, or an `ETreeView` item template, therefore fails when the page renders, with an error saying so. In a grid, use an `ERowAction` for per-row actions. Links, client-only components and fields without `OnChange` work anywhere.
+
 ### Requirements
 
 - .NET 10 or later

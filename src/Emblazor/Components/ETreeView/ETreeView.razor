@@ -118,6 +118,7 @@ else
         }
 
         // A tree with actions has a name of its own on the page, and only one with actions loads nodes later.
-        return HasActions && key is not null ? WithIds(IdScope.For(FormName, key), content) : content;
+        var scoped = HasActions && key is not null ? WithIds(IdScope.For(FormName, key), content) : content;
+        return Unreachable(UnreachableContent.Tree, scoped);
     }
 }
