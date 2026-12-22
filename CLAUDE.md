@@ -147,10 +147,10 @@ Rules:
 
 ```bash
 dotnet build -warnaserror
-dotnet test tests/Emblazor.Tests
+dotnet test --project tests/Emblazor.Tests
 node --test "tests/Emblazor.ScriptTests/*.test.mjs"   # requires Node 22 or later
-dotnet test tests/Emblazor.IntegrationTests
-dotnet test tests/Emblazor.BrowserTests   # requires: pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install
+dotnet test --project tests/Emblazor.IntegrationTests
+dotnet test --project tests/Emblazor.BrowserTests   # requires: pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install
 ```
 
 ## Adding a component
