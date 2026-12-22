@@ -517,7 +517,7 @@ export class LiveDocument {
     }
 
     #send(fields, options) {
-        return sendAction(this.#form, { ...this.#fields, ...fields }, { quiet: true, followRedirect: false, recoverToken: true, url: this.#url, ...options });
+        return sendAction(this.#form, { ...this.#fields, ...fields }, { quiet: true, followRedirect: false, url: this.#url, ...options });
     }
 
     #check(result) {

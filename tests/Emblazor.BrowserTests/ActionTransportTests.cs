@@ -28,14 +28,43 @@ public sealed class ActionTransportTests(SampleServer server)
     public async Task An_expired_token_is_replaced_and_the_action_sent_again()
     {
         var page = await server.OpenAsync("/probe");
-        await page.EvaluateAsync("() => { document.querySelector('#ebutton-hello-form [name=__RequestVerificationToken]').value = 'stale'; }");
+        await Stale(page);
 
-        var refused = await SendAsync(page, "{ quiet: true }");
-        var recovered = await SendAsync(page, "{ quiet: true, recoverToken: true }");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Say hello" }).ClickAsync();
 
-        Assert.Equal("antiforgery", refused.GetProperty("code").GetString());
-        Assert.True(recovered.GetProperty("ok").GetBoolean());
+        await Assertions.Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("Hello from the server");
+        await Assertions.Expect(page.Locator("[data-e-toast]")).ToHaveCountAsync(1);
     }
+
+    [Fact]
+    public async Task A_token_that_cannot_be_replaced_is_reported()
+    {
+        var page = await server.OpenAsync("/probe");
+        await Stale(page);
+        await page.RouteAsync("**/probe", route => route.Request.Method == "GET" ? route.FulfillAsync(new() { Status = 500 }) : route.ContinueAsync());
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Say hello" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("[data-e-toast][data-level=error]")).ToContainTextAsync("antiforgery");
+    }
+
+    [Fact]
+    public async Task A_hung_action_times_out_and_releases_its_button()
+    {
+        var page = await server.OpenPausedAsync("/probe");
+        await page.RouteAsync("**/probe", route => route.Request.Method == "POST" ? Task.CompletedTask : route.ContinueAsync());
+        var button = page.GetByRole(AriaRole.Button, new() { Name = "Say hello" });
+        await button.ClickAsync();
+        await Assertions.Expect(button).ToHaveAttributeAsync("data-pending", "");
+
+        await page.Clock.RunForAsync(61_000);
+
+        await Assertions.Expect(button).Not.ToHaveAttributeAsync("data-pending", "");
+        await Assertions.Expect(page.Locator("[data-e-toast][data-level=error]")).ToContainTextAsync("couldn't be reached");
+    }
+
+    private static Task Stale(IPage page) =>
+        page.EvaluateAsync("() => { document.querySelector('#ebutton-hello-form [name=__RequestVerificationToken]').value = 'stale'; }");
 
     [Fact]
     public async Task A_caller_can_keep_the_page_when_the_server_redirects()
