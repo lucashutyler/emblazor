@@ -59,6 +59,8 @@
         base.OnInitialized();
     }
 
+    private protected override bool IsMissing(TValue? value) => value is not true;
+
     protected override bool TryParse(StringValues posted, out TValue? value, out string? error)
     {
         if (CheckboxInput.TryParse(posted, out var isChecked))

@@ -12,10 +12,10 @@ public sealed class EDateField<TValue> : EDateFieldBase<TValue>
     private static readonly string[] Formats = [Format];
     private static readonly Type[] Types = [typeof(DateOnly), typeof(DateTime), typeof(DateTimeOffset)];
 
-    /// <summary>The earliest date people can pick. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>The earliest date people can pick. Checked on the server too. Replaces [Range]'s in the browser; the server checks both.</summary>
     [Parameter] public DateOnly? Min { get; set; }
 
-    /// <summary>The latest date people can pick. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>The latest date people can pick. Checked on the server too. Replaces [Range]'s in the browser; the server checks both.</summary>
     [Parameter] public DateOnly? Max { get; set; }
 
     private protected override string ComponentName => "EDateField";

@@ -49,6 +49,8 @@
 
     private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
 
+    private protected override bool IsMissing(bool value) => !value;
+
     protected override bool TryParse(StringValues posted, out bool value, out string? error)
     {
         error = CheckboxInput.TryParse(posted, out value) ? null : Strings.InvalidValue;

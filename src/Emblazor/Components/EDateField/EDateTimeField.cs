@@ -13,10 +13,10 @@ public sealed class EDateTimeField<TValue> : EDateFieldBase<TValue>
     private static readonly string[] Formats = [Format, "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm:ss.FFFFFFF"];
     private static readonly Type[] Types = [typeof(DateTime), typeof(DateTimeOffset)];
 
-    /// <summary>The earliest date and time people can pick. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>The earliest date and time people can pick. Checked on the server too. Replaces [Range]'s in the browser; the server checks both.</summary>
     [Parameter] public DateTime? Min { get; set; }
 
-    /// <summary>The latest date and time people can pick. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>The latest date and time people can pick. Checked on the server too. Replaces [Range]'s in the browser; the server checks both.</summary>
     [Parameter] public DateTime? Max { get; set; }
 
     private protected override string ComponentName => "EDateTimeField";

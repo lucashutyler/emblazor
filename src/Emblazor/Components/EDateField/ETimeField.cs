@@ -12,10 +12,10 @@ public sealed class ETimeField<TValue> : EDateFieldBase<TValue>
     private static readonly string[] Formats = [Format, "HH:mm:ss", "HH:mm:ss.FFFFFFF"];
     private static readonly Type[] Types = [typeof(TimeOnly), typeof(TimeSpan)];
 
-    /// <summary>The earliest time people can pick. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>The earliest time people can pick. Checked on the server too. Replaces [Range]'s in the browser; the server checks both.</summary>
     [Parameter] public TimeOnly? Min { get; set; }
 
-    /// <summary>The latest time people can pick. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>The latest time people can pick. Checked on the server too. Replaces [Range]'s in the browser; the server checks both.</summary>
     [Parameter] public TimeOnly? Max { get; set; }
 
     private protected override string ComponentName => "ETimeField";

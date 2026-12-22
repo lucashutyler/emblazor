@@ -20,6 +20,12 @@ public sealed record EmblazorStrings
     public string NetworkError { get; init; } = "The server couldn't be reached. Your change wasn't saved.";
     public string ServerError { get; init; } = "Something went wrong on the server. Your change wasn't saved.";
     public string InvalidValue { get; init; } = "Enter a valid value.";
+    public string MinimumValue { get; init; } = "Enter {0} or more.";
+    public string MaximumValue { get; init; } = "Enter {0} or less.";
+    public string StepValue { get; init; } = "Enter a value in steps of {0}.";
+    public string EarliestValue { get; init; } = "Enter {0} or later.";
+    public string LatestValue { get; init; } = "Enter {0} or earlier.";
+    public string ValueBetween { get; init; } = "Enter a value from {0} to {1}.";
     public string StaticPreviewNotSaved { get; init; } = "This is a static preview with no server, so changes aren't saved. They last until you reload the page.";
     public string StaticPreviewNeedsServer { get; init; } = "This needs a server, and this static preview doesn't have one.";
 

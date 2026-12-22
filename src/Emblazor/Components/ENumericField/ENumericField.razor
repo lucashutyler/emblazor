@@ -48,13 +48,22 @@
 @code {
     private static readonly bool IsWholeNumber = FieldMetadata.StepFor(typeof(TValue)) is null;
 
-    /// <summary>The granularity people can enter. Defaults to 1 for whole-number types and to any for decimals.</summary>
+    /// <summary>
+    /// The granularity people can enter, counted from the minimum or else from the current value, as the native
+    /// input counts it. Defaults to 1 for whole-number types and to any for decimals. Checked on the server too.
+    /// </summary>
     [Parameter] public double? Step { get; set; }
 
-    /// <summary>The smallest value the browser accepts. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>
+    /// The smallest value accepted, in the browser and on the server. Replaces [Range]'s in the browser; the server
+    /// checks both.
+    /// </summary>
     [Parameter] public double? Min { get; set; }
 
-    /// <summary>The largest value the browser accepts. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>
+    /// The largest value accepted, in the browser and on the server. Replaces [Range]'s in the browser; the server
+    /// checks both.
+    /// </summary>
     [Parameter] public double? Max { get; set; }
 
     /// <summary>Text shown while the field is empty.</summary>
@@ -108,6 +117,40 @@
         }
 
         base.OnInitialized();
+    }
+
+    private protected override string? OutOfBounds(TValue value)
+    {
+        var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+        if (number < Min)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.MinimumValue, Min);
+        }
+
+        if (number > Max)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.MaximumValue, Max);
+        }
+
+        return Step is > 0 and var step && !IsOnStep(value, step)
+            ? string.Format(CultureInfo.CurrentCulture, Strings.StepValue, step)
+            : null;
+    }
+
+    // The HTML rule: steps are counted from the min attribute, else from the value the input was rendered with.
+    private bool IsOnStep(TValue value, double step)
+    {
+        var rendered = NumberAttributes.TryGetValue("min", out var min) ? Convert.ToString(min, CultureInfo.InvariantCulture) : FormatValue(Value);
+        _ = decimal.TryParse(rendered, NumberStyles.Float, CultureInfo.InvariantCulture, out var stepBase);
+        try
+        {
+            var size = Convert.ToDecimal(step);
+            return size == 0 || (Convert.ToDecimal(value, CultureInfo.InvariantCulture) - stepBase) % size == 0;
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
     }
 
     private static string Format(double number) => number.ToString(CultureInfo.InvariantCulture);

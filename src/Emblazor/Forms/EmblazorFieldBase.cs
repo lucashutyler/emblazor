@@ -39,7 +39,10 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     [Parameter] public string? Hint { get; set; }
 
-    /// <summary>Overrides whether the field is required; by default [Required] decides.</summary>
+    /// <summary>
+    /// Overrides whether the field is required; by default [Required] decides. <c>Required="true"</c> is also
+    /// checked on the server, as [Required] is. <c>false</c> doesn't lift the server's [Required] check.
+    /// </summary>
     [Parameter] public bool? Required { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
@@ -222,11 +225,38 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
     private protected virtual bool TryParsePosted(IFormCollection form, out TValue? value, out string? error) =>
         TryParse(form[InputName!], out value, out error);
 
+    private string? ParameterError(TValue? value)
+    {
+        if (IsMissing(value))
+        {
+            return Required == true ? Strings.Required : null;
+        }
+
+        return OutOfBounds(value!);
+    }
+
+    /// <summary>Whether <c>Required="true"</c> rejects the value, matching what the native input rejects.</summary>
+    private protected virtual bool IsMissing(TValue? value) => value switch
+    {
+        null => true,
+        string text => text.Length == 0,
+        _ => false,
+    };
+
+    /// <summary>Why the component's own bounds reject a value, which the browser checks too but a crafted post skips.</summary>
+    private protected virtual string? OutOfBounds(TValue value) => null;
+
     private async Task<string?> BindToModelAsync(IFormCollection form)
     {
         if (!TryParsePosted(form, out var value, out var error))
         {
             return error ?? Strings.InvalidValue;
+        }
+
+        // The property's own attributes are left to validation, which reports them with their own messages.
+        if (ParameterError(value) is { } rejected && Metadata?.Validate(value) is not { Count: > 0 })
+        {
+            return rejected;
         }
 
         // @bind-Value's setter reaches fields and non-public properties, which reflection from here shouldn't.
@@ -265,6 +295,11 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
         else
         {
             errors = Metadata?.Validate(value) ?? [];
+            if (errors.Count == 0 && ParameterError(value) is { } rejected)
+            {
+                errors = [rejected];
+            }
+
             if (errors.Count == 0)
             {
                 var change = new ValueChange<TValue>(InputName!, value);
