@@ -16,6 +16,8 @@ public abstract class EmblazorComponentBase : ComponentBase
 
     [CascadingParameter] private EmblazorTheme? CascadingTheme { get; set; }
 
+    [CascadingParameter] private IdScope? Ids { get; set; }
+
     [Inject] private IOptions<EmblazorOptions> OptionsAccessor { get; set; } = default!;
 
     [Inject] private EmblazorRequest RequestState { get; set; } = default!;
@@ -42,9 +44,19 @@ public abstract class EmblazorComponentBase : ComponentBase
         Css.Join(themeSlot, instanceSlot, variantTheme, variantInstance);
 
     /// <summary>A page-unique id for ARIA relationships. Only needs to be unique within one response.</summary>
-    protected string NewId(string prefix = "e") => RequestState.NextId(prefix);
+    protected string NewId(string prefix = "e") => Ids?.Next(prefix) ?? RequestState.NextId(prefix);
 
     private protected static string FormNameFor(string prefix, string? name) => EmblazorRequest.FormNameFor(prefix, name);
+
+    /// <summary>Numbers the ids of the components in <paramref name="content"/> within <paramref name="scope"/>.</summary>
+    private protected RenderFragment WithIds(string scope, RenderFragment content) => builder =>
+    {
+        builder.OpenComponent<CascadingValue<IdScope>>(0);
+        builder.AddComponentParameter(1, nameof(CascadingValue<IdScope>.Value), RequestState.Ids(scope));
+        builder.AddComponentParameter(2, nameof(CascadingValue<IdScope>.IsFixed), true);
+        builder.AddComponentParameter(3, nameof(CascadingValue<IdScope>.ChildContent), content);
+        builder.CloseComponent();
+    };
 
     /// <summary>Links styles and the runtime the first time any component renders on a page.</summary>
     private protected static RenderFragment EmblazorAssetsFragment { get; } = builder =>

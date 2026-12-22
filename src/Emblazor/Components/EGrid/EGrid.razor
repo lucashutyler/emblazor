@@ -17,13 +17,13 @@
         {
             if (_hasRegionItem)
             {
-                @RegionFragment(builder => RenderRow(builder, _regionItem!, hidden: false))
+                @RegionFragment(Row(_regionItem!, hidden: false))
             }
 
             return;
         }
 
-        @RootOrRegion(FormName, RenderRoot)
+        @RootOrRegion(FormName, WithIds(FormName, RenderRoot))
     }
 
     private void RenderRoot(RenderTreeBuilder __builder)
@@ -183,7 +183,7 @@
                         {
                             for (var i = 0; i < _rows.Count; i++)
                             {
-                                RenderRow(__builder, _rows[i], hidden: i < _filteredOut.Length && _filteredOut[i]);
+                                @Row(_rows[i], hidden: i < _filteredOut.Length && _filteredOut[i])
                             }
 
                             @if (IsClientMode && HasFilters)
@@ -229,6 +229,13 @@
                 </template>
             }
         </div>
+    }
+
+    // Only a row with a template holds components, and one without a Key is never swapped in alone.
+    private RenderFragment Row(TItem item, bool hidden)
+    {
+        RenderFragment row = builder => RenderRow(builder, item, hidden);
+        return _key is null || !_columns.Any(c => c.HasTemplate) ? row : WithIds(IdScope.For(FormName, KeyText(item)), row);
     }
 
     private void RenderRow(RenderTreeBuilder __builder, TItem item, bool hidden)

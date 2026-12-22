@@ -101,15 +101,23 @@ else
             <label class="@Slot(theme.Label, Classes?.Label)" data-e-label>
                 <input type="@(SelectionMode == TreeSelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
                        form="@ActionFormId" name="e.selected" value="@key" checked="@selected" data-e-select />
-                @NodeContent(item)
+                @NodeContent(item, key)
             </label>
         }
         else
         {
-            <span class="@Slot(theme.Label, Classes?.Label)" data-e-label>@NodeContent(item)</span>
+            <span class="@Slot(theme.Label, Classes?.Label)" data-e-label>@NodeContent(item, key)</span>
         }
     }
 
-    private RenderFragment NodeContent(TItem item) =>
-        ChildContent?.Invoke(item) ?? (builder => builder.AddContent(0, ItemText?.Invoke(item) ?? item?.ToString()));
+    private RenderFragment NodeContent(TItem item, string? key)
+    {
+        if (ChildContent?.Invoke(item) is not { } content)
+        {
+            return builder => builder.AddContent(0, ItemText?.Invoke(item) ?? item?.ToString());
+        }
+
+        // A tree with actions has a name of its own on the page, and only one with actions loads nodes later.
+        return HasActions && key is not null ? WithIds(IdScope.For(FormName, key), content) : content;
+    }
 }

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Emblazor.Rendering;
 
 namespace Emblazor.Actions;
 
@@ -9,6 +10,7 @@ namespace Emblazor.Actions;
 internal sealed partial class EmblazorRequest
 {
     private readonly Dictionary<string, string> _formOwners = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IdScope> _idScopes = new(StringComparer.Ordinal);
     private int _nextId;
 
     /// <summary>True when the client runtime posted this request and expects a JSON action result.</summary>
@@ -32,6 +34,16 @@ internal sealed partial class EmblazorRequest
     public void SetResult(ActionResponse result) => Result = result;
 
     public string NextId(string prefix) => $"{prefix}-{++_nextId}";
+
+    public IdScope Ids(string scope)
+    {
+        if (!_idScopes.TryGetValue(scope, out var ids))
+        {
+            _idScopes[scope] = ids = new IdScope(scope);
+        }
+
+        return ids;
+    }
 
     /// <summary>
     /// Claims a form name for the current page. Names must be unique and stable across requests, so a

@@ -16,7 +16,7 @@
         }
 
         EnsureUniqueStepNames();
-        @RootOrRegion(Id, RenderRoot)
+        @RootOrRegion(Id, WithIds(Id, RenderRoot))
     }
 
     private void RenderRoot(RenderTreeBuilder __builder)
@@ -25,7 +25,7 @@
         var currentIndex = CurrentIndex();
         var current = _steps[currentIndex];
         var isLast = currentIndex == _steps.Count - 1;
-        var titleId = NewId("estep-title");
+        var titleId = Id + "-title";
         <div @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-e="stepper" data-e-id="@Id" data-e-step="@StepValue(currentIndex)">
             <ol class="@Slot(theme.List, Classes?.List)" data-e-steps>
                 @for (var i = 0; i < _steps.Count; i++)
