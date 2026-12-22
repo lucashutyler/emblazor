@@ -37,6 +37,15 @@ jobs:
       - name: Tailwind class manifest is up to date
         run: git diff --exit-code -- src/Emblazor/wwwroot/emblazor-tailwind.txt
 
+      - name: Committed sample CSS is up to date
+        run: |
+          for package in samples/*/package.json; do
+            npm ci --prefix "${package%/package.json}" --no-audit --no-fund
+            npm run build:css --prefix "${package%/package.json}"
+          done
+          git status --porcelain -- samples
+          test -z "$(git status --porcelain -- samples)" || { echo "::error::Committed sample CSS is stale. Run 'npm ci && npm run build:css' in each sample and commit the result."; exit 1; }
+
       - name: Unit tests
         run: dotnet test --project tests/Emblazor.Tests -c Release --no-build
 
