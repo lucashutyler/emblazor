@@ -44,7 +44,7 @@ public sealed class ETemplateColumn<TItem> : EColumnBase<TItem>
         if (SortBy is not null && _sortExpression is null)
         {
             _sortExpression = GridExpressions.Unboxed(SortBy);
-            _sortValue = SortBy.Compile();
+            _sortValue = ValueAccessor.Getter(SortBy);
         }
     }
 

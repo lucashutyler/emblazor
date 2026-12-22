@@ -109,6 +109,29 @@ internal sealed class MemberPath<TItem, TValue>
     }
 }
 
+internal static class ValueAccessor
+{
+    /// <summary>
+    /// The getter for a lambda that yields any value. A property chain compiles once for the app. Anything else can
+    /// capture values of this request, so it can't be shared, and is interpreted, which skips code generation.
+    /// </summary>
+    public static Func<TItem, object?> Getter<TItem>(Expression<Func<TItem, object?>> expression) =>
+        IsPropertyChain(GridExpressions.Unboxed(expression))
+            ? MemberPath<TItem, object?>.Parse(expression).Getter
+            : expression.Compile(preferInterpretation: true);
+
+    private static bool IsPropertyChain(LambdaExpression expression)
+    {
+        var node = expression.Body;
+        while (node is MemberExpression { Member: PropertyInfo, Expression: { } owner })
+        {
+            node = owner;
+        }
+
+        return node != expression.Body && node == expression.Parameters[0];
+    }
+}
+
 internal static class AccessorText
 {
     /// <summary>
@@ -168,6 +191,16 @@ internal static class AccessorText
         return builder.ToString();
     }
 
-    private static object? Evaluate(Expression expression) =>
-        expression is ConstantExpression constant ? constant.Value : Expression.Lambda(expression).Compile().DynamicInvoke();
+    // This runs for every field on every render, so the usual captured locals and members are read by reflection,
+    // and only the rest builds a delegate, an interpreted one.
+    private static object? Evaluate(Expression expression) => expression switch
+    {
+        ConstantExpression constant => constant.Value,
+        MemberExpression { Member: FieldInfo field } member => field.GetValue(Target(member)),
+        MemberExpression { Member: PropertyInfo property } member when Nullable.GetUnderlyingType(property.DeclaringType!) is null =>
+            property.GetValue(Target(member)),
+        _ => Expression.Lambda(expression).Compile(preferInterpretation: true).DynamicInvoke(),
+    };
+
+    private static object? Target(MemberExpression member) => member.Expression is null ? null : Evaluate(member.Expression);
 }
