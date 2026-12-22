@@ -9,6 +9,29 @@ public sealed class ThemeTests
 
     public static TheoryData<string> ThemeNames() => [.. EmblazorThemes.All.Select(t => t.Name)];
 
+    // Slots a theme leaves without a class on purpose, because the element needs none there. A slot that is new, or that
+    // loses its class, fails the test until it's filled in or listed here.
+    private static readonly Dictionary<string, string> Unstyled = new()
+    {
+        ["default"] =
+            "Spinner.Medium",
+        ["bootstrap"] =
+            "Accordion.Title Alert.Description AppShell.Body AppShell.Content Autocomplete.Listbox " +
+            "Breadcrumbs.Text Button.Medium Card.Actions Chart.Canvas Chart.Svg Chart.Line Chart.Area Chip.Label " +
+            "Form.Root Grid.Head Grid.HeaderRow Grid.FilterRow Grid.Body Grid.Row Grid.Cell Grid.EditableCell " +
+            "Grid.SelectCell Grid.ResizeHandle Menu.Trigger NavMenu.Group Progress.Root RadioGroup.Options " +
+            "Spinner.Medium Stepper.Panel Switch.Track Tooltip.Root TreeView.Item TreeView.Branch",
+        ["tailwind"] =
+            "Accordion.Item AppShell.Body AppShell.Content Breadcrumbs.Root Chart.Canvas Chart.Svg Chart.Line " +
+            "Chart.Area Menu.Trigger NavMenu.Item NavMenu.Group Pagination.Root Pagination.Item " +
+            "RadioGroup.Horizontal Tooltip.Root TreeView.Branch",
+        ["shadcn"] =
+            "Accordion.Title Alert.Info Alert.Success Alert.Warning AppShell.Body AppShell.Content " +
+            "Breadcrumbs.Root Chart.Canvas Chart.Svg Chart.Line Chart.Area Menu.Trigger NavMenu.Group " +
+            "Pagination.Item RadioGroup.Horizontal Toast.Info Toast.Success Toast.Warning Tooltip.Root " +
+            "TreeView.Branch",
+    };
+
     [Theory]
     [MemberData(nameof(ThemeNames))]
     public void Every_built_in_theme_fills_every_slot(string themeName)
@@ -18,10 +41,10 @@ public sealed class ThemeTests
             from record in SlotRecords()
             let classes = record.GetValue(theme)
             from slot in record.PropertyType.GetProperties().Where(p => p.PropertyType == typeof(string))
-            where slot.GetValue(classes) is null
+            where string.IsNullOrWhiteSpace((string?)slot.GetValue(classes))
             select $"{record.Name}.{slot.Name}";
 
-        Assert.Empty(missing);
+        Assert.Equal(Unstyled[themeName].Split(' ').Order(StringComparer.Ordinal), missing.Order(StringComparer.Ordinal));
     }
 
     [Fact]

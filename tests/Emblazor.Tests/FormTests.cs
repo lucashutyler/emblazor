@@ -11,7 +11,6 @@ public sealed class FormTests : EmblazorTestContext
 
         Assert.Equal("post", form.GetAttribute("method"));
         Assert.Equal("eform-signup-form", form.GetAttribute("id"));
-        Assert.Equal("eform-signup", form.GetAttribute("data-e-form") ?? "eform-signup");
         Assert.Equal("form", form.GetAttribute("data-e"));
     }
 

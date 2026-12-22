@@ -182,7 +182,7 @@ public sealed class GridActionTests(SampleApp app)
         var result = await session.ActionAsync(Form, ("e.action", "select"), ("e.selected", "1"), ("e.selected", "2"), ("e.selected", "3"));
 
         Assert.True(result.Ok);
-        Assert.Contains("3 selected", result.Body);
+        Assert.Contains("3 selected: 1, 2, 3", result.Body);
     }
 
     [Fact]

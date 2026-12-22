@@ -73,5 +73,5 @@
         return Task.CompletedTask;
     }
 
-    private void Selected(GridSelection<Person> selection) => Toasts.Info($"{selection.Keys.Count} selected");
+    private void Selected(GridSelection<Person> selection) => Toasts.Info($"{selection.Keys.Count} selected: {string.Join(", ", selection.Keys)}");
 }
