@@ -115,4 +115,21 @@ public sealed class ActionTransportTests(SampleServer server)
         await Assertions.Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("Carried");
         Assert.DoesNotContain("emblazor-toasts", left);
     }
+
+    [Fact]
+    public async Task A_sign_in_redirect_leaves_nothing_looking_saved()
+    {
+        var page = await server.OpenAsync("/probe/expired-sign-in");
+        // Holds the page the runtime goes to, so what this one shows after the answer can be looked at.
+        await page.RouteAsync("**/probe", route => Task.CompletedTask);
+        var toggle = page.GetByRole(AriaRole.Switch, new() { Name = "Active" });
+        var remove = page.Locator("[data-e-chip-remove]");
+
+        await page.RunAndWaitForResponseAsync(() => toggle.ClickAsync(), r => r.Request.Method == "POST");
+        await Assertions.Expect(toggle).Not.ToBeCheckedAsync();
+        await page.RunAndWaitForResponseAsync(() => remove.ClickAsync(), r => r.Request.Method == "POST");
+
+        await Assertions.Expect(page.Locator("[data-e-chip]")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-state=saved]")).ToHaveCountAsync(0);
+    }
 }

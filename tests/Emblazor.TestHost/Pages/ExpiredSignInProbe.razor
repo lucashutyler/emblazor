@@ -2,6 +2,7 @@
 
 <PageTitle>Expired sign-in probe</PageTitle>
 <ESwitch Name="active" Label="Active" Value="false" OnChange="Save" />
+<EChip Name="tag" OnRemove="@(() => { })">Tag</EChip>
 
 @code {
     [CascadingParameter] private HttpContext Http { get; set; } = default!;

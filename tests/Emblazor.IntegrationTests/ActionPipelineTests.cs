@@ -1,4 +1,10 @@
 using System.Net;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Emblazor.IntegrationTests;
 
@@ -143,4 +149,31 @@ public sealed class ActionPipelineTests(SampleApp app)
 
     private static string ToastCookie(HttpResponseMessage response) =>
         Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("emblazor-toasts=", StringComparison.Ordinal));
+
+    [Fact]
+    public async Task A_cookie_sign_in_challenge_is_not_a_successful_action()
+    {
+        using var lapsed = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
+            services.AddSingleton<IStartupFilter, ChallengePosts>();
+        }));
+        var session = new PageSession(lapsed.CreateClient(new() { AllowAutoRedirect = false }));
+        await session.GetAsync("/probe");
+
+        var result = await session.ActionAsync("ebutton-hello");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, result.Status);
+        Assert.False(result.Ok);
+        Assert.Contains("/Account/Login", result.Json.GetProperty("redirect").GetString());
+    }
+
+    private sealed class ChallengePosts : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, following) => HttpMethods.IsPost(context.Request.Method) ? context.ChallengeAsync() : following(context));
+            next(app);
+        };
+    }
 }
