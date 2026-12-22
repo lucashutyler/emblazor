@@ -37,7 +37,10 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
     /// <summary>Identifies a row, e.g. <c>p => p.Id</c>. Required for editing, row actions and selection.</summary>
     [Parameter] public Expression<Func<TItem, object>>? Key { get; set; }
 
-    /// <summary>Rows per page. Setting it moves sorting, filtering and paging to the server.</summary>
+    /// <summary>
+    /// Rows per page. Setting it moves sorting, filtering and paging to the server. When no sort is chosen, pages
+    /// follow the order of <see cref="Items"/>, or <see cref="Key"/> when a database query has none.
+    /// </summary>
     [Parameter] public int? PageSize { get; set; }
 
     /// <summary>Identifies the grid on the page and prefixes its URL state. Required when a page has more than one grid.</summary>
@@ -127,6 +130,17 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
 
     void IRowActionHost.RemoveRowAction(ERowAction action) => _rowActions.Remove(action);
 
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        // A null Items is how a grid looks while its data loads, so only leaving both out is a mistake.
+        if (!parameters.TryGetValue<IQueryable<TItem>>(nameof(Items), out _) && !parameters.TryGetValue<EGridItemsProvider<TItem>>(nameof(ItemsProvider), out _))
+        {
+            throw new InvalidOperationException("EGrid needs Items or ItemsProvider to get its rows from.");
+        }
+
+        return base.SetParametersAsync(parameters);
+    }
+
     protected override void OnParametersSet()
     {
         if (Items is not null && ItemsProvider is not null)
@@ -156,6 +170,8 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
 
         MarkupOrder.Sort(this, _columns);
         MarkupOrder.Sort(this, _rowActions);
+        EnsureColumnNamesAreUnique();
+        EnsurePagingCanBeStable();
         _query = GridQuery.Parse(Navigation.Uri, QueryPrefix);
         return LoadRowsAsync();
     }
@@ -168,6 +184,27 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
         }
     }
 
+    private void EnsureColumnNamesAreUnique()
+    {
+        var duplicate = _columns.GroupBy(c => c.ColumnName, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
+        if (duplicate is not null)
+        {
+            throw new InvalidOperationException(
+                $"EGrid '{FormName}' has more than one column named '{duplicate.Key}', so URLs, edits and saved layouts couldn't tell them apart. " +
+                "Show a property in one EColumn, and use an ETemplateColumn with its own Name for another view of it.");
+        }
+    }
+
+    private void EnsurePagingCanBeStable()
+    {
+        if (PageSize is not null && _key is null && Items is not null && !GridExpressions.HasStableOrder(Items))
+        {
+            throw new InvalidOperationException(
+                $"EGrid '{FormName}' pages a query that has no order, so a database may repeat or skip rows between pages. " +
+                "Set Key, or order Items with OrderBy.");
+        }
+    }
+
     private async Task LoadRowsAsync()
     {
         var cancellation = HttpContext?.RequestAborted ?? CancellationToken.None;
@@ -177,36 +214,29 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
         {
             if (ItemsProvider is not null)
             {
-                var result = await ItemsProvider(new EGridItemsRequest<TItem>
+                var page = _query.Page;
+                var result = await ProvideAsync(ItemsProvider, page, sortColumn, descending, filters, cancellation);
+                if (PageSize is { } size && page > PageCount(result.TotalItemCount, size))
                 {
-                    StartIndex = PageSize is { } size ? (_query.Page - 1) * size : 0,
-                    Count = PageSize,
-                    SortBy = sortColumn?.ColumnName,
-                    SortDirection = descending ? SortDirection.Descending : SortDirection.Ascending,
-                    Filters = filters.ToDictionary(f => f.Column.ColumnName, f => f.Term),
-                    CancellationToken = cancellation,
-                });
+                    page = PageCount(result.TotalItemCount, size);
+                    result = await ProvideAsync(ItemsProvider, page, sortColumn, descending, filters, cancellation);
+                }
+
                 _rows = result.Items;
                 _totalItems = result.TotalItemCount;
-                _page = _query.Page;
+                _page = page;
             }
             else if (Items is not null && PageSize is { } pageSize)
             {
-                var query = Items;
-                foreach (var (column, term) in filters)
-                {
-                    query = column.ApplyFilter(query, term);
-                }
-
-                _totalItems = query.Count();
-                var pageCount = Math.Max(1, (int)Math.Ceiling(_totalItems / (double)pageSize));
-                _page = Math.Min(_query.Page, pageCount);
+                var query = Filtered(Items, filters);
+                _totalItems = await CountAsync(query, cancellation);
+                _page = Math.Min(_query.Page, PageCount(_totalItems, pageSize));
                 query = Sorted(query, sortColumn, descending).Skip((_page - 1) * pageSize).Take(pageSize);
                 _rows = await MaterializeAsync(query, cancellation);
             }
             else if (Items is not null)
             {
-                _rows = await MaterializeAsync(Sorted(Items, sortColumn, descending), cancellation);
+                _rows = await MaterializeAsync(SortedByColumn(Items, sortColumn, descending), cancellation);
                 _totalItems = _rows.Count;
                 _filteredOut = _rows.Select(row => !filters.All(f => f.Column.DisplayText(row).Contains(f.Term, StringComparison.CurrentCultureIgnoreCase))).ToArray();
             }
@@ -219,7 +249,27 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
         }
     }
 
-    private IQueryable<TItem> Sorted(IQueryable<TItem> query, EColumnBase<TItem>? column, bool descending)
+    private static int PageCount(int totalItems, int pageSize) => Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+
+    private ValueTask<EGridItemsResult<TItem>> ProvideAsync(
+        EGridItemsProvider<TItem> provider, int page, EColumnBase<TItem>? sortColumn, bool descending,
+        List<(EColumnBase<TItem> Column, string Term)> filters, CancellationToken cancellation) =>
+        provider(new EGridItemsRequest<TItem>
+        {
+            StartIndex = PageSize is { } size ? (int)Math.Min((long)(page - 1) * size, int.MaxValue) : 0,
+            Count = PageSize,
+            SortBy = sortColumn?.ColumnName,
+            SortDirection = descending ? SortDirection.Descending : SortDirection.Ascending,
+            Filters = filters.ToDictionary(f => f.Column.ColumnName, f => f.Term),
+            CancellationToken = cancellation,
+            Sorting = source => Sorted(source, sortColumn, descending),
+            Filtering = source => Filtered(source, filters),
+        });
+
+    private static IQueryable<TItem> Filtered(IQueryable<TItem> query, List<(EColumnBase<TItem> Column, string Term)> filters) =>
+        filters.Aggregate(query, (filtered, filter) => filter.Column.ApplyFilter(filtered, filter.Term));
+
+    private IQueryable<TItem> SortedByColumn(IQueryable<TItem> query, EColumnBase<TItem>? column, bool descending)
     {
         if (column is null)
         {
@@ -229,6 +279,12 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
         query = column.ApplySort(query, descending, thenBy: false);
         return _keyExpression is null ? query : GridExpressions.Sort(query, _keyExpression, descending: false, thenBy: true);
     }
+
+    // Pages are cut out of an ordered query, or a database is free to return a row on two of them.
+    private IQueryable<TItem> Sorted(IQueryable<TItem> query, EColumnBase<TItem>? column, bool descending) =>
+        column is null && _keyExpression is not null && !GridExpressions.HasStableOrder(query)
+            ? GridExpressions.Sort(query, _keyExpression, descending: false, thenBy: false)
+            : SortedByColumn(query, column, descending);
 
     private (EColumnBase<TItem>? Column, bool Descending) ResolveSort()
     {
@@ -247,6 +303,22 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
             .Where(c => c.CanFilter && _query.Filters.ContainsKey(c.ColumnName))
             .Select(c => (c, _query.Filters[c.ColumnName]))
             .ToList();
+
+    private static async Task<int> CountAsync(IQueryable<TItem> query, CancellationToken cancellation)
+    {
+        // EF Core's CountAsync would need a reference to EF Core. Every async provider can stream a grouped count.
+        if (query is not IAsyncEnumerable<TItem> || query.GroupBy(_ => 1).Select(group => group.Count()) is not IAsyncEnumerable<int> counts)
+        {
+            return query.Count();
+        }
+
+        await foreach (var count in counts.WithCancellation(cancellation))
+        {
+            return count;
+        }
+
+        return 0;
+    }
 
     private static async Task<IReadOnlyList<TItem>> MaterializeAsync(IQueryable<TItem> query, CancellationToken cancellation)
     {

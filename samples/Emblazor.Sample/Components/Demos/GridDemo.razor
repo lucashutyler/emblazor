@@ -46,7 +46,7 @@
     </DemoSection>
 
     <DemoSection Title="Items provider" Snippet="provider"
-                 Description="For data that isn't an IQueryable, such as a remote API, supply ItemsProvider. It receives the page, sort and filters and returns one page plus the total count.">
+                 Description="To run the query yourself, or to load from a remote API, supply ItemsProvider. It receives the page, sort and filters and returns one page plus the total count. ApplyFilters and ApplySorting apply them to an IQueryable.">
         @* snippet:provider *@
         <EGrid TItem="Person" Name="provider" ItemsProvider="LoadPageAsync" Key="p => p.Id" PageSize="5">
             <EColumn Field="p => p.Name" Sortable Filterable />
@@ -158,20 +158,7 @@
     private async ValueTask<EGridItemsResult<Person>> LoadPageAsync(EGridItemsRequest<Person> request)
     {
         await Task.Delay(150, request.CancellationToken);
-        var query = People.Query();
-        if (request.Filters.TryGetValue("Name", out var name))
-        {
-            query = query.Where(p => p.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
-        }
-
-        var descending = request.SortDirection == SortDirection.Descending;
-        query = request.SortBy switch
-        {
-            "Salary" => descending ? query.OrderByDescending(p => p.Salary) : query.OrderBy(p => p.Salary),
-            "Name" => descending ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name),
-            _ => query.OrderBy(p => p.Id),
-        };
-
+        var query = request.ApplySorting(request.ApplyFilters(People.Query()));
         var page = query.Skip(request.StartIndex).Take(request.Count ?? 5).ToList();
         return new EGridItemsResult<Person>(page, query.Count());
     }

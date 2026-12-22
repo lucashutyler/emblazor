@@ -25,6 +25,26 @@ internal static class GridExpressions
         return body == expression.Body ? expression : Expression.Lambda(body, expression.Parameters);
     }
 
+    /// <summary>
+    /// Whether the query returns rows in the same order every time: it sorts, or it reads a collection in memory.
+    /// </summary>
+    public static bool HasStableOrder(IQueryable source)
+    {
+        var expression = source.Expression;
+        while (expression is MethodCallExpression { Arguments.Count: > 0 } call)
+        {
+            if (call.Method.DeclaringType == typeof(Queryable) && call.Method.Name is nameof(Queryable.OrderBy) or nameof(Queryable.OrderByDescending) or "Order" or "OrderDescending")
+            {
+                return true;
+            }
+
+            expression = call.Arguments[0];
+        }
+
+        return expression is ConstantExpression { Value: { } root } && root.GetType() is { IsGenericType: true } type
+            && type.GetGenericTypeDefinition() == typeof(EnumerableQuery<>);
+    }
+
     public static IQueryable<TItem> Sort<TItem>(IQueryable<TItem> source, LambdaExpression key, bool descending, bool thenBy)
     {
         var method = (thenBy, descending) switch
