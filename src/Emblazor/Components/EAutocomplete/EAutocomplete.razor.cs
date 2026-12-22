@@ -2,6 +2,7 @@ using Emblazor.Actions;
 using Emblazor.Binding;
 using Emblazor.Forms;
 using Emblazor.Theming;
+using Microsoft.Extensions.Primitives;
 
 namespace Emblazor;
 
@@ -16,7 +17,11 @@ namespace Emblazor;
 /// </remarks>
 public partial class EAutocomplete<TValue>
 {
-    /// <summary>The options to choose from, filtered in the browser as the user types. Use either this or <see cref="OnSearch"/>.</summary>
+    /// <summary>
+    /// The options to choose from, filtered in the browser as the user types. Use either this or <see cref="OnSearch"/>.
+    /// Unless <see cref="AllowCustomValue"/> is set, only these values and the current one are accepted when posted,
+    /// so load them on action requests too.
+    /// </summary>
     [Parameter] public IEnumerable<TValue>? Options { get; set; }
 
     /// <summary>The text shown for a value. Defaults to the value's display text (an enum's [Display] name, for example).</summary>
@@ -79,6 +84,21 @@ public partial class EAutocomplete<TValue>
         }
 
         base.OnParametersSet();
+    }
+
+    // Posted values are untrusted: only what the field offered binds, which includes the value it already had.
+    protected override bool TryParse(StringValues posted, out TValue? value, out string? error)
+    {
+        var input = posted.Count > 0 ? posted[0] : null;
+        if (AllowCustomValue || Options is null || string.IsNullOrEmpty(input)
+            || input == FormatValue(Value) || Options.Any(option => FormatValue(option) == input))
+        {
+            return base.TryParse(posted, out value, out error);
+        }
+
+        value = default;
+        error = Strings.InvalidValue;
+        return false;
     }
 
     private string TextFor(TValue value) => OptionText?.Invoke(value) ?? ValueConverter.ToDisplay(value, null, Strings);
