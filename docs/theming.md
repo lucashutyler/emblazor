@@ -22,9 +22,16 @@ different parts of one app (a marketing area and an admin area, say), wrap a sub
 </EThemeProvider>
 ```
 
+Every theme used on a page gets its stylesheets linked. The toast region and the confirm dialog are made once per
+page and take the classes of the theme of the first Emblazor component on it.
+
+Every theme used on a page gets its stylesheets linked. The toast region and the confirm dialog are made once per
+page and take the classes of the theme of the first component on it, so put the theme you want for them on whatever
+renders first (or configure it with `AddEmblazor`).
+
 ## Default
 
-Nothing to set up. `emblazor.css` loads with the first component on the page and styles everything through
+Nothing to set up. `themes/default.css` loads with the first component on the page and styles everything through
 `--e-*` custom properties. It follows the system color scheme, or you can force one with `data-e-mode="dark"`
 (or `light`), or a `dark`/`light` class on `<html>`.
 
@@ -45,8 +52,8 @@ dark value too, under `@media (prefers-color-scheme: dark)` or the `data-e-mode`
 
 Chart series use `--e-chart-1` to `--e-chart-6`; the other themes set those from their framework's palette.
 
-The full token list is at the top of section 2 in
-[`emblazor.css`](../src/Emblazor/wwwroot/emblazor.css): surfaces (`--e-bg`, `--e-surface`, `--e-muted`, ...),
+The full token list is at the top of
+[`themes/default.css`](../src/Emblazor/wwwroot/themes/default.css): surfaces (`--e-bg`, `--e-surface`, `--e-muted`, ...),
 text, borders, the `primary`/`danger`/`success`/`warning`/`info` scales, radii, shadows and fonts.
 
 ## Bootstrap 5.3
@@ -172,7 +179,7 @@ public static class AcmeTheme
     public static EmblazorTheme Instance { get; } = EmblazorThemes.Default with
     {
         Name = "acme",
-        Stylesheet = "css/acme-states.css", // optional: loaded automatically after emblazor.css
+        Stylesheets = [.. EmblazorThemes.Default.Stylesheets, "css/acme.css"], // loaded after emblazor.css
         Button = new ButtonClasses
         {
             Root = "acme-button",
@@ -184,8 +191,11 @@ public static class AcmeTheme
 }
 ```
 
-`Stylesheet` is for the same job the Bootstrap adapter does: mapping state attributes to your design system when
-it can't be done with class variants.
+`Stylesheets` carries what the theme needs beyond class names: the Default theme's own look
+(`themes/default.css`, which a theme derived from it keeps), or an adapter like Bootstrap's that maps state
+attributes to your design system when class variants can't. A theme built from scratch starts with none.
+
+`emblazor.css` itself holds only the structural rules behavior needs, and loads under every theme.
 
 ## Styling state
 

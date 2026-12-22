@@ -6,9 +6,10 @@ using Microsoft.Extensions.Options;
 namespace Emblazor.Rendering;
 
 /// <summary>
-/// Emitted by every component; only the first one on a page renders anything. It links the stylesheet and
+/// Emitted by every component. The first one on a page links the stylesheets and
 /// runtime (so consumers add no tags), the themed templates the runtime clones for toasts and confirmations,
-/// and the toast region, including toasts carried across a redirect. All of it is phrasing content outside the
+/// and the toast region, including toasts carried across a redirect. These take that first component's theme;
+/// a later one only links the stylesheets of a theme not seen yet. All of it is phrasing content outside the
 /// templates, so that a component inside a paragraph doesn't end it.
 /// </summary>
 internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
@@ -17,6 +18,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
     internal const string Script = "_content/Emblazor/emblazor.js";
 
     private bool _owner;
+    private IReadOnlyList<string> _stylesheets = [];
     private IReadOnlyList<EmblazorToast> _carried = [];
 
     [Inject] private EmblazorToasts Toasts { get; set; } = default!;
@@ -27,7 +29,14 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
-        if (IsActionRequest || PageRequest.IsRegionQuery || PageRequest.AssetsRendered)
+        if (IsActionRequest || PageRequest.IsRegionQuery)
+        {
+            return;
+        }
+
+        // A subtree under its own EThemeProvider brings stylesheets the first component on the page didn't.
+        _stylesheets = [.. Theme.Stylesheets.Where(PageRequest.LinkedStylesheets.Add)];
+        if (PageRequest.AssetsRendered)
         {
             return;
         }
@@ -50,6 +59,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
     {
         if (!_owner)
         {
+            BuildStylesheets(builder);
             return;
         }
 
@@ -59,14 +69,9 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.AddAttribute(3, "data-e-asset", "core");
         builder.CloseElement();
 
-        if (Theme.Stylesheet is { } themeStylesheet)
-        {
-            builder.OpenElement(10, "link");
-            builder.AddAttribute(11, "rel", "stylesheet");
-            builder.AddAttribute(12, "href", Assets[themeStylesheet]);
-            builder.AddAttribute(13, "data-e-asset", "theme");
-            builder.CloseElement();
-        }
+        builder.OpenRegion(10);
+        BuildStylesheets(builder);
+        builder.CloseRegion();
 
         builder.OpenElement(20, "script");
         builder.AddAttribute(21, "type", "module");
@@ -99,6 +104,18 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         }
 
         builder.CloseElement();
+    }
+
+    private void BuildStylesheets(RenderTreeBuilder builder)
+    {
+        foreach (var stylesheet in _stylesheets)
+        {
+            builder.OpenElement(0, "link");
+            builder.AddAttribute(1, "rel", "stylesheet");
+            builder.AddAttribute(2, "href", Assets[stylesheet]);
+            builder.AddAttribute(3, "data-e-asset", "theme");
+            builder.CloseElement();
+        }
     }
 
     private void BuildToast(RenderTreeBuilder builder, EmblazorToast? toast)

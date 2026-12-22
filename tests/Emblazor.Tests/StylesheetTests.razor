@@ -1,0 +1,39 @@
+@inherits EmblazorTestContext
+
+@code {
+    private static string[] Stylesheets(IRenderedComponent<IComponent> page) =>
+        [.. page.FindAll("link[rel=stylesheet]").Select(link => link.GetAttribute("href")!)];
+
+    [Fact]
+    public void Only_the_default_theme_links_its_look()
+    {
+        var page = Render(@<EButton>Go</EButton>);
+
+        Assert.Equal(["_content/Emblazor/emblazor.css", "_content/Emblazor/themes/default.css"], Stylesheets(page));
+    }
+
+    [Fact]
+    public void Every_theme_on_the_page_gets_its_stylesheets_once()
+    {
+        var page = Render(
+            @<div>
+                <EButton>Default first</EButton>
+                <EThemeProvider Theme="EmblazorThemes.Bootstrap">
+                    <EButton>Bootstrap</EButton>
+                    <EButton>Again</EButton>
+                </EThemeProvider>
+            </div>);
+
+        Assert.Equal(
+            ["_content/Emblazor/emblazor.css", "_content/Emblazor/themes/default.css", "_content/Emblazor/themes/bootstrap.css"],
+            Stylesheets(page));
+    }
+
+    [Fact]
+    public void A_framework_theme_does_not_link_the_default_look()
+    {
+        var page = Render(@<EThemeProvider Theme="EmblazorThemes.Tailwind"><EButton>Go</EButton></EThemeProvider>);
+
+        Assert.Equal(["_content/Emblazor/emblazor.css"], Stylesheets(page));
+    }
+}

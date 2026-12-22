@@ -7,6 +7,7 @@ public static class EmblazorThemes
     public static EmblazorTheme Default { get; } = new()
     {
         Name = "default",
+        Stylesheets = ["_content/Emblazor/themes/default.css"],
         Button = ButtonClasses.Default,
         Field = FieldClasses.Default,
         Dialog = DialogClasses.Default,
@@ -49,7 +50,7 @@ public static class EmblazorThemes
     public static EmblazorTheme Bootstrap { get; } = new()
     {
         Name = "bootstrap",
-        Stylesheet = "_content/Emblazor/themes/bootstrap.css",
+        Stylesheets = ["_content/Emblazor/themes/bootstrap.css"],
         Button = ButtonClasses.Bootstrap,
         Field = FieldClasses.Bootstrap,
         Dialog = DialogClasses.Bootstrap,

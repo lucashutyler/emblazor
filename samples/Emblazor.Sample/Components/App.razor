@@ -12,6 +12,8 @@
     {
         <link rel="stylesheet" href="@Assets[stylesheet]" />
     }
+    @* The gallery's own pages are drawn with the Default theme's tokens, whichever theme the demos use. *@
+    <link rel="stylesheet" href="@Assets["_content/Emblazor/themes/default.css"]" />
     <link rel="stylesheet" href="@Assets["gallery.css"]" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🔥</text></svg>" />
     @if (Preferences.Theme.Name == "bootstrap" && Preferences.Mode == "system")

@@ -264,7 +264,7 @@ How the pieces fit:
 
 ### Integration notes per framework
 
-- **Default:** zero setup. `emblazor.css` loads automatically.
+- **Default:** zero setup. `emblazor.css` and `themes/default.css` load automatically.
 - **Bootstrap:** bring Bootstrap the way you already do. The theme uses Bootstrap's own classes (`table`, `form-control`, `btn`, `is-invalid`) and variables.
 - **Tailwind:** Tailwind generates CSS only for classes it finds in *your* source, and it can't see class names inside a NuGet DLL. Emblazor ships a manifest of every class its themes use and copies it to `obj/emblazor-tailwind.txt` when your project builds. Add one line to your Tailwind CSS entry, and every class the theme uses is included:
 

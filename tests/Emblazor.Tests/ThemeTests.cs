@@ -72,7 +72,7 @@ public sealed class ThemeTests
         var theme = EmblazorThemes.All.Single(t => t.Name == themeName);
 
         var reaching =
-            from text in Strings(JsonSerializer.SerializeToElement(theme with { Name = "", Stylesheet = null }))
+            from text in Strings(JsonSerializer.SerializeToElement(theme with { Name = "", Stylesheets = [] }))
             from cls in text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             where cls.Contains("data-e-", StringComparison.Ordinal) || cls.Contains("data-[e-", StringComparison.Ordinal)
             select cls;
@@ -102,7 +102,7 @@ public sealed class ThemeTests
         var manifest = File.ReadAllLines(Path.Combine(RepositoryRoot(), "src", "Emblazor", "wwwroot", "emblazor-tailwind.txt")).ToHashSet(StringComparer.Ordinal);
         var used =
             from theme in new[] { EmblazorThemes.Tailwind, EmblazorThemes.Shadcn }
-            from text in Strings(JsonSerializer.SerializeToElement(theme with { Name = "", Stylesheet = null }))
+            from text in Strings(JsonSerializer.SerializeToElement(theme with { Name = "", Stylesheets = [] }))
             from cls in text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             select cls;
 
