@@ -42,6 +42,7 @@ public class SampleServer : IAsyncLifetime
     public async Task<IPage> OpenAsync(string path)
     {
         var context = await Browser!.NewContextAsync(new() { BaseURL = BaseAddress.ToString() });
+        await Traces.StartAsync(context);
         var page = await context.NewPageAsync();
         var errors = new List<string>();
         _errors[page] = errors;
@@ -65,6 +66,7 @@ public class SampleServer : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        await Traces.StopFinishedAsync();
         if (Browser is not null)
         {
             await Browser.DisposeAsync();

@@ -30,6 +30,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: samples/*/package-lock.json
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'global.json', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # The package versions say which browser build Playwright wants.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('Directory.Packages.props') }}
 
       - name: Build
         run: dotnet build Emblazor.slnx -c Release -warnaserror
@@ -47,21 +61,29 @@ jobs:
           test -z "$(git status --porcelain -- samples)" || { echo "::error::Committed sample CSS is stale. Run 'npm ci && npm run build:css' in each sample and commit the result."; exit 1; }
 
       - name: Unit tests
-        run: dotnet test --project tests/Emblazor.Tests -c Release --no-build
+        run: dotnet test --project tests/Emblazor.Tests -c Release --no-build --report-xunit-trx --results-directory TestResults
 
       - name: Script tests
         run: node --test "tests/Emblazor.ScriptTests/*.test.mjs"
 
       - name: Integration tests
-        run: dotnet test --project tests/Emblazor.IntegrationTests -c Release --no-build
+        run: dotnet test --project tests/Emblazor.IntegrationTests -c Release --no-build --report-xunit-trx --results-directory TestResults
 
       - name: Install Playwright Chromium
         run: pwsh tests/Emblazor.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
 
       - name: Browser tests
-        run: dotnet test --project tests/Emblazor.BrowserTests -c Release --no-build
+        run: dotnet test --project tests/Emblazor.BrowserTests -c Release --no-build --report-xunit-trx --results-directory TestResults
         env:
           EMBLAZOR_PERFORMANCE_LOG: ${{ github.workspace }}/performance.jsonl
+          EMBLAZOR_TRACE_DIR: ${{ github.workspace }}/TestResults/traces
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore
 
       - name: Performance summary
         if: always()
