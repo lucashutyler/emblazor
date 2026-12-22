@@ -6,7 +6,8 @@ namespace Emblazor.Forms;
 /// <summary>One field registered with a form: how to bind its posted value(s) onto the model.</summary>
 internal sealed class FormField(string name, FieldIdentifier identifier, FormField.Binder bind)
 {
-    public delegate bool Binder(IFormCollection form, out string? error);
+    /// <summary>Binds the field's posted value(s), returning why it couldn't.</summary>
+    public delegate Task<string?> Binder(IFormCollection form);
 
     public string Name { get; } = name;
 
@@ -14,7 +15,7 @@ internal sealed class FormField(string name, FieldIdentifier identifier, FormFie
 
     public bool Disabled { get; set; }
 
-    public bool TryBind(IFormCollection form, out string? error) => bind(form, out error);
+    public Task<string?> BindAsync(IFormCollection form) => bind(form);
 }
 
 /// <summary>
@@ -69,29 +70,25 @@ internal sealed class EFormContext
         }
     }
 
-    public void Bind(IFormCollection form)
+    public async Task BindAsync(IFormCollection form)
     {
         Submitted = true;
         _store.Clear();
         _conversionFailures.Clear();
         _attempted.Clear();
 
-        foreach (var field in _fields.Values)
+        // Taken first: setting a value renders the page again, which can add, remove or disable fields.
+        foreach (var field in _fields.Values.Where(f => !f.Disabled).ToArray())
         {
-            if (field.Disabled)
-            {
-                continue;
-            }
-
             var posted = form[field.Name];
             _attempted[field.Name] = posted.Count > 0 ? posted[0] : null;
-            if (field.TryBind(form, out var error))
+            if (await field.BindAsync(form) is not { } error)
             {
                 EditContext.NotifyFieldChanged(field.Identifier);
             }
             else
             {
-                _store.Add(field.Identifier, error ?? Strings.InvalidValue);
+                _store.Add(field.Identifier, error);
                 _conversionFailures.Add(field.Identifier);
             }
         }

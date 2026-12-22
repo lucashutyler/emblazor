@@ -24,8 +24,9 @@ Don't build:
   instances exist depends on conditions and on child components, which an analyzer can't see.
 - **Action component inside a column or tree template:** the run time has to handle it, by supporting it or by
   failing at render time. Either way an analyzer adds nothing.
-- **`@bind-Value` to a member `EForm` can't set:** the run time has to fail rather than drop the value. It knows
-  the model's real type; an analyzer sees only the expression.
+- **`@bind-Value` to a member `EForm` can't set:** there's none. `EForm` binds through `ValueChanged`, so
+  `@bind-Value` reaches fields and non-public properties as it does in Blazor. A field with neither `ValueChanged`
+  nor a public setter fails at render time, where the model's real type is known.
 
 ### EMB0001
 

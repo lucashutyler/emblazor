@@ -115,9 +115,10 @@ public partial class EForm
         }
 
         PageRequest.ReachedHandler = true;
-        Context.Bind(await http.Request.ReadFormAsync(http.RequestAborted));
+        var form = await http.Request.ReadFormAsync(http.RequestAborted);
         try
         {
+            await Context.BindAsync(form);
             if (await Context.ValidateAsync(http.RequestAborted) && OnValidSubmit.HasDelegate)
             {
                 await OnValidSubmit.InvokeAsync(new FormSubmission(Model, Context));

@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Emblazor.Actions;
 using Emblazor.Binding;
@@ -205,8 +206,13 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
                 FormContext.Unregister(_registration);
             }
 
-            _registration = new FormField(InputName, identifier.Value, BindToModel);
+            _registration = new FormField(InputName, identifier.Value, BindToModelAsync);
             FormContext.Register(_registration);
+        }
+
+        if (!Disabled && !ValueChanged.HasDelegate && PublicSetterOf(identifier.Value) is null)
+        {
+            throw new InvalidOperationException($"A {ComponentName} inside an EForm can't set '{identifier.Value.FieldName}', which has no public setter. Use @bind-Value, or add ValueChanged.");
         }
 
         _registration.Disabled = Disabled;
@@ -216,22 +222,29 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
     private protected virtual bool TryParsePosted(IFormCollection form, out TValue? value, out string? error) =>
         TryParse(form[InputName!], out value, out error);
 
-    private bool BindToModel(IFormCollection form, out string? error)
+    private async Task<string?> BindToModelAsync(IFormCollection form)
     {
-        if (!TryParsePosted(form, out var value, out error))
+        if (!TryParsePosted(form, out var value, out var error))
         {
-            return false;
+            return error ?? Strings.InvalidValue;
         }
 
-        var id = _registration!.Identifier;
-        var property = id.Model.GetType().GetProperty(id.FieldName);
-        if (property?.SetMethod is { IsPublic: true })
+        // @bind-Value's setter reaches fields and non-public properties, which reflection from here shouldn't.
+        if (ValueChanged.HasDelegate)
         {
-            property.SetValue(id.Model, value);
+            await ValueChanged.InvokeAsync(value);
+        }
+        else
+        {
+            var id = _registration!.Identifier;
+            PublicSetterOf(id)!.SetValue(id.Model, value);
         }
 
-        return true;
+        return null;
     }
+
+    private static PropertyInfo? PublicSetterOf(FieldIdentifier field) =>
+        field.Model.GetType().GetProperty(field.FieldName) is { SetMethod.IsPublic: true } property ? property : null;
 
     /// <summary>The hidden form a standalone auto-saving field posts through; render it next to the input.</summary>
     protected RenderFragment? StandaloneActionForm => HasStandaloneAction
