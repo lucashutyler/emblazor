@@ -204,6 +204,23 @@ The page's HTML is thrown away on an action request, so its own queries for that
 
 Skip only what's displayed. The components that have handlers must still render, so don't let skipped data decide whether they do, and keep loading whatever a handler or an `EForm`'s `Model` needs. Components such as `EGrid` already don't enumerate their data on an action request.
 
+### Authorization
+
+An action is a POST to the page, so the page's authorization applies to it with nothing extra to set up.
+
+```razor
+@page "/orders"
+@attribute [Authorize(Roles = "editor")]
+```
+
+Someone who isn't signed in, or lacks the role, can't run any handler on that page, with or without JavaScript. With cookie authentication the browser is sent to the sign-in or access-denied page, as it would be on a visit; a scheme that answers 401 or 403 shows the action as failed. Emblazor adds no authorization system of its own.
+
+Three things remain yours:
+
+- **Which records.** `[Authorize]` says who may use the page, not which rows they may change. Posted keys and values are untrusted, so check in the handler that this user may act on `update.Key`.
+- **Who sees which controls.** A handler is only reachable while its component renders for the current user. A button inside `@if (isAdmin)` or `<AuthorizeView Roles="admin">` can't be posted to by anyone else, and a `Disabled` control refuses its action. Hiding a control with CSS does neither.
+- **Lapsed sign-ins.** The handler runs on a fresh request, so it sees the user as they are now, not as they were when the page loaded.
+
 ### Server actions inside grid and tree templates don't work yet
 
 An action request doesn't render a grid's rows or a tree's items, so a button or switch in them couldn't be found again when it posted. A component with a server handler (`EButton OnClick`, `ESwitch OnChange`, `EMenuItem OnClick`, `EChip OnRemove`, an `EForm`, and the like) inside an `EGrid` column, toolbar, empty or error content, or an `ETreeView` item template, therefore fails when the page renders, with an error saying so. In a grid, use an `ERowAction` for per-row actions. Links, client-only components and fields without `OnChange` work anywhere.
