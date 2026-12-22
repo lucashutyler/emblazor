@@ -7,11 +7,11 @@
 **[Try the live gallery →](https://lucashutyler.github.io/emblazor/)** in the [Default](https://lucashutyler.github.io/emblazor/), [Bootstrap](https://lucashutyler.github.io/emblazor/bootstrap/),
 [Tailwind](https://lucashutyler.github.io/emblazor/tailwind/) or [shadcn](https://lucashutyler.github.io/emblazor/shadcn/) theme, light or dark.
 
-[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](docs/images/themes.png)](https://lucashutyler.github.io/emblazor/)
+[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](https://raw.githubusercontent.com/lucashutyler/emblazor/main/docs/images/themes.png)](https://lucashutyler.github.io/emblazor/)
 
 The live gallery is a static copy on GitHub Pages. Everything that runs in the browser works there, and edits stick
 until you reload, but nothing is saved, and searching and submitting need a server.
-[Run the gallery locally](#run-the-gallery-locally) to try everything.
+[Run the gallery locally](https://github.com/lucashutyler/emblazor#run-the-gallery-locally) to try everything.
 
 Install the package, put a component on a static SSR page, and it works:
 
@@ -145,12 +145,12 @@ few seconds, still over ordinary posts to the page. You store one value, and the
 - **A lost connection** is shown at once, and editing pauses until it's back, so little can be lost.
 - **Make `Revision` a concurrency token,** so that two saves at the same moment can't overwrite each other.
 - **Large spreadsheets** implement `IWorkbookStore` over your database, so only the rows near the view are read. The
-  sample's [`LedgerStore`](samples/Emblazor.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
+  sample's [`LedgerStore`](https://github.com/lucashutyler/emblazor/blob/main/samples/Emblazor.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
 - **Files.** The spreadsheet opens and exports CSV, the document Markdown. Excel, Word and PowerPoint files can't be
   opened, but what's copied from those programs can be pasted.
 
-The [performance budgets](docs/performance.md) say how large documents can be, and
-[ADR 0012](docs/decisions/0012-advanced-tools.md) and [ADR 0013](docs/decisions/0013-live-save-protocol.md) how it works.
+The [performance budgets](https://github.com/lucashutyler/emblazor/blob/main/docs/performance.md) say how large documents can be, and
+[ADR 0012](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0012-advanced-tools.md) and [ADR 0013](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0013-live-save-protocol.md) how it works.
 
 ### The one rule consumers need to know
 
@@ -222,11 +222,11 @@ How the pieces fit:
   ```
 - **shadcn-style:** shadcn/ui is a React copy-paste library, not a Blazor package, so Emblazor doesn't wrap it. The Shadcn theme reproduces its *look*: Tailwind utilities plus shadcn's CSS-variable tokens (`--background`, `--primary`, `--muted`, `--ring`, ...). If your app already defines those tokens, Emblazor components match them automatically.
 
-Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing Emblazor components with the framework's own markup on the same page. The [theming guide](docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
+Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing Emblazor components with the framework's own markup on the same page. The [theming guide](https://github.com/lucashutyler/emblazor/blob/main/docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
 
 ## Start from a working app
 
-[`SampleProject`](SampleProject) is a small, complete app to learn from or copy: projects, tasks and people, with a
+[`SampleProject`](https://github.com/lucashutyler/emblazor/tree/main/SampleProject) is a small, complete app to learn from or copy: projects, tasks and people, with a
 brief and a budget people can edit together. It's built from an empty project with Emblazor's components, its own
 colors and no JavaScript, and it keeps its data in a folder, so there's nothing to install.
 
@@ -277,14 +277,14 @@ Because every interaction is a standalone request, there's no circuit to lose, p
 
 ## Status and plans
 
-Emblazor is pre-release: the components listed under [What's in the box](#whats-in-the-box) work today, and their API
+Emblazor is pre-release: the components listed under [What's in the box](https://github.com/lucashutyler/emblazor#whats-in-the-box) work today, and their API
 can still change. What's planned, in progress and done is tracked on the
 [project board](https://github.com/users/lucashutyler/projects/1), and each item is a GitHub
 [issue](https://github.com/lucashutyler/emblazor/issues).
 
 ## Contributing
 
-See [CLAUDE.md](CLAUDE.md) for architecture rules, coding conventions and testing expectations. They apply to human contributors too.
+See [CLAUDE.md](https://github.com/lucashutyler/emblazor/blob/main/CLAUDE.md) for architecture rules, coding conventions and testing expectations. They apply to human contributors too.
 
 ### Building and testing
 
@@ -298,8 +298,8 @@ dotnet test --project tests/Emblazor.BrowserTests
 ```
 
 The test projects use Microsoft.Testing.Platform, hence `--project`. With a .NET 11 SDK installed, everything also
-builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](docs/decisions).
+builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](https://github.com/lucashutyler/emblazor/tree/main/docs/decisions).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/lucashutyler/emblazor/blob/main/LICENSE)

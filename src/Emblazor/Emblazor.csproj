@@ -8,6 +8,13 @@
     <Description>Interactive-feeling Blazor components for static server-side rendering. No SignalR circuit, no WebAssembly payload, no endpoints to wire up.</Description>
     <PackageTags>blazor;ssr;static-ssr;razor;components;datagrid;forms;htmx</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <!-- Once a version is on nuget.org, set PackageValidationBaselineVersion to it to catch breaking changes. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
@@ -24,6 +31,7 @@
 
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="icon.png" Pack="true" PackagePath="/" />
     <None Include="build/Emblazor.targets" Pack="true" PackagePath="build;buildTransitive" />
   </ItemGroup>
 
