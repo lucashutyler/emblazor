@@ -1,0 +1,7 @@
+@page "/probe/redirect"
+@inject NavigationManager Navigation
+
+<PageTitle>Redirect probe</PageTitle>
+
+<EButton Name="script" OnClick="@(() => Navigation.NavigateTo("javascript:window.scriptRan=true"))">Redirect to a script</EButton>
+<EButton Name="away" OnClick="@(() => Navigation.NavigateTo("/probe"))">Redirect to a page</EButton>

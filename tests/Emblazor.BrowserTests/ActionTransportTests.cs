@@ -52,4 +52,20 @@ public sealed class ActionTransportTests(SampleServer server)
         Assert.Equal("redirected", result.GetProperty("code").GetString());
         Assert.EndsWith("/probe/expired-sign-in", page.Url);
     }
+
+    [Fact]
+    public async Task A_redirect_to_a_script_url_is_not_followed()
+    {
+        var page = await server.OpenAsync("/probe/redirect");
+
+        var response = await page.RunAndWaitForResponseAsync(
+            () => page.GetByRole(AriaRole.Button, new() { Name = "Redirect to a script" }).ClickAsync(),
+            r => r.Request.Method == "POST");
+        await response.FinishedAsync();
+        await page.SettleAsync();
+
+        Assert.Contains("javascript:", await response.TextAsync());
+        Assert.False(await page.EvaluateAsync<bool>("() => window.scriptRan === true"));
+        Assert.EndsWith("/probe/redirect", page.Url);
+    }
 }

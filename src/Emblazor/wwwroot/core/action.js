@@ -244,6 +244,11 @@ function fail(message, status, quiet) {
 
 export function navigate(url) {
     const target = new URL(url, location.href);
+    // The target comes from a consumer's redirect, which may echo a return URL; `javascript:` would run as script.
+    if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+        console.warn(`Emblazor: refused to follow a redirect to a "${target.protocol}" URL.`);
+        return;
+    }
     if (target.origin === location.origin && globalThis.Blazor?.navigateTo) {
         globalThis.Blazor.navigateTo(target.href);
     } else {
