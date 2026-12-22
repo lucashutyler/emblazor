@@ -51,21 +51,15 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<Em
         var toasts = context.RequestServices.GetRequiredService<EmblazorToasts>();
         request.IsAction = true;
 
-        var originalBody = context.Response.Body;
         using var page = new MemoryStream();
-        context.Response.Body = page;
         try
         {
-            await next(context);
+            await RenderIntoAsync(context, page);
         }
         catch (Exception ex) when (!context.RequestAborted.IsCancellationRequested)
         {
             logger.LogError(ex, "Unhandled exception while processing an Emblazor action for {Path}.", context.Request.Path);
             request.SetResult(ActionResponse.Failure(StatusCodes.Status500InternalServerError, options.Value.Strings.ServerError));
-        }
-        finally
-        {
-            context.Response.Body = originalBody;
         }
 
         var result = Resolve(context.Response, request, page);
@@ -96,24 +90,38 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<Em
         }
 
         context.RequestServices.GetRequiredService<EmblazorRequest>().RegionQueries = targets;
-        var originalBody = context.Response.Body;
         using var page = new MemoryStream();
-        context.Response.Body = page;
         try
         {
-            await next(context);
+            await RenderIntoAsync(context, page);
         }
         catch (Exception ex) when (!context.RequestAborted.IsCancellationRequested)
         {
             logger.LogError(ex, "Unhandled exception while rendering the {Regions} regions of {Path}.", string.Join(' ', targets), context.Request.Path);
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         }
-        finally
-        {
-            context.Response.Body = originalBody;
-        }
 
         await WriteAsync(context.Response, ResolveRegions(context.Response, page, targets));
+    }
+
+    /// <summary>Runs the rest of the pipeline with its response going to <paramref name="page"/>, as plain text.</summary>
+    private async Task RenderIntoAsync(HttpContext context, MemoryStream page)
+    {
+        var originalBody = context.Response.Body;
+        var acceptEncoding = context.Request.Headers.AcceptEncoding;
+        context.Response.Body = page;
+        // An app's response compression runs inside this middleware and would compress HTML that is read here and
+        // label the JSON written in its place as compressed.
+        context.Request.Headers.AcceptEncoding = default;
+        try
+        {
+            await next(context);
+        }
+        finally
+        {
+            context.Request.Headers.AcceptEncoding = acceptEncoding;
+            context.Response.Body = originalBody;
+        }
     }
 
     private ActionResponse ResolveRegions(HttpResponse response, MemoryStream page, IReadOnlySet<string> targets)

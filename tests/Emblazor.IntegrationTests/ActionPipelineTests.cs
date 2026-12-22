@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -173,6 +174,43 @@ public sealed class ActionPipelineTests(SampleApp app)
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
             app.Use((context, following) => HttpMethods.IsPost(context.Request.Method) ? context.ChallengeAsync() : following(context));
+            next(app);
+        };
+    }
+
+    [Fact]
+    public async Task Response_compression_does_not_garble_action_and_region_responses()
+    {
+        using var compressing = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.AddResponseCompression(options => options.EnableForHttps = true);
+            services.AddSingleton<IStartupFilter, CompressResponses>();
+        }));
+        var client = compressing.CreateClient(new() { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("Accept-Encoding", "gzip");
+        var page = await client.GetAsync("/probe", TestContext.Current.CancellationToken);
+        Assert.Equal("gzip", Assert.Single(page.Content.Headers.ContentEncoding));
+        client.DefaultRequestHeaders.Remove("Accept-Encoding");
+        var session = new PageSession(client);
+        await session.GetAsync("/probe/grid");
+        client.DefaultRequestHeaders.Add("Accept-Encoding", "gzip");
+
+        var response = await session.PostAsync("egrid-people", [("e.action", "update"), ("e.key", "23"), ("v.Active", "true")], action: true);
+        using var query = new HttpRequestMessage(HttpMethod.Get, "/probe/grid") { Headers = { { "Emblazor-Region", "egrid-paged" } } };
+        var queried = await client.SendAsync(query, TestContext.Current.CancellationToken);
+
+        Assert.Empty(response.Content.Headers.ContentEncoding);
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement;
+        Assert.StartsWith("<tr ", body.GetProperty("region").GetString());
+        Assert.Empty(queried.Content.Headers.ContentEncoding);
+        Assert.Contains("egrid-paged", await queried.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    private sealed class CompressResponses : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.UseResponseCompression();
             next(app);
         };
     }
