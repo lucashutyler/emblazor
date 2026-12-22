@@ -79,7 +79,10 @@ jobs:
       - name: Pack
         run: dotnet pack src/Emblazor -c Release --no-build -o artifacts
 
+      - name: Package smoke test
+        run: tools/PackageSmokeTest/run.sh artifacts
+
       - uses: actions/upload-artifact@v7
         with:
           name: package
-          path: artifacts/*.nupkg
+          path: artifacts/*nupkg
