@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Globalization;
 using Emblazor.Binding;
 
 namespace Emblazor.Tests;
@@ -41,5 +43,76 @@ public sealed class ValueConverterTests
 
         Assert.True(ValueConverter.TryConvert(ValueConverter.ToInputValue(date), typeof(DateOnly), out var value));
         Assert.Equal(date, value);
+    }
+
+    [Theory]
+    [InlineData("P-7", typeof(ParsableId))]
+    [InlineData("T-7", typeof(ConvertibleId))]
+    [InlineData("T-7", typeof(ConvertibleId?))]
+    public void Strongly_typed_ids_round_trip(string input, Type type)
+    {
+        Assert.True(ValueConverter.TryConvert(input, type, out var value));
+        Assert.Equal(input, ValueConverter.ToInputValue(value));
+    }
+
+    [Theory]
+    [InlineData("7", typeof(ParsableId))]
+    [InlineData("T-x", typeof(ConvertibleId))]
+    [InlineData("8", typeof(Access))]
+    [InlineData("Read, Delete", typeof(Access))]
+    public void Rejects_what_a_custom_type_or_flags_enum_cannot_hold(string input, Type type) =>
+        Assert.False(ValueConverter.TryConvert(input, type, out _));
+
+    [Theory]
+    [InlineData("Read, Write", Access.Read | Access.Write)]
+    [InlineData("3", Access.Read | Access.Write)]
+    [InlineData("0", (Access)0)]
+    public void Converts_combinations_of_flags(string input, Access expected)
+    {
+        Assert.True(ValueConverter.TryConvert(input, typeof(Access), out var value));
+        Assert.Equal(expected, value);
+        Assert.True(ValueConverter.TryConvert(ValueConverter.ToInputValue(expected), typeof(Access), out var again));
+        Assert.Equal(expected, again);
+    }
+
+    [Flags]
+    public enum Access
+    {
+        Read = 1,
+        Write = 2,
+    }
+
+    public readonly record struct ParsableId(int Number) : IParsable<ParsableId>
+    {
+        public override string ToString() => $"P-{Number}";
+
+        public static ParsableId Parse(string s, IFormatProvider? provider) =>
+            TryParse(s, provider, out var id) ? id : throw new FormatException();
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out ParsableId result)
+        {
+            result = default;
+            if (s?.StartsWith("P-", StringComparison.Ordinal) != true || !int.TryParse(s[2..], out var number))
+            {
+                return false;
+            }
+
+            result = new(number);
+            return true;
+        }
+    }
+
+    [TypeConverter(typeof(ConvertibleIdConverter))]
+    public readonly record struct ConvertibleId(int Number);
+
+    public sealed class ConvertibleIdConverter : TypeConverter
+    {
+        public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType) => sourceType == typeof(string);
+
+        public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value) =>
+            new ConvertibleId(int.Parse(((string)value)[2..], CultureInfo.InvariantCulture));
+
+        public override object? ConvertTo(ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType) =>
+            value is ConvertibleId id ? $"T-{id.Number}" : base.ConvertTo(context, culture, value, destinationType);
     }
 }

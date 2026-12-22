@@ -1,0 +1,36 @@
+@page "/probe/typed-key"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Typed key probe</PageTitle>
+
+<EGrid TItem="Ticket" Items="Tickets.AsQueryable()" Key="t => t.Id" OnRowUpdated="Update">
+    <EColumn Field="t => t.Title" Editable />
+</EGrid>
+
+@code {
+    private static readonly Ticket[] Tickets = [new() { Id = new(7), Title = "Leak" }];
+
+    private void Update(RowUpdate<Ticket> update) => Toasts.Success($"updated ticket {((TicketId)update.Key).Number}");
+
+    public sealed class Ticket
+    {
+        public TicketId Id { get; set; }
+
+        public string Title { get; set; } = "";
+    }
+
+    public readonly record struct TicketId(int Number) : IParsable<TicketId>
+    {
+        public override string ToString() => $"T-{Number}";
+
+        public static TicketId Parse(string s, IFormatProvider? provider) =>
+            TryParse(s, provider, out var id) ? id : throw new FormatException();
+
+        public static bool TryParse(string? s, IFormatProvider? provider, out TicketId result)
+        {
+            var valid = int.TryParse(s?.StartsWith("T-", StringComparison.Ordinal) == true ? s[2..] : null, out var number);
+            result = new(number);
+            return valid;
+        }
+    }
+}
