@@ -275,101 +275,12 @@ Because every interaction is a standalone request, there's no circuit to lose, p
 5. **Feels like Blazor.** Parameters, `EventCallback`s, `RenderFragment`s and generic components follow the conventions Blazor developers already know.
 6. **Bring your own CSS framework.** Components don't hardcode any framework's classes. They ship with a built-in default theme and work equally well with Bootstrap, Tailwind or shadcn-style design systems.
 
-## Roadmap
+## Status and plans
 
-Checked items are done. The order is the planned order within each milestone.
-
-### Milestone 0 — Foundation
-
-- [x] Solution structure, CI build, NuGet packaging (single package; analyzer bundled)
-- [x] `AddEmblazor()` service registration
-- [x] Automatic per-request script and style emission (deduplicated)
-- [x] Action pipeline: named form handler, antiforgery, binding, `EventCallback` invocation
-- [x] Action response middleware (auto-registered): discard page HTML, return JSON result
-- [x] Data components skip enumeration during action requests
-- [x] Client runtime: action POST, JSON result application, error restore
-- [x] Region HTML responses for server-templated content (opt-in per column/component), applied by DOM morphing
-- [x] Enhanced navigation compatibility (`enhancedload` re-initialization, `data-permanent` handling)
-- [x] Styling slot system: per-component classes records, `Class` / `Classes` parameters, `data-` state attributes
-- [x] Theme registration (`options.Theme`) and the Default theme with `--e-*` tokens, light and dark
-- [x] Sample app covering every component
-- [x] Analyzer: handler reads state not rebuilt per request (EMB0001)
-- [x] Static preview (`options.StaticPreview`) for pages exported to a static host: edits stay in the browser, server-only actions say so
-
-### Milestone 1 — Data grid (the flagship)
-
-- [x] `EGrid` / `EColumn`: render, server-side sort and paging through query string
-- [x] Client-side sort and filter for loaded rows
-- [x] Templated columns (`RenderFragment<TItem>`) with `SortBy` value
-- [x] Inline cell editing → `OnRowUpdated`
-- [x] Validation errors returned and shown per cell
-- [x] Row selection → `OnSelectionChanged`
-- [x] Row actions (edit, delete, custom) → `OnRowAction`
-- [x] Server paging for large datasets (`IQueryable`, EF Core friendly)
-- [x] Column resize, reorder and visibility (client-side, persisted in `localStorage`)
-- [x] CSV export
-- [x] Empty, loading and error states
-
-### Milestone 2 — Styling integration prototypes
-
-Prove the slot and theme design against real frameworks before building out the component catalog. Each prototype is a sample app using `EGrid`, `ETextField`, `EButton` and `EDialog` (minimal versions built for the prototype) alongside the framework's own markup.
-
-- [x] `samples/Emblazor.Sample.Bootstrap`: Bootstrap theme, Bootstrap variables, color modes
-- [x] `samples/Emblazor.Sample.Tailwind`: Tailwind theme, `@source` class manifest, `data-[state=...]` variants
-- [x] `samples/Emblazor.Sample.Shadcn`: Shadcn theme, shadcn token set, dark mode via the `.dark` class
-- [x] Generated Tailwind class manifest, with a test that fails when a theme uses a class that isn't in it
-- [x] Integration guide per framework (setup, overriding slots, writing a custom theme)
-- [ ] Review: adjust slot names and the classes API from what the prototypes revealed, before Milestone 3
-
-### Milestone 3 — Forms and inputs
-
-- [x] `EForm` with DataAnnotations validation, server round trip and field-level errors
-- [x] `ETextField` (text, email, password, multiline)
-- [x] `ENumericField`
-- [x] `EDateField` / `EDateTimeField` (native inputs, enhanced)
-- [x] `ESelect`
-- [x] `EAutocomplete` with server search → `OnSearch` returning options
-- [x] `ECheckbox` / `ESwitch`
-- [x] `ERadioGroup`
-- [x] `EFileUpload` (multipart, progress)
-- [x] `EButton` with pending state during actions
-
-### Milestone 4 — Overlays and feedback
-
-- [x] `EDialog` (native `<dialog>`), including confirm dialogs
-- [x] `EMenu` / dropdown (Popover API)
-- [x] `ETooltip`
-- [x] `EToast` (server-issued from any handler, shown after the response)
-- [x] `EAlert`
-- [x] `EProgress` / `ESpinner`
-
-### Milestone 5 — Layout and navigation
-
-- [x] `EAppShell` (app bar, drawer, content)
-- [x] `ENavMenu` with active-route highlighting
-- [x] `ETabs` (client-side panels; optional query string sync)
-- [x] `EAccordion` (built on `<details>`)
-- [x] `EBreadcrumbs`
-- [x] `ECard`
-- [x] `EPagination` (standalone), with `Target` updating an `ERegion` in place
-- [x] `EChip` / `EBadge`
-
-### Milestone 6 — Documents
-
-- [x] Live saves: change sets over the action pipeline, check-outs, a heartbeat, recovery after a lost connection
-- [x] `ESpreadsheet` (formulas, range loading for millions of rows, CSV)
-- [x] `EDocumentEditor` (rich text, lists, tables, images, Markdown)
-- [x] `EPresentation` (text, shapes, images, tables, notes, full-screen show)
-- [x] Performance budgets and a clipboard and file corpus, run in CI
-- [ ] Excel files
-
-### Milestone 7 — Later
-
-- [x] `ETreeView`
-- [x] `EChart` (SVG, server-rendered with client tooltips)
-- [x] `EStepper` / wizard with step state in the request
-- [ ] Keyboard navigation and screen-reader audit across all components
-- [ ] Localization of built-in strings
+Emblazor is pre-release: the components listed under [What's in the box](#whats-in-the-box) work today, and their API
+can still change. What's planned, in progress and done is tracked on the
+[project board](https://github.com/users/lucashutyler/projects/1), and each item is a GitHub
+[issue](https://github.com/lucashutyler/emblazor/issues).
 
 ## Contributing
 
