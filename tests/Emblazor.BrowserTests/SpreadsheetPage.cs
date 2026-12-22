@@ -1,3 +1,4 @@
+using Emblazor.TestHost;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -55,7 +56,7 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
 
     public Task SavedAsync() => Assertions.Expect(Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 10000 });
 
-    public Workbook Stored() => Workbook.Load(server.Services.GetRequiredService<DocumentStore>().Read(document, SampleDocuments.SmallSheet));
+    public Workbook Stored() => Workbook.Load(server.Data.Documents.Read(document, TestDocuments.SmallSheet));
 
     /// <summary>The stored cell at an address on the first sheet.</summary>
     public SheetCell? StoredCell(string address)

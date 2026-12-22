@@ -34,5 +34,5 @@
 
     private string Key => $"text/{Doc}";
 
-    private byte[] Create() => Blocks > 0 ? SampleDocuments.LongDocument(Math.Min(Blocks, 20_000)) : SampleDocuments.SmallDocument();
+    private byte[] Create() => Blocks > 0 ? TestDocuments.LongDocument(Math.Min(Blocks, 20_000)) : TestDocuments.SmallDocument();
 }

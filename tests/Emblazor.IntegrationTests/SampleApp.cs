@@ -1,14 +1,29 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Emblazor.TestHost;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Emblazor.IntegrationTests;
 
+/// <summary>The gallery as the tests' app: with the probe pages, and data of its own for each test.</summary>
 public sealed class SampleApp : WebApplicationFactory<Program>
 {
+    /// <summary>What the running test's requests read and write.</summary>
+    public TestData Data => Services.GetRequiredService<TestDataSets>().For(TestContext.Current.Test!.UniqueID);
+
     /// <summary>A client that keeps cookies (antiforgery, toasts) and doesn't follow redirects.</summary>
     public PageSession Open() => new(CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true }));
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.AddTestHost();
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Add(TestDataSets.Header, TestContext.Current.Test!.UniqueID);
+    }
 }
 
 [CollectionDefinition(nameof(SampleApp))]

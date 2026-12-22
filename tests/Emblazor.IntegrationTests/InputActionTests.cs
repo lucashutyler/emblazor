@@ -1,6 +1,7 @@
+using Emblazor.TestHost;
 using System.Net;
 using System.Text.RegularExpressions;
-using Emblazor.Sample.Components.Pages;
+using Emblazor.TestHost.Pages;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,7 +32,7 @@ public sealed partial class InputActionTests(SampleApp app)
         ("Input.Floor", "2"),
     ];
 
-    private PeopleStore People => app.Services.GetRequiredService<PeopleStore>();
+    private PeopleStore People => app.Data.People;
 
     private static (string, string)[] ValidPostWith(params (string Name, string Value)[] changes)
     {

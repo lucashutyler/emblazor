@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\samples\Emblazor.Sample\Emblazor.Sample.csproj" />
+    <ProjectReference Include="..\Emblazor.TestHost\Emblazor.TestHost.csproj" />
     <!-- Aliased because both apps have a Program. -->
     <ProjectReference Include="..\..\SampleProject\SampleProject.csproj" Aliases="Starter" />
   </ItemGroup>

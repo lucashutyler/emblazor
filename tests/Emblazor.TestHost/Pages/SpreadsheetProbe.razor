@@ -36,5 +36,5 @@
         });
     }
 
-    private byte[] Create() => Rows > 0 ? SampleDocuments.LongSheet(Math.Min(Rows, 20_000)) : SampleDocuments.SmallSheet();
+    private byte[] Create() => Rows > 0 ? TestDocuments.LongSheet(Math.Min(Rows, 20_000)) : TestDocuments.SmallSheet();
 }

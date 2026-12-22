@@ -1,3 +1,4 @@
+using Emblazor.TestHost;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -76,7 +77,7 @@ public sealed class PresentationPage(SampleServer server, IPage page, string doc
     {
         await page.WaitForTimeoutAsync(50);
         await Assertions.Expect(Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 10000 });
-        return Deck.Load(server.Services.GetRequiredService<DocumentStore>().Read($"deck/{document}", SampleDecks.SmallDeck)).Slides;
+        return Deck.Load(server.Data.Documents.Read($"deck/{document}", TestDocuments.SmallDeck)).Slides;
     }
 
     public async Task<SlideElement> SavedElementAsync(string slide, string element) =>

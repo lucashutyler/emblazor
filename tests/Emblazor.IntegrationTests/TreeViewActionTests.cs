@@ -18,7 +18,7 @@ public sealed class TreeViewActionTests(SampleApp app)
     }
 
     private string[] NamesIn(Department department) =>
-        app.Services.GetRequiredService<PeopleStore>().Query().Where(p => p.Department == department).Select(p => p.Name).ToArray();
+        app.Data.People.Query().Where(p => p.Department == department).Select(p => p.Name).ToArray();
 
     [Fact]
     public async Task Expanding_a_node_returns_only_its_children_rendered_one_level_down()
@@ -44,7 +44,7 @@ public sealed class TreeViewActionTests(SampleApp app)
     [Fact]
     public async Task Expanding_never_loads_the_root_items()
     {
-        var probe = app.Services.GetRequiredService<EnumerationProbe>();
+        var probe = app.Data.Enumeration;
         var session = await OpenTreeAsync();
         var before = probe.Count;
 

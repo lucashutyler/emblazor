@@ -87,7 +87,7 @@ public sealed class TabsTests(SampleServer server)
     [Fact]
     public async Task Without_javascript_tabs_are_links_and_the_server_shows_the_chosen_panel()
     {
-        var context = await server.Browser!.NewContextAsync(new() { BaseURL = server.BaseAddress.ToString(), JavaScriptEnabled = false });
+        var context = await server.NewContextAsync(new() { JavaScriptEnabled = false });
         var page = await context.NewPageAsync();
         await page.GotoAsync("/components/tabs");
 

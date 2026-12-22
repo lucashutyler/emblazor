@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Linq.Expressions;
 
-namespace Emblazor.Sample.Data;
+using Emblazor.Sample.Data;
+
+namespace Emblazor.TestHost;
 
 /// <summary>Counts how often a query actually runs, so tests can prove action requests never load data.</summary>
 public sealed class EnumerationProbe(PeopleStore people)

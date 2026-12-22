@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\samples\Emblazor.Sample\Emblazor.Sample.csproj" />
+    <ProjectReference Include="..\Emblazor.TestHost\Emblazor.TestHost.csproj" />
   </ItemGroup>
 
   <ItemGroup>

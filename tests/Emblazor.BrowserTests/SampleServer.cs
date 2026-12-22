@@ -1,10 +1,11 @@
+using Emblazor.TestHost;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Emblazor.BrowserTests;
 
-/// <summary>The Default sample app on a real Kestrel port, plus one shared Chromium, for every test in the assembly.</summary>
+/// <summary>The Default sample app with the test host's probe pages on a real Kestrel port, plus one shared Chromium, for every test in the assembly.</summary>
 public class SampleServer : IAsyncLifetime
 {
     private SampleFactory? _factory;
@@ -21,7 +22,10 @@ public class SampleServer : IAsyncLifetime
     /// <summary>The server's clock, for leases that take longer to run out than a test should.</summary>
     public AdjustableTime Time { get; } = new();
 
-    public IServiceProvider Services => _factory!.Services;
+    /// <summary>What the running test's pages read and write.</summary>
+    public TestData Data => _factory!.Services.GetRequiredService<TestDataSets>().For(TestId);
+
+    private static string TestId => TestContext.Current.Test!.UniqueID;
 
     public async ValueTask InitializeAsync()
     {
@@ -41,7 +45,7 @@ public class SampleServer : IAsyncLifetime
 
     public async Task<IPage> OpenAsync(string path)
     {
-        var context = await Browser!.NewContextAsync(new() { BaseURL = BaseAddress.ToString() });
+        var context = await NewContextAsync();
         var page = await context.NewPageAsync();
         var errors = new List<string>();
         _errors[page] = errors;
@@ -58,6 +62,15 @@ public class SampleServer : IAsyncLifetime
         await page.WaitForFunctionAsync("() => globalThis.__emblazor !== undefined");
         await page.EvaluateAsync("() => globalThis.__emblazor.ready()");
         return page;
+    }
+
+    /// <summary>A browser context whose requests see the running test's data. Every context has to come from here.</summary>
+    public Task<IBrowserContext> NewContextAsync(BrowserNewContextOptions? options = null)
+    {
+        options ??= new();
+        options.BaseURL = BaseAddress.ToString();
+        options.ExtraHTTPHeaders = new Dictionary<string, string> { [TestDataSets.Header] = TestId };
+        return Browser!.NewContextAsync(options);
     }
 
     /// <summary>Script errors and console errors the page has logged so far.</summary>
@@ -86,6 +99,7 @@ public class SampleServer : IAsyncLifetime
                 builder.UseSetting(key, value);
             }
 
+            builder.AddTestHost();
             builder.ConfigureServices(services => services.AddSingleton(time));
         }
     }

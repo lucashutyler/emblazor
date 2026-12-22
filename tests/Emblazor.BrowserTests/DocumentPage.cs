@@ -1,3 +1,4 @@
+using Emblazor.TestHost;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -67,7 +68,7 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
 
     public Task SavedAsync() => Assertions.Expect(Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 10000 });
 
-    public TextDocument Stored() => TextDocument.Load(server.Services.GetRequiredService<DocumentStore>().Read($"text/{document}", SampleDocuments.SmallDocument));
+    public TextDocument Stored() => TextDocument.Load(server.Data.Documents.Read($"text/{document}", TestDocuments.SmallDocument));
 
     /// <summary>What is stored, a block per line with its kind, once everything is saved.</summary>
     public async Task<string[]> SavedBlocksAsync()

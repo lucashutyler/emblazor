@@ -34,5 +34,5 @@
 
     private string Key => $"deck/{Doc}";
 
-    private byte[] Create() => Slides > 0 ? SampleDecks.LongDeck(Math.Min(Slides, 500)) : SampleDecks.SmallDeck();
+    private byte[] Create() => Slides > 0 ? TestDocuments.LongDeck(Math.Min(Slides, 500)) : TestDocuments.SmallDeck();
 }

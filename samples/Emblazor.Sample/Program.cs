@@ -7,7 +7,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents();
 builder.Services.AddEmblazor(options => options.StaticPreview = builder.Configuration.GetValue<bool>("Gallery:StaticPreview"));
 builder.Services.AddSingleton<PeopleStore>();
-builder.Services.AddSingleton<EnumerationProbe>();
 builder.Services.AddSingleton<DocumentStore>();
 builder.Services.AddSingleton<LedgerStore>();
 builder.Services.AddSingleton<ImageStore>();
@@ -30,7 +29,8 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 GalleryPreferences.MapEndpoints(app);
 ImageStore.MapEndpoint(app);
-app.MapRazorComponents<App>();
+app.MapRazorComponents<App>()
+    .AddAdditionalAssemblies([.. app.Services.GetServices<ExtraPages>().Select(pages => pages.Assembly)]);
 
 app.Run();
 

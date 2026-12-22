@@ -48,7 +48,7 @@ public sealed class RegionQueryTests(SampleApp app)
     [Fact]
     public async Task One_region_query_returns_a_paged_list_s_region_and_its_pager_for_the_new_page()
     {
-        var names = app.Services.GetRequiredService<PeopleStore>().Query().OrderBy(p => p.Name).Select(p => p.Name).ToList();
+        var names = app.Data.People.Query().OrderBy(p => p.Name).Select(p => p.Name).ToList();
 
         var (response, body) = await QueryAsync("/components/pagination?page=2", "eregion-people epagination-people");
 

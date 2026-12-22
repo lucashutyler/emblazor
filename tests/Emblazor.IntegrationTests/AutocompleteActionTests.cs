@@ -44,7 +44,7 @@ public sealed class AutocompleteActionTests(SampleApp app)
         Assert.True(result.Ok);
         var options = result.Data.GetProperty("options").EnumerateArray().ToList();
         Assert.NotEmpty(options);
-        var people = app.Services.GetRequiredService<PeopleStore>();
+        var people = app.Data.People;
         Assert.All(options, option =>
         {
             Assert.Equal(["text", "value"], option.EnumerateObject().Select(p => p.Name).Order());
@@ -103,7 +103,7 @@ public sealed class AutocompleteActionTests(SampleApp app)
     public async Task Submitting_the_form_binds_the_chosen_values()
     {
         var session = await OpenAsync();
-        var person = app.Services.GetRequiredService<PeopleStore>().Query().First();
+        var person = app.Data.People.Query().First();
 
         var result = await session.ActionAsync("eform-pick",
             ("Input.PersonId", person.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("Input.Department", "Design"), ("Input.City", "Reykjavík"));

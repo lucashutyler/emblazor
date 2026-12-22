@@ -11,6 +11,7 @@
     <Project Path="samples/Emblazor.Sample.Shadcn/Emblazor.Sample.Shadcn.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Emblazor.TestHost/Emblazor.TestHost.csproj" />
     <Project Path="tests/Emblazor.Tests/Emblazor.Tests.csproj" />
     <Project Path="tests/Emblazor.IntegrationTests/Emblazor.IntegrationTests.csproj" />
     <Project Path="tests/Emblazor.BrowserTests/Emblazor.BrowserTests.csproj" />

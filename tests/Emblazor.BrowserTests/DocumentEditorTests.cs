@@ -420,7 +420,7 @@ public sealed class DocumentEditorTests(SampleServer server)
     [Fact]
     public async Task Without_scripts_the_document_is_read_as_a_page()
     {
-        await using var context = await server.Browser!.NewContextAsync(new() { BaseURL = server.BaseAddress.ToString(), JavaScriptEnabled = false });
+        await using var context = await server.NewContextAsync(new() { JavaScriptEnabled = false });
         var page = await context.NewPageAsync();
         await page.GotoAsync($"/probe/document?doc={Guid.NewGuid():N}");
 
@@ -496,7 +496,7 @@ public sealed class DocumentEditorTests(SampleServer server)
     public async Task An_empty_document_can_be_written_in()
     {
         var document = Guid.NewGuid().ToString("N");
-        server.Services.GetRequiredService<DocumentStore>().Read($"text/{document}", () => new TextDocument().ToArray());
+        server.Data.Documents.Read($"text/{document}", () => new TextDocument().ToArray());
         var tab = await DocumentPage.OpenAsync(server, document);
 
         await tab.Surface.FocusAsync();

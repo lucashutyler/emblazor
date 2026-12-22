@@ -595,7 +595,7 @@ public sealed class SpreadsheetTests(SampleServer server)
     [Fact]
     public async Task Without_javascript_the_sheet_is_a_table_with_links_to_the_rest()
     {
-        var context = await server.Browser!.NewContextAsync(new() { BaseURL = server.BaseAddress.ToString(), JavaScriptEnabled = false });
+        var context = await server.NewContextAsync(new() { JavaScriptEnabled = false });
         var page = await context.NewPageAsync();
         await page.GotoAsync("/components/spreadsheet");
         var ledger = page.Locator("[data-e-document=ledger]");

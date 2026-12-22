@@ -28,7 +28,7 @@ public sealed class GridActionTests(SampleApp app)
         var cell = result.Data.GetProperty("cells").GetProperty("Salary");
         Assert.Equal("$77,000", cell.GetProperty("display").GetString());
         Assert.Equal("77000", cell.GetProperty("value").GetString());
-        Assert.Equal(77000m, app.Services.GetRequiredService<PeopleStore>().Find(21)!.Salary);
+        Assert.Equal(77000m, app.Data.People.Find(21)!.Salary);
     }
 
     [Fact]
@@ -61,21 +61,21 @@ public sealed class GridActionTests(SampleApp app)
         var result = await session.ActionAsync(Form, ("e.action", "update"), ("e.key", "21"), ("v.Name", "so bad"));
 
         Assert.Equal(["Names can't contain 'bad'."], result.ErrorsFor("Name"));
-        Assert.NotEqual("so bad", app.Services.GetRequiredService<PeopleStore>().Find(21)!.Name);
+        Assert.NotEqual("so bad", app.Data.People.Find(21)!.Name);
     }
 
     [Fact]
     public async Task Fields_that_are_not_editable_columns_are_ignored()
     {
         var session = await OpenGridAsync();
-        var before = app.Services.GetRequiredService<PeopleStore>().Find(22)!;
+        var before = app.Data.People.Find(22)!;
 
         var result = await session.ActionAsync(Form, ("e.action", "update"), ("e.key", "22"), ("v.Id", "999"), ("v.Name", before.Name + " Jr"));
 
         Assert.True(result.Ok);
         Assert.False(result.Data.GetProperty("cells").TryGetProperty("Id", out _));
-        Assert.NotNull(app.Services.GetRequiredService<PeopleStore>().Find(22));
-        Assert.Null(app.Services.GetRequiredService<PeopleStore>().Find(999));
+        Assert.NotNull(app.Data.People.Find(22));
+        Assert.Null(app.Data.People.Find(999));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class GridActionTests(SampleApp app)
 
         Assert.True(result.Ok);
         Assert.True(result.Data.GetProperty("remove").GetBoolean());
-        Assert.Null(app.Services.GetRequiredService<PeopleStore>().Find(30));
+        Assert.Null(app.Data.People.Find(30));
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class GridActionTests(SampleApp app)
         var result = await session.ActionAsync(Form, ("e.action", "row"), ("e.name", "drop-table"), ("e.key", "32"));
 
         Assert.Equal(HttpStatusCode.BadRequest, result.Status);
-        Assert.NotNull(app.Services.GetRequiredService<PeopleStore>().Find(32));
+        Assert.NotNull(app.Data.People.Find(32));
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class GridActionTests(SampleApp app)
 
         Assert.Equal(HttpStatusCode.Found, response.StatusCode);
         Assert.Equal("/probe/grid", response.Headers.Location?.AbsolutePath);
-        Assert.Null(app.Services.GetRequiredService<PeopleStore>().Find(33));
+        Assert.Null(app.Data.People.Find(33));
         var next = await session.GetAsync("/probe/grid");
         Assert.Contains("Deleted.", next);
     }
@@ -193,13 +193,13 @@ public sealed class GridActionTests(SampleApp app)
         var response = await session.PostAsync(Form, [("e.action", "update"), ("e.key", "25"), ("v.Name", "Forged")], action: true, includeToken: false);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.NotEqual("Forged", app.Services.GetRequiredService<PeopleStore>().Find(25)!.Name);
+        Assert.NotEqual("Forged", app.Data.People.Find(25)!.Name);
     }
 
     [Fact]
     public async Task Action_requests_never_load_the_grid_data()
     {
-        var probe = app.Services.GetRequiredService<EnumerationProbe>();
+        var probe = app.Data.Enumeration;
         var session = app.Open();
         await session.GetAsync("/probe/enumeration");
         var before = probe.Count;

@@ -101,7 +101,7 @@ public sealed class GalleryTests(SampleApp app)
     [Fact]
     public async Task The_landing_page_reports_a_name_already_on_the_team_on_the_field()
     {
-        var name = app.Services.GetRequiredService<PeopleStore>().Query().First().Name;
+        var name = app.Data.People.Query().First().Name;
         var session = app.Open();
         await session.GetAsync("/");
 
