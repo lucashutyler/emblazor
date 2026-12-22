@@ -411,6 +411,19 @@ html:has([data-e-shell-sidebar]:modal) {
     display: none;
 }
 
+/* The shell sets the variable inline only when given a width of its own, and a nested shell mustn't inherit one. */
+:where([data-e="app-shell"]) {
+    --e-app-shell-sidebar-width: 16rem;
+}
+
+/* A series' place in the palette, as an attribute rather than an inline style, which a strict CSP would refuse. */
+[data-e-color="1"] { color: var(--e-chart-1); }
+[data-e-color="2"] { color: var(--e-chart-2); }
+[data-e-color="3"] { color: var(--e-chart-3); }
+[data-e-color="4"] { color: var(--e-chart-4); }
+[data-e-color="5"] { color: var(--e-chart-5); }
+[data-e-color="6"] { color: var(--e-chart-6); }
+
 /* ── Chart: structural ── */
 
 [data-e-chart-canvas] {

@@ -197,6 +197,22 @@ attributes to your design system when class variants can't. A theme built from s
 
 `emblazor.css` itself holds only the structural rules behavior needs, and loads under every theme.
 
+## Content-Security-Policy
+
+Emblazor adds no inline `<script>` or `<style>` elements, and components render no `style` attributes except where
+the value is one you chose:
+
+| Renders a `style` attribute | When |
+|-----------------------------|------|
+| `EColumn` / `ETemplateColumn` | `Width` is set |
+| `EAppShell` | `SidebarWidth` is set |
+| `EChart` legend swatches | a series has its own `Color` |
+| `EPresentation` and `EDocumentEditor` content | the author gave a slide, element or text a position, color, size or alignment |
+
+If you use any of these under a strict policy, add `style-src-attr 'unsafe-inline'`; `style-src` itself can stay
+strict. The runtime sets styles through the CSSOM, which policies don't block, but a region the server renders again
+is applied to the page as attributes and needs the same directive.
+
 ## Styling state
 
 State is always an attribute, so any CSS approach can style it. These attributes, your slot classes,

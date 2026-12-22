@@ -70,7 +70,7 @@ public sealed partial class ChartTests : EmblazorTestContext
         Assert.Equal(2, north.Length);
         Assert.True(north[1] > north[0]);
         Assert.Equal(["Units", "Returns"], chart.FindAll("[data-e-legend-item]").Select(li => li.TextContent.Trim()));
-        Assert.Equal("var(--e-chart-2)", chart.Find("g[data-e-series='2']").GetAttribute("style")!.Split(':')[1].Trim());
+        Assert.Equal("2", chart.Find("g[data-e-series='2']").GetAttribute("data-e-color"));
     }
 
     [Fact]
@@ -172,7 +172,8 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(ChartType.Bar, color: "#0f766e");
 
-        Assert.Equal("color: #0f766e", chart.Find("g[data-e-series='1']").GetAttribute("style"));
+        Assert.Equal("#0f766e", chart.Find("g[data-e-series='1']").GetAttribute("color"));
+        Assert.Null(chart.Find("g[data-e-series='1']").GetAttribute("data-e-color"));
     }
 
     [GeneratedRegex(@"-?\d+(\.\d+)?")]

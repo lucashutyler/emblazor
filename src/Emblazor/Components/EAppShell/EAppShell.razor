@@ -61,8 +61,11 @@
 
     [Parameter] public RenderFragment? Footer { get; set; }
 
-    /// <summary>A CSS width for the sidebar and the drawer, e.g. <c>18rem</c>.</summary>
-    [Parameter] public string SidebarWidth { get; set; } = "16rem";
+    /// <summary>
+    /// A CSS width for the sidebar and the drawer, e.g. <c>18rem</c>; 16rem if unset. Setting it renders a <c>style</c>
+    /// attribute, which a strict Content-Security-Policy has to allow.
+    /// </summary>
+    [Parameter] public string? SidebarWidth { get; set; }
 
     /// <summary>Keeps the header at the top of the window while the page scrolls.</summary>
     [Parameter] public bool Sticky { get; set; }
@@ -72,7 +75,15 @@
     /// <summary>The page's own URL, because a bare fragment would resolve against the base href to another page.</summary>
     private string SkipHref => $"{Navigation.Uri.Split('#')[0]}#{_mainId}";
 
-    private string RootStyle => $"--e-app-shell-sidebar-width: {SidebarWidth}; {AdditionalAttributes?.GetValueOrDefault("style")}".TrimEnd(' ', ';');
+    private string? RootStyle
+    {
+        get
+        {
+            var width = SidebarWidth is null ? null : $"--e-app-shell-sidebar-width: {SidebarWidth};";
+            var style = $"{width} {AdditionalAttributes?.GetValueOrDefault("style")}".Trim().TrimEnd(';');
+            return style.Length == 0 ? null : style;
+        }
+    }
 
     protected override void OnInitialized()
     {
