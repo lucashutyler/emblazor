@@ -22,3 +22,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0014](0014-the-name.md) | The name is Emblazor, and what carries it |
 | [0015](0015-handler-exceptions.md) | An exception in an action handler is answered by the action |
 | [0016](0016-actions-in-templates.md) | A server action in a grid or tree template fails at render time |
+| [0017](0017-action-forms-and-toasts-in-place.md) | Action forms and the toast region render in place, safely |

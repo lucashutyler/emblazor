@@ -48,6 +48,11 @@
     pointer-events: none;
 }
 
+/* Spans, so the region can sit in a paragraph. No specificity, so a theme's own display wins. */
+:where([data-e-toast]) {
+    display: block;
+}
+
 [data-e-toasts]:empty {
     display: none;
 }

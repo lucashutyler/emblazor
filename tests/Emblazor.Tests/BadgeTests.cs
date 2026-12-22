@@ -7,7 +7,7 @@ public sealed class BadgeTests : EmblazorTestContext
     {
         var badge = Render<EBadge>(p => p.AddChildContent("New"));
 
-        var span = badge.Find("span");
+        var span = badge.Find("span[data-variant]");
         Assert.Equal(["e-badge", "e-badge--primary"], span.ClassList);
         Assert.Equal("primary", span.GetAttribute("data-variant"));
         Assert.Equal("New", span.TextContent);
@@ -26,7 +26,7 @@ public sealed class BadgeTests : EmblazorTestContext
 
         var badge = context.Render<EBadge>(p => p.Add(b => b.Variant, variant).AddChildContent("x"));
 
-        Assert.Contains("badge", badge.Find("span").ClassList);
-        Assert.Contains(expected, badge.Find("span").ClassList);
+        Assert.Contains("badge", badge.Find("span[data-variant]").ClassList);
+        Assert.Contains(expected, badge.Find("span[data-variant]").ClassList);
     }
 }

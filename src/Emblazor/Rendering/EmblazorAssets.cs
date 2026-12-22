@@ -8,7 +8,8 @@ namespace Emblazor.Rendering;
 /// <summary>
 /// Emitted by every component; only the first one on a page renders anything. It links the stylesheet and
 /// runtime (so consumers add no tags), the themed templates the runtime clones for toasts and confirmations,
-/// and the toast region, including toasts carried across a redirect.
+/// and the toast region, including toasts carried across a redirect. All of it is phrasing content outside the
+/// templates, so that a component inside a paragraph doesn't end it.
 /// </summary>
 internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
 {
@@ -83,7 +84,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         BuildConfirm(builder);
         builder.CloseElement();
 
-        builder.OpenElement(50, "div");
+        builder.OpenElement(50, "span");
         builder.AddAttribute(51, "class", Theme.Toast.Region);
         builder.AddAttribute(52, "data-e-toasts");
         builder.AddAttribute(53, "role", "region");
@@ -104,7 +105,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
     {
         var classes = Theme.Toast;
         builder.OpenRegion(100);
-        builder.OpenElement(0, "div");
+        builder.OpenElement(0, "span");
         builder.AddAttribute(1, "class", Css.Join(classes.Root, toast is null ? null : classes.Level(toast.Level)));
         builder.AddAttribute(2, "role", toast?.Level == ToastLevel.Error ? "alert" : "status");
         builder.AddAttribute(3, "data-e-toast");
@@ -117,10 +118,10 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
             ["error"] = classes.Error,
         }));
 
-        builder.OpenElement(10, "div");
+        builder.OpenElement(10, "span");
         builder.AddAttribute(11, "class", classes.Content);
 
-        builder.OpenElement(20, "div");
+        builder.OpenElement(20, "span");
         builder.AddAttribute(21, "class", classes.Message);
         builder.OpenElement(22, "strong");
         builder.AddAttribute(23, "class", classes.Title);

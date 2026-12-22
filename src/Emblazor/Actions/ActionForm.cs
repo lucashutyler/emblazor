@@ -87,16 +87,28 @@ internal sealed class ActionForm : ComponentBase, IDisposable
 
     private void RenderForm(RenderTreeBuilder builder)
     {
-        builder.OpenElement(0, "form");
-        builder.AddAttribute(1, "method", "post");
-        builder.AddAttribute(2, "id", IdFor(FormName));
-        builder.AddAttribute(3, "data-e-form", FormName);
-        builder.AddAttribute(4, "hidden", true);
-        builder.AddAttribute(5, "onsubmit", EventCallback.Factory.Create(this, SubmitAsync));
+        // A <form> tag ends an open paragraph, except inside an <object>, which without data is only its content. A
+        // form already held in a template needs no help.
+        if (!InPlace)
+        {
+            builder.OpenElement(0, "object");
+            builder.AddAttribute(1, "hidden", true);
+        }
+
+        builder.OpenElement(2, "form");
+        builder.AddAttribute(3, "method", "post");
+        builder.AddAttribute(4, "id", IdFor(FormName));
+        builder.AddAttribute(5, "data-e-form", FormName);
+        builder.AddAttribute(6, "hidden", true);
+        builder.AddAttribute(7, "onsubmit", EventCallback.Factory.Create(this, SubmitAsync));
         builder.AddNamedEvent("onsubmit", FormName);
-        builder.OpenComponent<AntiforgeryToken>(6);
+        builder.OpenComponent<AntiforgeryToken>(8);
         builder.CloseComponent();
         builder.CloseElement();
+        if (!InPlace)
+        {
+            builder.CloseElement();
+        }
     }
 
     private async Task SubmitAsync()
