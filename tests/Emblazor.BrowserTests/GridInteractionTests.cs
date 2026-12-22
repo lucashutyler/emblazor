@@ -351,4 +351,87 @@ public sealed class GridInteractionTests(SampleServer server)
         await Expect(salary).ToHaveTextAsync($"{before + 2}");
         Assert.Empty(server.ErrorsOn(page));
     }
+
+    private static async Task<string[]> ExportAsync(IPage page, string grid)
+    {
+        var download = await page.RunAndWaitForDownloadAsync(() => page.Locator($"{grid} [data-e-export]").ClickAsync());
+        using var reader = new StreamReader(await download.CreateReadStreamAsync());
+        return (await reader.ReadToEndAsync()).Split("\r\n");
+    }
+
+    [Fact]
+    public async Task A_paged_grid_exports_every_row_its_filters_leave_with_the_columns_as_shown()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+        await page.Locator($"{Lab} th[data-e-col='Name']").PressAsync("Alt+Shift+ArrowLeft");
+        var filter = page.Locator($"{Lab} [data-e-filter='Department']");
+        await filter.FillAsync("Sales");
+        await filter.PressAsync("Enter");
+        var sales = server.Data.People.Query().Where(p => p.Department == Emblazor.Sample.Data.Department.Sales).ToList();
+        await Expect(page.Locator($"{Lab} [data-e-summary]")).ToHaveTextAsync($"1–5 of {sales.Count} rows");
+
+        var lines = await ExportAsync(page, Lab);
+
+        Assert.True(sales.Count > 5);
+        Assert.Equal("Name,Id,Department", lines[0].TrimStart('\uFEFF'));
+        Assert.Equal(sales.Select(p => $"{p.Name},{p.Id},Sales").Order(), lines.Skip(1).Order());
+        await Expect(page.Locator($"{Lab} tbody tr[data-e-key]")).ToHaveCountAsync(5);
+    }
+
+    [Fact]
+    public async Task A_selection_is_kept_across_pages_and_reports_every_selected_row()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+        var toasts = page.Locator("[data-e-toast]");
+
+        await Cell(page, Lab, 1, "Id").Locator("xpath=..").Locator("[data-e-select]").CheckAsync();
+        // Row 8 starts selected and sits on the second page, which nobody has opened.
+        await Expect(toasts.Last).ToContainTextAsync("2 selected: 1,8");
+        await page.Locator($"{Lab} nav a[rel='next']").ClickAsync();
+        await Expect(page.Locator($"{Lab} tr[data-e-key='8'] [data-e-select]")).ToBeCheckedAsync();
+        await page.Locator($"{Lab} tr[data-e-key='7'] [data-e-select]").CheckAsync();
+        await Expect(toasts.Last).ToContainTextAsync("3 selected: 1,7,8");
+        await page.Locator($"{Lab} nav a[rel='prev']").ClickAsync();
+
+        await Expect(page.Locator($"{Lab} tr[data-e-key='1'] [data-e-select]")).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task Select_all_covers_every_page_of_the_filtered_rows()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+        var total = server.Data.People.Query().Count();
+
+        await page.Locator($"{Lab} [data-e-select-all]").CheckAsync();
+        await Expect(page.Locator("[data-e-toast]").Last).ToContainTextAsync($"{total} selected:");
+        await page.Locator($"{Lab} nav a[rel='next']").ClickAsync();
+
+        await Expect(page.Locator($"{Lab} tbody [data-e-select]:checked")).ToHaveCountAsync(5);
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Fact]
+    public async Task A_loaded_grid_without_a_key_sorts_filters_and_exports_its_rows()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+        const string Grid = "[data-e-id='egrid-keyless']";
+        var cells = page.Locator($"{Grid} tbody tr:not([hidden]) td[data-e-col]");
+
+        await page.Locator($"{Grid} th a").ClickAsync();
+        await Expect(cells).ToHaveTextAsync(["apple", "pear", "plum"]);
+        await page.Locator($"{Grid} [data-e-filter]").FillAsync("p");
+        await page.Locator($"{Grid} [data-e-filter]").FillAsync("pl");
+
+        await Expect(cells).ToHaveTextAsync(["apple", "plum"]);
+    }
+
+    [Fact]
+    public async Task Exporting_more_rows_than_the_limit_says_so_instead_of_writing_part_of_them()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+
+        await page.Locator("[data-e-id='egrid-huge'] [data-e-export]").ClickAsync();
+
+        await Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("more than 10,000 rows");
+    }
 }

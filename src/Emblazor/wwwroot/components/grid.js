@@ -1,4 +1,4 @@
-import { actionForm, fetchRegions, pending, sendAction } from '../core/action.js';
+import { actionForm, fetchRegions, pending, readRegion, sendAction } from '../core/action.js';
 import { confirmAction } from '../core/confirm.js';
 import { debounce, setFlag, strings, uid } from '../core/dom.js';
 import { morph, parseElement } from '../core/morph.js';
@@ -59,13 +59,19 @@ export function init(root) {
     const running = new Set();
     // Edits the server rejected, kept until the cell is saved or the edit is abandoned.
     const rejected = new WeakMap();
+    // A paged grid's selection spans pages the document doesn't hold: whether each row seen so far is selected.
+    const chosen = new Map();
+    let choosing = Promise.resolve();
+    let seeded = false;
+    let picked = false;
     let editing = null;
     let querying = null;
     let shownUrl = location.href;
 
     const headers = () => [...table.tHead.rows[0].querySelectorAll('th[data-e-col]')];
     const header = col => table.tHead.rows[0].querySelector(`th[data-e-col="${CSS.escape(col)}"]`);
-    const dataRows = () => [...body.rows].filter(row => row.hasAttribute('data-e-key'));
+    const rowsIn = tbody => [...tbody.rows].filter(row => !row.matches('[data-e-empty], [data-e-no-matches]'));
+    const dataRows = () => rowsIn(body);
     const cellOf = (row, col) => row.querySelector(`:scope > td[data-e-col="${CSS.escape(col)}"]`);
     const filterInputs = () => [...root.querySelectorAll('[data-e-filter]')];
     const isGrid = () => table.getAttribute('role') === 'grid';
@@ -799,17 +805,112 @@ export function init(root) {
         }
     }
 
-    async function reportSelection(previous) {
+    const single = () => root.dataset.eSelection === 'single';
+    const reportsSelection = () => root.hasAttribute('data-e-report-selection');
+
+    function reportSelection() {
+        const keys = clientMode
+            ? selectionInputs().filter(input => input.checked).map(input => input.value)
+            : [...chosen].filter(([, selected]) => selected).map(([key]) => key);
+        return sendAction(form, { 'e.action': 'select', 'e.selected': [], 'e.keys': JSON.stringify(keys) }, { optimistic: true });
+    }
+
+    async function changeLoadedSelection(previous) {
         showSelection();
-        if (!root.hasAttribute('data-e-report-selection')) {
+        if (!reportsSelection()) {
             return;
         }
-        const result = await sendAction(form, { 'e.action': 'select' }, { optimistic: true });
+        const result = await reportSelection();
         if (!result.ok) {
             for (const input of selectionInputs()) {
                 input.checked = previous.has(input);
             }
             showSelection();
+        }
+    }
+
+    // Every row of a paged grid, or of those its filters leave, without putting them on the page.
+    async function readAllRows(url) {
+        const incoming = await readRegion(root, url, { headers: { 'Emblazor-All-Rows': root.dataset.eId } });
+        if (!incoming) {
+            return null;
+        }
+        if (incoming.hasAttribute('data-e-too-many')) {
+            showToast({ message: incoming.dataset.eTooMany, level: 'warning' });
+            return null;
+        }
+        return rowsIn(incoming.querySelector('[data-e-body]'));
+    }
+
+    // Shows what was chosen on the rows now on the page, and takes note of rows seen for the first time.
+    function showChosen() {
+        for (const input of selectionInputs()) {
+            if (chosen.has(input.value)) {
+                input.checked = chosen.get(input.value);
+            } else {
+                input.checked &&= !(single() && picked);
+                chosen.set(input.value, input.checked);
+            }
+        }
+        showSelection();
+    }
+
+    // The handler is given every selected key, including ones preselected on pages nobody has opened.
+    async function seedSelection(shownBefore) {
+        if (seeded || single() || !reportsSelection()) {
+            return true;
+        }
+        const url = new URL(location.href);
+        for (const name of [...url.searchParams.keys()]) {
+            if (name.startsWith(`${prefix}q.`)) {
+                url.searchParams.delete(name);
+            }
+        }
+        const rows = await readAllRows(url);
+        if (!rows) {
+            return false;
+        }
+        for (const row of rows) {
+            chosen.set(row.dataset.eKey, row.hasAttribute('data-selected'));
+        }
+        for (const [key, selected] of shownBefore) {
+            chosen.set(key, selected);
+        }
+        seeded = true;
+        return true;
+    }
+
+    async function changePagedSelection(changed, all, shownBefore) {
+        const before = new Map([...chosen, ...shownBefore]);
+        const rows = await seedSelection(shownBefore) && (all === null || await readAllRows(new URL(location.href)));
+        if (!rows) {
+            chosen.clear();
+            before.forEach((selected, key) => chosen.set(key, selected));
+            showChosen();
+            return;
+        }
+        if (all !== null) {
+            for (const row of rows) {
+                chosen.set(row.dataset.eKey, all);
+            }
+        } else if (single()) {
+            picked = true;
+            for (const key of chosen.keys()) {
+                chosen.set(key, false);
+            }
+        }
+        for (const [key, selected] of changed) {
+            chosen.set(key, selected);
+        }
+        showChosen();
+        if (!reportsSelection()) {
+            return;
+        }
+        const result = await reportSelection();
+        if (!result.ok) {
+            chosen.clear();
+            before.forEach((selected, key) => chosen.set(key, selected));
+            showChosen();
         }
     }
 
@@ -819,15 +920,25 @@ export function init(root) {
             return;
         }
         // Rows still carry the selection as last shown, which is what a failed report restores.
-        const previous = new Set(selectionInputs().filter(input => input.closest('tr').hasAttribute('data-selected')));
+        const inputs = selectionInputs();
+        const shown = inputs.filter(input => input.closest('tr').hasAttribute('data-selected'));
         if (isAll) {
-            for (const input of selectionInputs()) {
+            for (const input of inputs) {
                 if (!input.closest('tr').hidden) {
                     input.checked = event.target.checked;
                 }
             }
         }
-        reportSelection(previous);
+        if (clientMode) {
+            changeLoadedSelection(new Set(shown));
+            return;
+        }
+        const shownBefore = new Map(inputs.map(input => [input.value, shown.includes(input)]));
+        const changed = new Map((isAll ? inputs : [event.target]).map(input => [input.value, input.checked]));
+        const all = isAll ? event.target.checked : null;
+        showSelection();
+        // One at a time, so that a slow answer can't undo a later choice.
+        choosing = choosing.then(() => changePagedSelection(changed, all, shownBefore));
     }
 
     // ── Row actions ──
@@ -886,6 +997,7 @@ export function init(root) {
         const hadFocus = row.contains(document.activeElement) || document.activeElement === document.body;
         const target = hadFocus ? focusAfterRemoval(row, action) : null;
         row.remove();
+        chosen.delete(row.dataset.eKey);
         if (target && isGrid() && target.matches('td, [data-e-select], [data-e-row-action]')) {
             setTabStop(target);
         }
@@ -1212,10 +1324,14 @@ export function init(root) {
         return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     }
 
-    function exportCsv() {
+    async function exportCsv() {
+        const rows = clientMode ? dataRows().filter(r => !r.hidden) : await readAllRows(new URL(location.href));
+        if (!rows) {
+            return;
+        }
         const columns = headers().filter(th => !th.hidden);
         const lines = [columns.map(th => csvField(th.dataset.eLabel ?? th.textContent.trim())).join(',')];
-        for (const row of dataRows().filter(r => !r.hidden)) {
+        for (const row of rows) {
             lines.push(columns.map(th => {
                 const cell = cellOf(row, th.dataset.eCol);
                 return csvField(cell?.dataset.eValue ?? cell?.dataset.eText ?? cell?.textContent.trim());
@@ -1289,7 +1405,11 @@ export function init(root) {
     function refresh() {
         revealScriptedControls();
         applyLayout();
-        showSelection();
+        if (clientMode) {
+            showSelection();
+        } else {
+            showChosen();
+        }
         if (clientMode && filterInputs().some(input => input.value.trim())) {
             applyFilters();
         }

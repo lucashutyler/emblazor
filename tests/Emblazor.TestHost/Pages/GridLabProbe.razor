@@ -39,6 +39,14 @@
     <ERowAction Name="open" Text="Open" Href="/people/{0}" IsDisabled="p => p.Id == 1" />
 </EGrid>
 
+<EGrid TItem="string" Name="keyless" Items="@(new[] { "pear", "apple", "plum" }.AsQueryable())">
+    <ETemplateColumn Name="Fruit" SortBy="f => f" Sortable Filterable>@context</ETemplateColumn>
+</EGrid>
+
+<EGrid TItem="int" Name="huge" Items="Enumerable.Range(1, 10_001).AsQueryable()" PageSize="3" Exportable>
+    <ETemplateColumn Name="Number" SortBy="n => n">@context</ETemplateColumn>
+</EGrid>
+
 @code {
     private static IQueryable<Visit> Visits => new[]
     {

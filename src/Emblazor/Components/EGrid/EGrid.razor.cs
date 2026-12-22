@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq.Expressions;
+using System.Text.Json;
 using Emblazor.Actions;
 using Emblazor.Binding;
 using Emblazor.Rendering;
@@ -103,7 +104,18 @@ public partial class EGrid<TItem> : EmblazorComponentBase
 
     [Inject] private EmblazorToasts Toasts { get; set; } = default!;
 
+    /// <summary>The most rows a grid hands over at once, to export or to select across pages.</summary>
+    internal const int MaxAllRows = 10_000;
+
+    private const string AllRowsHeader = "Emblazor-All-Rows";
+
+    private bool _tooManyRows;
+
     private string FormName => FormNameFor("egrid", Name);
+
+    // A region query for every row rather than a page of them, which only export and multiple selection need.
+    private bool WantsAllRows => !IsClientMode && (Exportable || SelectionMode == GridSelectionMode.Multiple)
+        && PageRequest.RegionQueries.Contains(FormName) && HttpContext?.Request.Headers[AllRowsHeader].ToString() == FormName;
 
     private string ActionFormId => ActionForm.IdFor(FormName);
 
@@ -220,7 +232,11 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         var filters = ResolveFilters();
         try
         {
-            if (ItemsProvider is not null)
+            if (WantsAllRows)
+            {
+                await LoadAllRowsAsync(sortColumn, descending, filters, cancellation);
+            }
+            else if (ItemsProvider is not null)
             {
                 var page = _query.Page;
                 var result = await ProvideAsync(ItemsProvider, page, sortColumn, descending, filters, cancellation);
@@ -258,15 +274,39 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         }
     }
 
+    private async Task LoadAllRowsAsync(
+        EColumnBase<TItem>? sortColumn, bool descending, List<(EColumnBase<TItem> Column, string Term)> filters, CancellationToken cancellation)
+    {
+        _page = 1;
+        if (ItemsProvider is not null)
+        {
+            var result = await ProvideAsync(ItemsProvider, 1, sortColumn, descending, filters, cancellation, count: MaxAllRows + 1);
+            _totalItems = result.TotalItemCount;
+            _tooManyRows = _totalItems > MaxAllRows;
+            if (!_tooManyRows && result.Items.Count < _totalItems)
+            {
+                throw new InvalidOperationException($"ItemsProvider returned {result.Items.Count} of {_totalItems} rows when asked for all of them.");
+            }
+
+            _rows = _tooManyRows ? [] : result.Items;
+            return;
+        }
+
+        var query = Filtered(Items!, filters);
+        _totalItems = await CountAsync(query, cancellation);
+        _tooManyRows = _totalItems > MaxAllRows;
+        _rows = _tooManyRows ? [] : await MaterializeAsync(Sorted(query, sortColumn, descending), cancellation);
+    }
+
     private static int PageCount(int totalItems, int pageSize) => Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
 
     private ValueTask<EGridItemsResult<TItem>> ProvideAsync(
         EGridItemsProvider<TItem> provider, int page, EColumnBase<TItem>? sortColumn, bool descending,
-        List<(EColumnBase<TItem> Column, string Term)> filters, CancellationToken cancellation) =>
+        List<(EColumnBase<TItem> Column, string Term)> filters, CancellationToken cancellation, int? count = null) =>
         provider(new EGridItemsRequest<TItem>
         {
             StartIndex = PageSize is { } size ? (int)Math.Min((long)(page - 1) * size, int.MaxValue) : 0,
-            Count = PageSize,
+            Count = count ?? PageSize,
             SortBy = sortColumn?.ColumnName,
             SortDirection = descending ? SortDirection.Descending : SortDirection.Ascending,
             Filters = filters.ToDictionary(f => f.Column.ColumnName, f => f.Term),
@@ -525,7 +565,12 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             return;
         }
 
-        var posted = action.All("e.selected");
+        if (!TryReadSelection(action, out var posted))
+        {
+            await Reject("The selection isn't valid.");
+            return;
+        }
+
         if (SelectionMode == GridSelectionMode.Single && posted.Count > 1)
         {
             await Reject("Only one row can be selected.");
@@ -545,6 +590,27 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         }
 
         await OnSelectionChanged.InvokeAsync(new GridSelection<TItem>(keys));
+    }
+
+    // The runtime sends the keys as one JSON array, because a form takes only so many fields.
+    private static bool TryReadSelection(EmblazorAction action, out IReadOnlyList<string> keys)
+    {
+        if (action.Single("e.keys") is not { } json)
+        {
+            keys = action.All("e.selected");
+            return true;
+        }
+
+        try
+        {
+            keys = JsonSerializer.Deserialize<string[]>(json) ?? [];
+            return true;
+        }
+        catch (JsonException)
+        {
+            keys = [];
+            return false;
+        }
     }
 
     private Task Reject(string message)

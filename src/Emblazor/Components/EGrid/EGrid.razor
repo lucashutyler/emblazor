@@ -35,7 +35,8 @@
              data-e-action-form="@ActionFormId" data-e-mode="@(IsClientMode ? "client" : "server")" data-e-query-prefix="@QueryPrefix"
              data-e-selection="@(HasSelection ? SelectionMode.ToString().ToLowerInvariant() : null)"
              data-e-report-selection="@OnSelectionChanged.HasDelegate" data-e-resizable="@ResizableColumns"
-             data-e-reorderable="@ReorderableColumns" data-e-export-name="@(Name ?? "grid")">
+             data-e-reorderable="@ReorderableColumns" data-e-export-name="@(Name ?? "grid")"
+             data-e-too-many="@(_tooManyRows ? string.Format(Strings.TooManyRows, MaxAllRows) : null)">
             @if (Toolbar is not null || Exportable || ColumnPicker || ResizableColumns || ReorderableColumns)
             {
                 <div class="@Slot(theme.Toolbar, Classes?.Toolbar)" data-e-toolbar>
