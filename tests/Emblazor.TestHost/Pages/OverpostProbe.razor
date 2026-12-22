@@ -1,0 +1,39 @@
+@page "/probe/overpost"
+@inject PeopleStore People
+@inject EmblazorToasts Toasts
+
+<PageTitle>Over-posting probe</PageTitle>
+
+<EGrid TItem="Person" Name="directory" Items="People.Query()" Key="p => p.Id" OnRowUpdated="Update">
+    <EColumn Field="p => p.Name" Editable />
+    <EColumn Field="p => p.Email" />
+</EGrid>
+
+<EForm Model="Input" Name="account" OnValidSubmit="Submit">
+    <ETextField @bind-Value="Input.DisplayName" />
+    <ETextField @bind-Value="Input.Plan" Disabled />
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+@code {
+    private AccountInput Input { get; } = new();
+
+    private void Update(RowUpdate<Person> update)
+    {
+        var person = People.Find((int)update.Key)!;
+        update.ApplyTo(person);
+        People.Save(person);
+        Toasts.Success($"changed: {string.Join(",", update.Values.Keys)}");
+    }
+
+    private void Submit() => Toasts.Success($"name={Input.DisplayName} plan={Input.Plan} admin={Input.IsAdmin}");
+
+    public sealed class AccountInput
+    {
+        public string? DisplayName { get; set; }
+
+        public string Plan { get; set; } = "Free";
+
+        public bool IsAdmin { get; set; }
+    }
+}
