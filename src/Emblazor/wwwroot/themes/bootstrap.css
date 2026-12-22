@@ -105,6 +105,11 @@
     --bs-table-bg-state: var(--bs-success-bg-subtle);
 }
 
+.e-bs-grid a[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 .e-bs-grid [data-e-row-action][data-variant="danger"] {
     color: var(--bs-danger);
 }
@@ -118,7 +123,8 @@
     background: var(--bs-border-color);
 }
 
-.e-bs-grid [data-e-resize]:hover::after {
+.e-bs-grid [data-e-resize]:hover::after,
+.e-bs-grid [data-e-resize]:focus-visible::after {
     background: var(--bs-primary);
 }
 

@@ -161,9 +161,30 @@ async function refreshToken(form, url = form.getAttribute('action') || location.
 /**
  * Asks the server for the rendering of `elements` (components, by their data-e-id) at `url`, with the same GET a
  * link to `url` would make, and morphs each into place, so URL state such as a paged grid's sort changes without
- * loading the page. Failures show a toast and leave the components as they were.
+ * loading the page. `prepare` may adjust a rendering before it goes in. Failures show a toast and leave the
+ * components as they were.
  */
-export async function fetchRegions(elements, url, { signal } = {}) {
+export async function fetchRegions(elements, url, { signal, prepare } = {}) {
+    const result = await requestRegions(elements, url, { signal });
+    if (!result.ok || result.preview) {
+        return result;
+    }
+    for (const element of elements) {
+        const incoming = parseElement(result.regions[element.dataset.eId]);
+        prepare?.(element, incoming);
+        const updated = morph(element, incoming);
+        globalThis.__emblazor?.settle(updated);
+    }
+    return result;
+}
+
+/** A component's rendering at `url`, for reading only, or null when it couldn't be had (which shows a toast). */
+export async function readRegion(element, url, { headers } = {}) {
+    const result = await requestRegions([element], url, { headers });
+    return result.ok && !result.preview ? parseElement(result.regions[element.dataset.eId]) : null;
+}
+
+async function requestRegions(elements, url, { signal, headers }) {
     if (isStaticPreview()) {
         return previewResult(false, false);
     }
@@ -173,7 +194,7 @@ export async function fetchRegions(elements, url, { signal } = {}) {
         const response = await fetch(url, {
             signal,
             credentials: 'same-origin',
-            headers: { [REGION_HEADER]: elements.map(element => element.dataset.eId).join(' '), Accept: 'application/json' },
+            headers: { ...headers, [REGION_HEADER]: elements.map(element => element.dataset.eId).join(' '), Accept: 'application/json' },
         });
         result = await response.json();
         result.status = response.status;
@@ -185,14 +206,10 @@ export async function fetchRegions(elements, url, { signal } = {}) {
 
     if (result?.redirect) {
         navigate(result.redirect);
-        return result;
+        return { ...result, ok: false };
     }
     if (!result?.ok || elements.some(element => typeof result.regions?.[element.dataset.eId] !== 'string')) {
         return fail(strings().loadError, result?.status ?? 0, false);
-    }
-    for (const element of elements) {
-        const updated = morph(element, parseElement(result.regions[element.dataset.eId]));
-        globalThis.__emblazor?.settle(updated);
     }
     return result;
 }

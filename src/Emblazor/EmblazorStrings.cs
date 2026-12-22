@@ -45,6 +45,8 @@ public sealed record EmblazorStrings
     public string ExportCsv { get; init; } = "Export CSV";
     public string EditCell { get; init; } = "Edit {0}";
     public string ResizeColumn { get; init; } = "Resize {0}";
+    public string ResetColumns { get; init; } = "Reset columns";
+    public string TooManyRows { get; init; } = "There are more than {0:N0} rows. Filter the grid to fewer, then try again.";
     public string RowsShown { get; init; } = "{0} of {1} rows";
 
     public string Pagination { get; init; } = "Pagination";

@@ -25,6 +25,7 @@
             <EColumn Field="p => p.Department" Editable />
             <EColumn Field="p => p.Salary" Format="C0" Editable />
             <EColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Editable />
+            <EColumn Field="p => p.NextReview" Format="yyyy-MM-dd HH:mm" Editable />
             <EColumn Field="p => p.Active" Header="Status" Editable>
                 @(context.Active ? "● Active" : "○ Away")
             </EColumn>
@@ -46,7 +47,7 @@
     </DemoSection>
 
     <DemoSection Title="Items provider" Snippet="provider"
-                 Description="For data that isn't an IQueryable, such as a remote API, supply ItemsProvider. It receives the page, sort and filters and returns one page plus the total count.">
+                 Description="To run the query yourself, or to load from a remote API, supply ItemsProvider. It receives the page, sort and filters and returns one page plus the total count. ApplyFilters and ApplySorting apply them to an IQueryable.">
         @* snippet:provider *@
         <EGrid TItem="Person" Name="provider" ItemsProvider="LoadPageAsync" Key="p => p.Id" PageSize="5">
             <EColumn Field="p => p.Name" Sortable Filterable />
@@ -56,14 +57,14 @@
     </DemoSection>
 
     <DemoSection Title="Row actions and selection" Snippet="actions"
-                 Description="Row actions run on the server and can remove or refresh their row. Selection posts the selected keys; here it decides who is on call.">
+                 Description="Row actions run on the server and can remove or refresh their row, and can be hidden or disabled row by row. Selection posts the selected keys; here it decides who is on call.">
         @* snippet:actions *@
         <EGrid TItem="Person" Name="actions" Items="People.Query().Take(10)" Key="p => p.Id" OnRowAction="RunActionAsync"
                SelectionMode="GridSelectionMode.Multiple" IsRowSelected="p => p.OnCall" OnSelectionChanged="SetOnCall">
             <EColumn Field="p => p.Name" />
             <EColumn Field="p => p.Salary" Format="C0" />
             <EColumn Field="p => p.OnCall" />
-            <ERowAction Name="raise" Text="Give a raise" />
+            <ERowAction Name="raise" Text="Give a raise" IsDisabled="p => p.Salary >= 400000" />
             <ERowAction Name="profile" Text="Profile" Href="/components/grid?person={0}#row-actions-and-selection" />
             <ERowAction Name="remove" Text="Remove" Danger Confirm="Remove this person from the team?" />
         </EGrid>
@@ -128,7 +129,7 @@
     <DemoApi For="typeof(EGrid<Person>)" />
     <DemoApi For="typeof(EColumn<Person, string>)" />
     <DemoApi For="typeof(ETemplateColumn<Person>)" />
-    <DemoApi For="typeof(ERowAction)" />
+    <DemoApi For="typeof(ERowAction<Person>)" />
 </DemoPage>
 
 @code {
@@ -158,20 +159,7 @@
     private async ValueTask<EGridItemsResult<Person>> LoadPageAsync(EGridItemsRequest<Person> request)
     {
         await Task.Delay(150, request.CancellationToken);
-        var query = People.Query();
-        if (request.Filters.TryGetValue("Name", out var name))
-        {
-            query = query.Where(p => p.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
-        }
-
-        var descending = request.SortDirection == SortDirection.Descending;
-        query = request.SortBy switch
-        {
-            "Salary" => descending ? query.OrderByDescending(p => p.Salary) : query.OrderBy(p => p.Salary),
-            "Name" => descending ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name),
-            _ => query.OrderBy(p => p.Id),
-        };
-
+        var query = request.ApplySorting(request.ApplyFilters(People.Query()));
         var page = query.Skip(request.StartIndex).Take(request.Count ?? 5).ToList();
         return new EGridItemsResult<Person>(page, query.Count());
     }

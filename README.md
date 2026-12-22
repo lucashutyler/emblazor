@@ -38,6 +38,8 @@ Install the package, put a component on a static SSR page, and it works:
 
 No `@rendermode`. No circuit. No API controller. No JavaScript to write.
 
+`ApplyTo` also checks the rules that need the whole object ([Compare], rules on the class and `IValidatableObject`). When one fails, the cell shows the message, the item is left as it was and `ApplyTo` returns false. `OriginalValues` holds what the edited cells showed before, for noticing that someone else changed the row.
+
 ## What's in the box
 
 | | |

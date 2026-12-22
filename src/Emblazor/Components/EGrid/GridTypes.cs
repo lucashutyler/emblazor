@@ -40,6 +40,19 @@ public sealed record EGridItemsRequest<TItem>
     public IReadOnlyDictionary<string, string> Filters { get; init; } = new Dictionary<string, string>();
 
     public CancellationToken CancellationToken { get; init; }
+
+    internal Func<IQueryable<TItem>, IQueryable<TItem>>? Sorting { get; init; }
+
+    internal Func<IQueryable<TItem>, IQueryable<TItem>>? Filtering { get; init; }
+
+    /// <summary>
+    /// Orders a query by the sorted column, using its field or <c>SortBy</c> expression, with the grid's Key as
+    /// the tie-breaker. Without a chosen sort, a query that has no order is ordered by the Key.
+    /// </summary>
+    public IQueryable<TItem> ApplySorting(IQueryable<TItem> source) => Sorting?.Invoke(source) ?? source;
+
+    /// <summary>Narrows a query to the rows matching every column filter, as the grid does for <c>Items</c>.</summary>
+    public IQueryable<TItem> ApplyFilters(IQueryable<TItem> source) => Filtering?.Invoke(source) ?? source;
 }
 
 public sealed record EGridItemsResult<TItem>(IReadOnlyList<TItem> Items, int TotalItemCount);

@@ -35,8 +35,9 @@
              data-e-action-form="@ActionFormId" data-e-mode="@(IsClientMode ? "client" : "server")" data-e-query-prefix="@QueryPrefix"
              data-e-selection="@(HasSelection ? SelectionMode.ToString().ToLowerInvariant() : null)"
              data-e-report-selection="@OnSelectionChanged.HasDelegate" data-e-resizable="@ResizableColumns"
-             data-e-reorderable="@ReorderableColumns" data-e-export-name="@(Name ?? "grid")">
-            @if (Toolbar is not null || Exportable || ColumnPicker)
+             data-e-reorderable="@ReorderableColumns" data-e-export-name="@(Name ?? "grid")"
+             data-e-too-many="@(_tooManyRows ? string.Format(Strings.TooManyRows, MaxAllRows) : null)">
+            @if (Toolbar is not null || Exportable || ColumnPicker || ResizableColumns || ReorderableColumns)
             {
                 <div class="@Slot(theme.Toolbar, Classes?.Toolbar)" data-e-toolbar>
                     @Toolbar
@@ -57,6 +58,10 @@
                     {
                         <button type="button" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-export>@Strings.ExportCsv</button>
                     }
+                    @if (ColumnPicker || ResizableColumns || ReorderableColumns)
+                    {
+                        <button type="button" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-reset-layout>@Strings.ResetColumns</button>
+                    }
                 </div>
             }
 
@@ -72,7 +77,9 @@
             }
 
             <div class="@Slot(theme.TableWrapper, Classes?.TableWrapper)" data-e-table-wrapper>
-                <table class="@Slot(theme.Table, Classes?.Table)" role="@(IsInteractiveGrid ? "grid" : null)" data-e-table>
+                <table class="@Slot(theme.Table, Classes?.Table)" role="@(IsInteractiveGrid ? "grid" : null)" data-e-table
+                       aria-multiselectable="@(SelectionMode == GridSelectionMode.Multiple ? "true" : null)"
+                       aria-readonly="@(IsInteractiveGrid && !HasEditing ? "true" : null)">
                     @if (Caption is not null)
                     {
                         <caption class="@Slot(theme.Caption, Classes?.Caption)">@Caption</caption>
@@ -98,7 +105,8 @@
                                 <th scope="col" class="@Css.Join(Slot(theme.HeaderCell, Classes?.HeaderCell), column.HeaderClass)" data-e-col="@column.ColumnName"
                                     data-align="@AlignName(column.EffectiveAlign)" data-e-sort-type="@(column.CanSort ? column.SortType : null)"
                                     aria-sort="@(sorted ? (sortDescending ? "descending" : "ascending") : null)" hidden="@(!column.Visible)"
-                                    style="@(column.Width is null ? null : $"width: {column.Width}")" data-e-editable="@column.IsEditable" data-e-label="@column.HeaderText">
+                                    style="@(column.Width is null ? null : $"width: {column.Width}")" data-e-editable="@column.IsEditable" data-e-label="@column.HeaderText"
+                                    aria-label="@(ResizableColumns ? column.HeaderText : null)">
                                     @if (column.CanSort)
                                     {
                                         <a class="@Slot(theme.SortButton, Classes?.SortButton)" href="@SortHref(column, sorted && !sortDescending)" data-e-sort-link
@@ -113,7 +121,8 @@
                                     }
                                     @if (ResizableColumns)
                                     {
-                                        <span class="@Slot(theme.ResizeHandle, Classes?.ResizeHandle)" aria-hidden="true" hidden data-e-resize></span>
+                                        <span class="@Slot(theme.ResizeHandle, Classes?.ResizeHandle)" role="separator" aria-orientation="vertical" tabindex="0"
+                                              aria-label="@string.Format(Strings.ResizeColumn, column.HeaderText)" hidden data-e-resize></span>
                                     }
                                 </th>
                             }
@@ -138,7 +147,8 @@
                                         {
                                             <input type="search" class="@Slot(theme.FilterInput, Classes?.FilterInput)" name="@_query.FilterKey(column.ColumnName)"
                                                    form="@FilterFormId" value="@_query.Filters.GetValueOrDefault(column.ColumnName)" autocomplete="off"
-                                                   aria-label="@string.Format(Strings.FilterBy, column.HeaderText)" data-e-filter="@column.ColumnName" />
+                                                   aria-label="@string.Format(Strings.FilterBy, column.HeaderText)" data-e-filter="@column.ColumnName"
+                                                   data-e-syntax="@(IsClientMode ? column.FilterSyntax() : null)" />
                                         }
                                     </td>
                                 }
@@ -207,6 +217,24 @@
                 }
             </div>
 
+            @if (IsClientMode && HasRowActions && _rows.Count > 0)
+            {
+                <template data-e-empty-row>
+                    <tr data-e-empty>
+                        <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
+                            @if (EmptyContent is not null)
+                            {
+                                @EmptyContent
+                            }
+                            else
+                            {
+                                @Strings.NoItems
+                            }
+                        </td>
+                    </tr>
+                </template>
+            }
+
             @if (HasSelection && OnSelectionChanged.HasDelegate)
             {
                 <noscript>
@@ -260,7 +288,9 @@
                     data-e-sort="@(column.CanSort ? column.SortValue(item) : null)"
                     data-e-value="@(column.IsEditable || Exportable ? column.RawValue(item) : null)"
                     data-e-text="@(column.HasTemplate && column.CanFilter ? column.DisplayText(item) : null)"
-                    data-e-editable="@column.IsEditable" data-e-template="@column.HasTemplate" tabindex="@(IsInteractiveGrid ? "-1" : null)">
+                    data-e-match="@(IsClientMode && column.CanFilter ? column.MatchValue(item) : null)"
+                    data-e-editable="@column.IsEditable" data-e-template="@column.HasTemplate" tabindex="@(IsInteractiveGrid ? "-1" : null)"
+                    aria-readonly="@(HasEditing && !column.IsEditable ? "true" : null)">
                     @column.CellContent(item)
                 </td>
             }
@@ -269,15 +299,23 @@
                 <td class="@Slot(theme.ActionsCell, Classes?.ActionsCell)" data-e-actions-col>
                     @foreach (var action in _rowActions)
                     {
+                        if (action.IsVisible?.Invoke(item) == false)
+                        {
+                            continue;
+                        }
+
+                        var disabled = action.IsDisabled?.Invoke(item) == true;
                         if (action.Href is not null)
                         {
-                            <a class="@Slot(theme.ActionButton, Classes?.ActionButton)" href="@string.Format(action.Href, Uri.EscapeDataString(key ?? ""))"
-                               data-variant="@(action.Danger ? "danger" : null)">@action.Label</a>
+                            <a class="@Slot(theme.ActionButton, Classes?.ActionButton)" href="@(disabled ? null : string.Format(action.Href, Uri.EscapeDataString(key ?? "")))"
+                               aria-disabled="@(disabled ? "true" : null)" data-variant="@(action.Danger ? "danger" : null)">@action.Label</a>
                         }
                         else
                         {
-                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{key}")" class="@Slot(theme.ActionButton, Classes?.ActionButton)"
-                                    data-variant="@(action.Danger ? "danger" : null)" data-e-row-action="@action.Name" data-e-confirm="@action.Confirm">@action.Label</button>
+                            var ticket = action.IsConditional && !disabled ? Tickets.Issue(action.Name, key!) : null;
+                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{ticket ?? key}")" class="@Slot(theme.ActionButton, Classes?.ActionButton)"
+                                    disabled="@disabled" data-variant="@(action.Danger ? "danger" : null)" data-e-row-action="@action.Name" data-e-ticket="@ticket"
+                                    data-e-confirm="@action.Confirm">@action.Label</button>
                         }
                     }
                 </td>

@@ -1,0 +1,94 @@
+@page "/probe/grid-lab"
+@inject PeopleStore People
+@inject EmblazorToasts Toasts
+
+<PageTitle>Grid lab probe</PageTitle>
+
+<EGrid TItem="Visit" Name="dates" Items="Visits" Key="v => v.Id" OnRowUpdated="Posted">
+    <EColumn Field="v => v.Name" Editable />
+    <EColumn Field="v => v.Due" Editable />
+    <EColumn Field="v => v.Created" Editable />
+</EGrid>
+
+<EGrid TItem="Person" Name="few" Items="People.Query().Take(2)" Key="p => p.Id" OnRowAction="Remove">
+    <EmptyContent>Nobody left.</EmptyContent>
+    <ChildContent>
+        <EColumn Field="p => p.Name" />
+        <ERowAction Name="delete" Text="Delete" />
+    </ChildContent>
+</EGrid>
+
+<EGrid TItem="Person" Name="lab" Items="People.Query()" Key="p => p.Id" PageSize="5" OnRowAction="Remove"
+       SelectionMode="GridSelectionMode.Multiple" OnSelectionChanged="Selected" IsRowSelected="p => p.Id == 8"
+       Exportable ColumnPicker ResizableColumns ReorderableColumns>
+    <EColumn Field="p => p.Id" Sortable />
+    <EColumn Field="p => p.Name" Filterable />
+    <EColumn Field="p => p.Department" Filterable />
+    <ERowAction Name="delete" Text="Delete" />
+</EGrid>
+
+<EGrid TItem="Person" Name="provided" ItemsProvider="LoadAsync" Key="p => p.Id" PageSize="4">
+    <EColumn Field="p => p.Name" Sortable Filterable />
+</EGrid>
+
+<EGrid TItem="Person" Name="guarded" Items="People.Query().Take(3)" Key="p => p.Id" OnRowAction="Raise">
+    <EColumn Field="p => p.Name" />
+    <EColumn Field="p => p.Salary" />
+    <ERowAction Name="raise" Text="Raise" IsDisabled="p => p.Id == 1" />
+    <ERowAction Name="drop" Text="Drop" IsVisible="p => p.Id != 2" />
+    <ERowAction Name="open" Text="Open" Href="/people/{0}" IsDisabled="p => p.Id == 1" />
+</EGrid>
+
+<EGrid TItem="string" Name="keyless" Items="@(new[] { "pear", "apple", "plum" }.AsQueryable())">
+    <ETemplateColumn Name="Fruit" SortBy="f => f" Sortable Filterable>@context</ETemplateColumn>
+</EGrid>
+
+<EGrid TItem="int" Name="huge" Items="Enumerable.Range(1, 10_001).AsQueryable()" PageSize="3" Exportable>
+    <ETemplateColumn Name="Number" SortBy="n => n">@context</ETemplateColumn>
+</EGrid>
+
+@code {
+    private static IQueryable<Visit> Visits => new[]
+    {
+        new Visit { Id = 1, Name = "A", Due = new DateTime(2024, 3, 1), Created = new DateTime(2024, 3, 1, 14, 30, 45) },
+    }.AsQueryable();
+
+    private void Posted(RowUpdate<Visit> update) =>
+        Toasts.Info("posted: " + string.Join(", ", update.Values.Select(v => $"{v.Key}={v.Value:yyyy-MM-ddTHH:mm}")));
+
+    private void Raise(RowAction<Person> action)
+    {
+        if (action.Name == "raise" && People.Find((int)action.Key) is { } person)
+        {
+            person.Salary += 1;
+            People.Save(person);
+            action.RefreshRow(person);
+        }
+    }
+
+    private void Remove(RowAction<Person> action)
+    {
+        People.Delete((int)action.Key);
+        action.RemoveRow();
+    }
+
+    private void Selected(GridSelection<Person> selection) => Toasts.Info($"{selection.Keys.Count} selected: {string.Join(",", selection.Keys.Cast<int>().Order())}");
+
+    private ValueTask<EGridItemsResult<Person>> LoadAsync(EGridItemsRequest<Person> request)
+    {
+        var query = request.ApplyFilters(People.Query());
+        var page = request.ApplySorting(query).Skip(request.StartIndex).Take(request.Count ?? int.MaxValue).ToList();
+        return ValueTask.FromResult(new EGridItemsResult<Person>(page, query.Count()));
+    }
+
+    public sealed class Visit
+    {
+        public int Id { get; set; }
+
+        public string Name { get; set; } = "";
+
+        public DateTime? Due { get; set; }
+
+        public DateTime Created { get; set; }
+    }
+}
