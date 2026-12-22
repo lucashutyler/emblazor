@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  pull-requests: write
 
 jobs:
   release:
@@ -17,6 +19,8 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -25,7 +29,9 @@ jobs:
             11.0.x
 
       - name: Version from tag
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        run: |
+          tools/release/check-tag.sh "$GITHUB_REF_NAME"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
       - name: Build
         run: dotnet build Emblazor.slnx -c Release -warnaserror -p:Version=$VERSION
@@ -48,10 +54,36 @@ jobs:
       - name: Package smoke test
         run: tools/PackageSmokeTest/run.sh artifacts
 
+      # Trusted publishing: trades this run's OIDC token for a key that lasts an hour. See docs/releasing.md.
+      - name: NuGet login
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # Pushes the symbol package beside it too.
       - name: Publish to NuGet
-        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg --generate-notes $([[ "$VERSION" == *-* ]] && echo --prerelease)
+
+      # The package is published by now, so a failure here is a warning and the change is made by hand.
+      - name: Record the release in a pull request
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="release/$GITHUB_REF_NAME"
+          git switch -c "$branch"
+          gh release view "$GITHUB_REF_NAME" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          tools/release/record-release.sh "$VERSION" "$RUNNER_TEMP/notes.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Record release $VERSION"
+          git push origin "$branch"
+          gh label create release --description "Release bookkeeping" --force
+          gh pr create --base main --head "$branch" --label release --title "Record release $VERSION" \
+            --body "The changelog entry for $GITHUB_REF_NAME and, for a stable version, its analyzer rules marked as shipped."
