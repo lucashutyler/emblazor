@@ -95,7 +95,10 @@ public sealed class EColumn<TItem, TValue> : EColumnBase<TItem>, IGridEditor
 
     internal override bool TryConvert(string? input, out object? value) => ValueConverter.TryConvert(input, typeof(TValue), out value);
 
-    internal override IReadOnlyList<string> Validate(object? value) => _path.Metadata.Validate(value);
+    internal override IReadOnlyList<string> Validate(object? value, object? instance = null, IServiceProvider? services = null, Action? needsInstance = null) =>
+        _path.Metadata.Validate(value, instance, services, needsInstance);
+
+    internal override object? GetValue(TItem item) => _path.Getter(item);
 
     internal override void SetValue(TItem item, object? value) => _path.Setter!(item, (TValue)value!);
 

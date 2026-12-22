@@ -155,7 +155,9 @@ public abstract partial class EColumnBase<TItem> : ComponentBase, IDisposable
         return false;
     }
 
-    internal virtual IReadOnlyList<string> Validate(object? value) => [];
+    internal virtual IReadOnlyList<string> Validate(object? value, object? instance = null, IServiceProvider? services = null, Action? needsInstance = null) => [];
+
+    internal virtual object? GetValue(TItem item) => null;
 
     internal virtual void SetValue(TItem item, object? value) =>
         throw new InvalidOperationException($"The '{ColumnName}' column isn't editable.");

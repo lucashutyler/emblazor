@@ -498,6 +498,7 @@ export function init(root) {
             'e.action': 'update',
             'e.key': row.dataset.eKey,
             [`v.${col}`]: value,
+            [`o.${col}`]: state.oldValue,
         }, { optimistic: !templated }));
         delete cell.dataset.state;
 

@@ -1,0 +1,67 @@
+@page "/probe/grid-validation"
+
+<PageTitle>Grid validation probe</PageTitle>
+
+<EGrid TItem="Booking" Name="bookings" Items="new[] { new Booking() }.AsQueryable()" Key="b => b.Id" OnRowUpdated="Save">
+    <EColumn Field="b => b.Guests" Editable />
+    <EColumn Field="b => b.Room" Editable />
+    <EColumn Field="b => b.Email" Editable />
+    <EColumn Field="b => b.Code" Editable />
+</EGrid>
+
+<EGrid TItem="Booking" Name="unapplied" Items="new[] { new Booking() }.AsQueryable()" Key="b => b.Id" OnRowUpdated="ReadWithoutApplying">
+    <EColumn Field="b => b.Code" Editable />
+</EGrid>
+
+@code {
+    private void Save(RowUpdate<Booking> update)
+    {
+        var booking = new Booking();
+        var applied = update.ApplyTo(booking);
+        update.TryGetOriginalValue(b => b.Guests, out var before);
+        if (applied && update.Values.ContainsKey("Guests"))
+        {
+            update.AddError($"was {before}, now {booking.Guests}");
+        }
+        else if (!applied && booking.Guests != 2)
+        {
+            update.AddError("The rejected values are still on the item.");
+        }
+    }
+
+    private void ReadWithoutApplying(RowUpdate<Booking> update) => update.AddError(string.Join(',', update.Values.Keys));
+
+    public sealed class Booking : IValidatableObject
+    {
+        public int Id { get; set; } = 1;
+
+        [Range(1, 20)]
+        public int Guests { get; set; } = 2;
+
+        public string Room { get; set; } = "single";
+
+        public string Email { get; set; } = "a@example.com";
+
+        [Compare(nameof(Email))]
+        public string EmailAgain { get; set; } = "a@example.com";
+
+        [MatchesRoom]
+        public string Code { get; set; } = "single-1";
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Room == "single" && Guests > 2)
+            {
+                yield return new ValidationResult("A single room takes two guests.", [nameof(Guests)]);
+            }
+        }
+    }
+
+    private sealed class MatchesRoomAttribute : ValidationAttribute
+    {
+        protected override ValidationResult? IsValid(object? value, ValidationContext context) =>
+            ((string)value!).StartsWith(((Booking)context.ObjectInstance).Room, StringComparison.Ordinal)
+                ? ValidationResult.Success
+                : new ValidationResult("The code starts with the room type.", [context.MemberName!]);
+    }
+}

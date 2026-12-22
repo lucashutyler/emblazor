@@ -392,7 +392,8 @@ public partial class EGrid<TItem> : EmblazorComponentBase
 
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
-        var setters = new Dictionary<string, Action<TItem, object?>>(StringComparer.Ordinal);
+        var originals = new Dictionary<string, object?>(StringComparer.Ordinal);
+        string? uncheckedColumn = null;
         var editedColumns = new Dictionary<string, EColumnBase<TItem>>(StringComparer.Ordinal);
         foreach (var column in _columns.Where(c => c.IsEditable))
         {
@@ -407,7 +408,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
                 continue;
             }
 
-            var messages = column.Validate(value);
+            var messages = column.Validate(value, needsInstance: () => uncheckedColumn = column.ColumnName);
             if (messages.Count > 0)
             {
                 errors[column.ColumnName] = [.. messages];
@@ -415,8 +416,11 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             }
 
             values[column.ColumnName] = value;
-            setters[column.ColumnName] = column.SetValue;
             editedColumns[column.ColumnName] = column;
+            if (action.Single("o." + column.ColumnName) is { } posted && column.TryConvert(posted, out var original))
+            {
+                originals[column.ColumnName] = original;
+            }
         }
 
         if (errors.Count > 0)
@@ -431,7 +435,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             return;
         }
 
-        var update = new RowUpdate<TItem>(key, values, setters);
+        var update = new RowUpdate<TItem>(key, values, originals, editedColumns, uncheckedColumn, Services);
         await OnRowUpdated.InvokeAsync(update);
         if (update.HasErrors)
         {
