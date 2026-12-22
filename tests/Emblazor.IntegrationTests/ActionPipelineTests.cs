@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -24,6 +25,32 @@ public sealed class ActionPipelineTests(SampleApp app)
 
         Assert.Contains("Loaded for display", page);
         Assert.Equal("Action, summary ''", result.Json.GetProperty("toasts")[0].GetProperty("message").GetString());
+    }
+
+    [Theory]
+    [InlineData("data-e-asset=\"core\"")]
+    [InlineData("data-e-asset=\"script\"")]
+    [InlineData("data-e-template=\"toast\"")]
+    [InlineData("data-e-template=\"confirm\"")]
+    [InlineData("data-e-toasts")]
+    public async Task A_page_with_many_components_loads_the_assets_once(string asset)
+    {
+        var page = await app.Open().GetAsync("/probe/form-actions");
+
+        Assert.Equal(1, Regex.Count(page, Regex.Escape(asset)));
+    }
+
+    [Theory]
+    [InlineData("ebutton-hello")]
+    [InlineData("ebutton-boom")]
+    public async Task Action_responses_are_never_cached(string form)
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe");
+
+        var response = await session.PostAsync(form, [], action: true);
+
+        Assert.True(response.Headers.CacheControl?.NoStore);
     }
 
     [Fact]
