@@ -15,6 +15,18 @@ namespace Emblazor.IntegrationTests;
 public sealed class ActionPipelineTests(SampleApp app)
 {
     [Fact]
+    public async Task A_page_can_tell_that_it_is_handling_an_action()
+    {
+        var session = app.Open();
+        var page = await session.GetAsync("/probe/action-request");
+
+        var result = await session.ActionAsync("ebutton-report");
+
+        Assert.Contains("Loaded for display", page);
+        Assert.Equal("Action, summary ''", result.Json.GetProperty("toasts")[0].GetProperty("message").GetString());
+    }
+
+    [Fact]
     public async Task A_button_action_returns_its_toasts_as_json()
     {
         var session = app.Open();

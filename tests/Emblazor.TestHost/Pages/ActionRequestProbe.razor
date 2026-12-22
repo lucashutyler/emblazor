@@ -1,0 +1,20 @@
+@page "/probe/action-request"
+@inject EmblazorPageRequest PageRequest
+@inject EmblazorToasts Toasts
+
+<PageTitle>Action request probe</PageTitle>
+
+<p>@summary</p>
+<EButton Name="report" OnClick="@(() => Toasts.Info(PageRequest.IsAction ? $"Action, summary '{summary}'" : "Plain post"))">Report</EButton>
+
+@code {
+    private string summary = "";
+
+    protected override void OnInitialized()
+    {
+        if (!PageRequest.IsAction)
+        {
+            summary = "Loaded for display";
+        }
+    }
+}

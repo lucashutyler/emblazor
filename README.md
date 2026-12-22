@@ -175,6 +175,26 @@ private async Task SaveAsync(RowUpdate<Person> update)
 
 A bundled Roslyn analyzer (EMB0001) warns when a handler reads state that isn't rebuilt per request, like `selectedPerson` above.
 
+The page's HTML is thrown away on an action request, so its own queries for that HTML can be skipped:
+
+```razor
+@inject EmblazorPageRequest PageRequest
+
+@code {
+    private IReadOnlyList<Order> recent = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!PageRequest.IsAction)
+        {
+            recent = await db.Orders.OrderByDescending(o => o.PlacedOn).Take(10).ToListAsync();
+        }
+    }
+}
+```
+
+Skip only what's displayed. The components that have handlers must still render, so don't let skipped data decide whether they do, and keep loading whatever a handler or an `EForm`'s `Model` needs. Components such as `EGrid` already don't enumerate their data on an action request.
+
 ### Requirements
 
 - .NET 10 or later
