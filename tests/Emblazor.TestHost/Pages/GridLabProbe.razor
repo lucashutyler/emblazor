@@ -31,6 +31,14 @@
     <EColumn Field="p => p.Name" Sortable Filterable />
 </EGrid>
 
+<EGrid TItem="Person" Name="guarded" Items="People.Query().Take(3)" Key="p => p.Id" OnRowAction="Raise">
+    <EColumn Field="p => p.Name" />
+    <EColumn Field="p => p.Salary" />
+    <ERowAction Name="raise" Text="Raise" IsDisabled="p => p.Id == 1" />
+    <ERowAction Name="drop" Text="Drop" IsVisible="p => p.Id != 2" />
+    <ERowAction Name="open" Text="Open" Href="/people/{0}" IsDisabled="p => p.Id == 1" />
+</EGrid>
+
 @code {
     private static IQueryable<Visit> Visits => new[]
     {
@@ -39,6 +47,16 @@
 
     private void Posted(RowUpdate<Visit> update) =>
         Toasts.Info("posted: " + string.Join(", ", update.Values.Select(v => $"{v.Key}={v.Value:yyyy-MM-ddTHH:mm}")));
+
+    private void Raise(RowAction<Person> action)
+    {
+        if (action.Name == "raise" && People.Find((int)action.Key) is { } person)
+        {
+            person.Salary += 1;
+            People.Save(person);
+            action.RefreshRow(person);
+        }
+    }
 
     private void Remove(RowAction<Person> action)
     {

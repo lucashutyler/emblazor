@@ -183,7 +183,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
             .Add(g => g.Key, x => x.Id)
             .Add(g => g.Name, "staff")
             .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name))
-            .AddChildContent<ERowAction>(a => a.Add(x => x.Name, "archive").Add(x => x.Text, "Archive").Add(x => x.Confirm, "Sure?")));
+            .AddChildContent<ERowAction<Person>>(a => a.Add(x => x.Name, "archive").Add(x => x.Text, "Archive").Add(x => x.Confirm, "Sure?")));
 
         var button = Row(grid, 2).QuerySelector("button[data-e-row-action='archive']")!;
         Assert.Equal("submit", button.GetAttribute("type"));

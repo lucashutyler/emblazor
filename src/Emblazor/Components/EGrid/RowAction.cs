@@ -1,7 +1,7 @@
 namespace Emblazor;
 
 /// <summary>
-/// A row action (an <see cref="ERowAction"/> button) clicked for one row. By default the client leaves the row
+/// A row action (an <see cref="ERowAction{TItem}"/> button) clicked for one row. By default the client leaves the row
 /// as it is; call <see cref="RemoveRow"/> after a delete, or <see cref="RefreshRow"/> after changing the item.
 /// </summary>
 public sealed record RowAction<TItem>
@@ -12,7 +12,7 @@ public sealed record RowAction<TItem>
         Key = key;
     }
 
-    /// <summary>The <see cref="ERowAction.Name"/> of the clicked action.</summary>
+    /// <summary>The <see cref="ERowAction{TItem}.Name"/> of the clicked action.</summary>
     public string Name { get; }
 
     /// <summary>The row's key, converted to the type of the grid's <c>Key</c> expression.</summary>

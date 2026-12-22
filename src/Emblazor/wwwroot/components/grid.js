@@ -605,6 +605,7 @@ export function init(root) {
             cellOf(next, cell.dataset.eCol)?.replaceWith(cell.cloneNode(true));
         }
         const tabStop = isGrid() ? stops(row).findIndex(stop => stop.tabIndex === 0) : -1;
+        const hadFocus = row.contains(document.activeElement);
 
         // An edit of another cell in this row carries on in the new markup.
         let resume = null;
@@ -629,6 +630,11 @@ export function init(root) {
                 setTabStop(among[Math.min(tabStop, among.length - 1)]);
             }
             ensureTabStop();
+        }
+        // The focused action may be gone or disabled for the row as it is now.
+        if (hadFocus && (!row.contains(document.activeElement) || document.activeElement.disabled)) {
+            const among = stops(row);
+            (among.find(stop => stop.tabIndex === 0) ?? among[0])?.focus();
         }
         if (resume) {
             const cell = cellOf(row, resume.col);
@@ -851,6 +857,7 @@ export function init(root) {
             'e.action': 'row',
             'e.name': button.dataset.eRowAction,
             'e.key': row.dataset.eKey,
+            'e.ticket': button.dataset.eTicket,
         }));
         if (!result.ok) {
             return;

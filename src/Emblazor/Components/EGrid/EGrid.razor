@@ -298,15 +298,23 @@
                 <td class="@Slot(theme.ActionsCell, Classes?.ActionsCell)" data-e-actions-col>
                     @foreach (var action in _rowActions)
                     {
+                        if (action.IsVisible?.Invoke(item) == false)
+                        {
+                            continue;
+                        }
+
+                        var disabled = action.IsDisabled?.Invoke(item) == true;
                         if (action.Href is not null)
                         {
-                            <a class="@Slot(theme.ActionButton, Classes?.ActionButton)" href="@string.Format(action.Href, Uri.EscapeDataString(key ?? ""))"
-                               data-variant="@(action.Danger ? "danger" : null)">@action.Label</a>
+                            <a class="@Slot(theme.ActionButton, Classes?.ActionButton)" href="@(disabled ? null : string.Format(action.Href, Uri.EscapeDataString(key ?? "")))"
+                               aria-disabled="@(disabled ? "true" : null)" data-variant="@(action.Danger ? "danger" : null)">@action.Label</a>
                         }
                         else
                         {
-                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{key}")" class="@Slot(theme.ActionButton, Classes?.ActionButton)"
-                                    data-variant="@(action.Danger ? "danger" : null)" data-e-row-action="@action.Name" data-e-confirm="@action.Confirm">@action.Label</button>
+                            var ticket = action.IsConditional && !disabled ? Tickets.Issue(action.Name, key!) : null;
+                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{ticket ?? key}")" class="@Slot(theme.ActionButton, Classes?.ActionButton)"
+                                    disabled="@disabled" data-variant="@(action.Danger ? "danger" : null)" data-e-row-action="@action.Name" data-e-ticket="@ticket"
+                                    data-e-confirm="@action.Confirm">@action.Label</button>
                         }
                     }
                 </td>

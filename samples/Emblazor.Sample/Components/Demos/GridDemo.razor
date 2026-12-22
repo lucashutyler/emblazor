@@ -57,14 +57,14 @@
     </DemoSection>
 
     <DemoSection Title="Row actions and selection" Snippet="actions"
-                 Description="Row actions run on the server and can remove or refresh their row. Selection posts the selected keys; here it decides who is on call.">
+                 Description="Row actions run on the server and can remove or refresh their row, and can be hidden or disabled row by row. Selection posts the selected keys; here it decides who is on call.">
         @* snippet:actions *@
         <EGrid TItem="Person" Name="actions" Items="People.Query().Take(10)" Key="p => p.Id" OnRowAction="RunActionAsync"
                SelectionMode="GridSelectionMode.Multiple" IsRowSelected="p => p.OnCall" OnSelectionChanged="SetOnCall">
             <EColumn Field="p => p.Name" />
             <EColumn Field="p => p.Salary" Format="C0" />
             <EColumn Field="p => p.OnCall" />
-            <ERowAction Name="raise" Text="Give a raise" />
+            <ERowAction Name="raise" Text="Give a raise" IsDisabled="p => p.Salary >= 400000" />
             <ERowAction Name="profile" Text="Profile" Href="/components/grid?person={0}#row-actions-and-selection" />
             <ERowAction Name="remove" Text="Remove" Danger Confirm="Remove this person from the team?" />
         </EGrid>
@@ -129,7 +129,7 @@
     <DemoApi For="typeof(EGrid<Person>)" />
     <DemoApi For="typeof(EColumn<Person, string>)" />
     <DemoApi For="typeof(ETemplateColumn<Person>)" />
-    <DemoApi For="typeof(ERowAction)" />
+    <DemoApi For="typeof(ERowAction<Person>)" />
 </DemoPage>
 
 @code {

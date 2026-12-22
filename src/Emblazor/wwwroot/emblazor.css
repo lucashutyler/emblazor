@@ -846,6 +846,12 @@ th[aria-sort] .e-grid__sort-icon {
     outline-offset: 1px;
 }
 
+.e-grid__action:disabled,
+.e-grid__action[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 .e-grid__action[data-variant="danger"] {
     color: var(--e-danger);
 }

@@ -334,4 +334,21 @@ public sealed class GridInteractionTests(SampleServer server)
             }
         }
     }
+
+    [Fact]
+    public async Task A_conditional_row_action_runs_from_the_browser_and_still_runs_after_its_row_is_refreshed()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+        var row = page.Locator("[data-e-id='egrid-guarded'] tr[data-e-key='3']");
+        var salary = row.Locator("td[data-e-col='Salary']");
+        var before = int.Parse((await salary.TextContentAsync())!);
+        await Expect(page.Locator("[data-e-id='egrid-guarded'] tr[data-e-key='1'] [data-e-row-action='raise']")).ToBeDisabledAsync();
+
+        await row.Locator("[data-e-row-action='raise']").ClickAsync();
+        await Expect(salary).ToHaveTextAsync($"{before + 1}");
+        await row.Locator("[data-e-row-action='raise']").ClickAsync();
+
+        await Expect(salary).ToHaveTextAsync($"{before + 2}");
+        Assert.Empty(server.ErrorsOn(page));
+    }
 }

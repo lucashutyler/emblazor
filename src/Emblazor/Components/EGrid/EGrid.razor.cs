@@ -3,6 +3,8 @@ using System.Linq.Expressions;
 using Emblazor.Actions;
 using Emblazor.Binding;
 using Emblazor.Rendering;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
@@ -13,10 +15,11 @@ namespace Emblazor;
 /// sort and filter on the client; with <see cref="PageSize"/> or <see cref="ItemsProvider"/>, sorting,
 /// filtering and paging run on the server through the query string. Edits and row actions post to the page.
 /// </summary>
-public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
+public partial class EGrid<TItem> : EmblazorComponentBase
 {
     private readonly List<EColumnBase<TItem>> _columns = [];
-    private readonly List<ERowAction> _rowActions = [];
+    private readonly List<ERowAction<TItem>> _rowActions = [];
+    private RowActionTickets? _tickets;
     private MemberPath<TItem, object>? _key;
     private LambdaExpression? _keyExpression;
     private GridQuery _query = new("", null, false, 1, new Dictionary<string, string>());
@@ -46,13 +49,13 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
     /// <summary>Identifies the grid on the page and prefixes its URL state. Required when a page has more than one grid.</summary>
     [Parameter] public string? Name { get; set; }
 
-    /// <summary>The grid's <see cref="EColumn{TItem, TValue}"/>, <see cref="ETemplateColumn{TItem}"/> and <see cref="ERowAction"/> children.</summary>
+    /// <summary>The grid's <see cref="EColumn{TItem, TValue}"/>, <see cref="ETemplateColumn{TItem}"/> and <see cref="ERowAction{TItem}"/> children.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Runs when someone edits a cell. Load the item by key, call <see cref="RowUpdate{TItem}.ApplyTo"/>, and save.</summary>
     [Parameter] public EventCallback<RowUpdate<TItem>> OnRowUpdated { get; set; }
 
-    /// <summary>Runs when someone clicks an <see cref="ERowAction"/>.</summary>
+    /// <summary>Runs when someone clicks an <see cref="ERowAction{TItem}"/>.</summary>
     [Parameter] public EventCallback<RowAction<TItem>> OnRowAction { get; set; }
 
     [Parameter] public GridSelectionMode SelectionMode { get; set; }
@@ -94,6 +97,8 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
 
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
     [Inject] private ILogger<EGrid<TItem>> Logger { get; set; } = default!;
 
     [Inject] private EmblazorToasts Toasts { get; set; } = default!;
@@ -126,9 +131,12 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
 
     internal void RemoveColumn(EColumnBase<TItem> column) => _columns.Remove(column);
 
-    void IRowActionHost.AddRowAction(ERowAction action) => _rowActions.Add(action);
+    internal void AddRowAction(ERowAction<TItem> action) => _rowActions.Add(action);
 
-    void IRowActionHost.RemoveRowAction(ERowAction action) => _rowActions.Remove(action);
+    internal void RemoveRowAction(ERowAction<TItem> action) => _rowActions.Remove(action);
+
+    private RowActionTickets Tickets => _tickets ??=
+        new(Services.GetRequiredService<IDataProtectionProvider>(), FormName, HttpContext?.User.Identity?.Name);
 
     public override Task SetParametersAsync(ParameterView parameters)
     {
@@ -434,7 +442,9 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
         var cells = values.ToDictionary(
             v => v.Key,
             v => new GridCellResult(editedColumns[v.Key].FormatDisplay(v.Value), ValueConverter.ToInputValue(v.Value), EColumnBase<TItem>.SortValueOf(v.Value)));
-        SetRegionItem(update.WasApplied && _columns.Any(c => c.HasTemplate), update.AppliedItem);
+        // Templates and the predicates of row actions may show the new values differently.
+        var rowDependsOnItem = _columns.Any(c => c.HasTemplate) || _rowActions.Any(a => a.IsConditional);
+        SetRegionItem(update.WasApplied && rowDependsOnItem, update.AppliedItem);
         PageRequest.SetResult(new ActionResponse { Data = new { cells }, WantsRegion = _hasRegionItem });
     }
 
@@ -442,10 +452,12 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
     {
         string? name;
         string? keyText;
+        string? ticket;
         if (action.Type == "row")
         {
             name = action.Single("e.name");
             keyText = action.Key;
+            ticket = action.Single("e.ticket");
         }
         else
         {
@@ -453,12 +465,26 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
             var separator = composite.IndexOf(':');
             name = separator > 0 ? composite[..separator] : null;
             keyText = separator > 0 ? composite[(separator + 1)..] : null;
+            ticket = keyText;
         }
 
-        if (!OnRowAction.HasDelegate || name is null || !_rowActions.Any(a => a.Name == name && a.Href is null))
+        var offered = _rowActions.Where(a => a.Name == name && a.Href is null).ToArray();
+        if (!OnRowAction.HasDelegate || name is null || offered.Length == 0)
         {
             await Reject("Unknown row action.");
             return;
+        }
+
+        if (offered.Any(a => a.IsConditional))
+        {
+            var ticketKey = Tickets.Redeem(name, ticket);
+            if (ticketKey is null || (action.Type == "row" && keyText != ticketKey))
+            {
+                await Reject("That action isn't available for this row.");
+                return;
+            }
+
+            keyText = ticketKey;
         }
 
         if (!TryParseKey(keyText, out var key))
