@@ -283,6 +283,12 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     private async Task HandleChangeAsync(EmblazorAction action)
     {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return;
+        }
+
         var posted = action.Form[InputName!];
         _hasStandaloneAttempt = true;
         _standaloneAttempt = posted.Count > 0 ? posted[0] : null;

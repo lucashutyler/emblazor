@@ -33,6 +33,10 @@ public abstract class EmblazorComponentBase : ComponentBase
 
     private protected EmblazorRequest PageRequest => RequestState;
 
+    /// <summary>A disabled control renders no way to send its action, but the post can be crafted.</summary>
+    private protected void RefuseDisabled() =>
+        PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "This control is disabled."));
+
     /// <summary>Classes for the root element: theme slot, instance slot, then <see cref="Class"/>.</summary>
     protected string? RootClass(string? themeSlot, string? instanceSlot) =>
         Css.Join(themeSlot, instanceSlot, Class, AdditionalAttributes?.GetValueOrDefault("class") as string);

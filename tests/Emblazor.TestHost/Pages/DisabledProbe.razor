@@ -1,0 +1,23 @@
+@page "/probe/disabled"
+@using Microsoft.AspNetCore.Components.Forms
+@inject EmblazorToasts Toasts
+
+<PageTitle>Disabled controls probe</PageTitle>
+
+<EButton Disabled OnClick="Ran">Delete</EButton>
+<ESwitch Name="active" Disabled OnChange="SavedSwitch" />
+<ETextField Name="title" Disabled OnChange="SavedText" />
+<EFileUpload TValue="IFormFile" Name="photo" Disabled OnUpload="Uploaded" />
+<EAutocomplete TValue="string" Name="city" Disabled OnSearch="Search" />
+
+@code {
+    private void Ran() => Toasts.Success("handler ran");
+
+    private void SavedSwitch(ValueChange<bool> change) => Ran();
+
+    private void SavedText(ValueChange<string?> change) => Ran();
+
+    private void Uploaded(FileUpload upload) => Ran();
+
+    private void Search(AutocompleteSearch search) => Ran();
+}

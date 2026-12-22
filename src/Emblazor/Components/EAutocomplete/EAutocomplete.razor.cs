@@ -116,6 +116,12 @@ public partial class EAutocomplete<TValue>
 
     private async Task HandleSearchAsync(EmblazorAction action)
     {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return;
+        }
+
         if (action.Type != "search")
         {
             PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "Unknown autocomplete action."));

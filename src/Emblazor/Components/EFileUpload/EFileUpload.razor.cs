@@ -108,6 +108,12 @@ public partial class EFileUpload<TValue>
 
     private async Task HandleUploadAsync(EmblazorAction action)
     {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return;
+        }
+
         var files = FileRules.Posted(action.Form, InputName!);
         IReadOnlyList<string> errors = files.Count == 0
             ? [Strings.Required]

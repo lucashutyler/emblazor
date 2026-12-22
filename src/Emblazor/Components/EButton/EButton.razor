@@ -74,5 +74,14 @@ else
         Slot(Theme.Button.Variant(Variant), Classes?.Variant(Variant)),
         Slot(Theme.Button.Size(Size), Classes?.Size(Size)));
 
-    private Task HandleActionAsync(EmblazorAction action) => OnClick.InvokeAsync();
+    private Task HandleActionAsync(EmblazorAction action)
+    {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return Task.CompletedTask;
+        }
+
+        return OnClick.InvokeAsync();
+    }
 }
