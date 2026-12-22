@@ -1,0 +1,20 @@
+<EButton Name="select" OnClick="@(() => Select(new()))">Select</EButton>
+<EButton Name="delete" OnClick="Delete">Delete</EButton>
+
+@code {
+    private AnalyzedPerson? selected;
+
+    private bool HasSelection => selected is not null;
+
+    private void Select(AnalyzedPerson person) => selected = person;
+
+    private void Delete()
+    {
+        if (HasSelection)
+        {
+            Remove();
+        }
+    }
+
+    private void Remove() => Console.WriteLine(selected!.Name);
+}

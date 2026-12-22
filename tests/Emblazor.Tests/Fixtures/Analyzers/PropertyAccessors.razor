@@ -1,0 +1,16 @@
+<EButton Name="select" OnClick="Select">Select</EButton>
+<EButton Name="save" OnClick="Save">Save</EButton>
+
+@code {
+    private string _title = "";
+
+    private string Title
+    {
+        get => _title;
+        set => _title = value;
+    }
+
+    private void Select() => Title = "selected";
+
+    private void Save() => Console.WriteLine(Title);
+}

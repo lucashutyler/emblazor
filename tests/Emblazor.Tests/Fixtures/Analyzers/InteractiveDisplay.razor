@@ -1,0 +1,11 @@
+@rendermode InteractiveServer
+
+<EBadge>New</EBadge>
+<ETextField @bind-Value="name" />
+<button @onclick="Clear">Clear</button>
+
+@code {
+    private string name = "";
+
+    private void Clear() => name = "";
+}

@@ -3,17 +3,15 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace Emblazor.Analyzers;
 
 /// <summary>
-/// EMB0001: an Emblazor event handler runs on a fresh instance of the component, built for that one request.
-/// A field the handler reads is only meaningful if the same request sets it: in the constructor, an initializer,
-/// <c>OnInitialized</c>/<c>OnParametersSet</c>, or the handler itself. A field set anywhere else (another handler,
+/// EMB0001: an Emblazor handler runs on a fresh instance of the component, built for that one request.
+/// State the handler reads is only meaningful if the same request sets it: in an initializer,
+/// <c>OnInitialized</c>/<c>OnParametersSet</c>, or the handler itself. State set anywhere else (another handler,
 /// <c>OnAfterRender</c>) holds its default when the handler runs.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -21,16 +19,14 @@ public sealed class StateAcrossRequestsAnalyzer : DiagnosticAnalyzer
 {
     public const string DiagnosticId = "EMB0001";
 
-    private const string EmblazorAssembly = "Emblazor";
-
     private static readonly DiagnosticDescriptor Rule = new(
         DiagnosticId,
-        title: "Event handler reads state from an earlier request",
-        messageFormat: "'{0}' is read in the event handler '{1}' but set in '{2}', which runs on a different request. Each interaction builds the component again, so load the value from the request instead (a key, a route value or the query string).",
+        title: "Handler reads state from an earlier request",
+        messageFormat: "'{0}' is read in the handler '{1}' but set in '{2}', which runs on a different request. Each interaction builds the component again, so load the value from the request instead (a key, a route value or the query string).",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Emblazor runs every event handler on a new request with a newly constructed component. Fields assigned by other handlers or after rendering are not there when the handler runs.",
+        description: "Emblazor runs every handler on a new request with a newly constructed component. Fields assigned or collections changed by other handlers, or after rendering, are not there when the handler runs.",
         helpLinkUri: "https://github.com/lucashutyler/emblazor#the-one-rule-consumers-need-to-know");
 
     private static readonly ImmutableHashSet<string> PerRequestMethods = ImmutableHashSet.Create(
@@ -39,6 +35,12 @@ public sealed class StateAcrossRequestsAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> PerRequestAttributes = ImmutableHashSet.Create(
         "ParameterAttribute", "CascadingParameterAttribute", "InjectAttribute",
         "SupplyParameterFromQueryAttribute", "SupplyParameterFromFormAttribute");
+
+    private static readonly ImmutableHashSet<string> Mutators = ImmutableHashSet.Create(
+        "Add", "AddFirst", "AddLast", "AddRange", "Append", "AppendLine", "Clear", "Dequeue", "Enqueue", "ExceptWith",
+        "Insert", "InsertRange", "IntersectWith", "Pop", "Push", "Remove", "RemoveAll", "RemoveAt", "RemoveFirst",
+        "RemoveLast", "RemoveRange", "RemoveWhere", "Reverse", "Sort", "SymmetricExceptWith", "TryAdd", "TryDequeue",
+        "TryPop", "UnionWith");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
@@ -56,154 +58,205 @@ public sealed class StateAcrossRequestsAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
+            // A handler inherited from a base component is seen once for the base and again for each subclass.
+            var reported = new ConcurrentDictionary<(Location, string), bool>();
             start.RegisterSymbolStartAction(symbolStart =>
             {
                 var type = (INamedTypeSymbol)symbolStart.Symbol;
-                if (!DerivesFrom(type, componentBase))
+                if (!EmblazorSymbols.DerivesFrom(type, componentBase))
                 {
                     return;
                 }
 
-                var state = new ComponentState(type);
-                symbolStart.RegisterOperationAction(op => state.Record(op, factory), OperationKind.FieldReference, OperationKind.PropertyReference, OperationKind.Invocation);
-                symbolStart.RegisterSymbolEndAction(end => state.Report(end));
+                var state = new ComponentState(type, componentBase, factory, start.Compilation);
+                symbolStart.RegisterOperationAction(
+                    op => state.Record(op.Operation, op.ContainingSymbol, op.CancellationToken),
+                    OperationKind.FieldReference, OperationKind.PropertyReference, OperationKind.Invocation,
+                    OperationKind.MethodReference, OperationKind.DelegateCreation);
+                symbolStart.RegisterSymbolEndAction(end => state.Report(end, reported));
             }, SymbolKind.NamedType);
         });
     }
 
-    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol baseType)
+    private enum Change
     {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
-        {
-            if (SymbolEqualityComparer.Default.Equals(current, baseType))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        Assign,
+        Accumulate,
+        Mutate,
     }
 
-    private sealed class ComponentState(INamedTypeSymbol type)
-    {
-        private readonly ConcurrentBag<(ISymbol Member, IMethodSymbol Method, Location Location, bool ReadsBeforeWriting)> _reads = new();
-        private readonly ConcurrentBag<(ISymbol Member, ISymbol Writer)> _writes = new();
-        private readonly ConcurrentBag<(IMethodSymbol Caller, IMethodSymbol Callee)> _calls = new();
-        private readonly ConcurrentDictionary<IMethodSymbol, byte> _handlers = new(SymbolEqualityComparer.Default);
+    private readonly record struct Read(ISymbol Member, IMethodSymbol Method, Location Location, bool Accumulates);
 
-        public void Record(OperationAnalysisContext context, INamedTypeSymbol factory)
+    private readonly record struct Write(ISymbol Member, IMethodSymbol Method, Location Location, Change Change);
+
+    private sealed class ComponentState
+    {
+        private readonly ConcurrentBag<Read> _reads = new();
+        private readonly ConcurrentBag<Write> _writes = new();
+        private readonly ConcurrentBag<(IMethodSymbol Caller, IMethodSymbol Callee)> _calls = new();
+        private readonly ConcurrentDictionary<IMethodSymbol, bool> _handlers = new(SymbolEqualityComparer.Default);
+        private readonly INamedTypeSymbol _type;
+        private readonly INamedTypeSymbol _factory;
+        private readonly Compilation _compilation;
+
+        /// <summary>The component and the base classes between it and <c>ComponentBase</c>.</summary>
+        private readonly List<INamedTypeSymbol> _types = new();
+
+        public ComponentState(INamedTypeSymbol type, INamedTypeSymbol componentBase, INamedTypeSymbol factory, Compilation compilation)
         {
-            switch (context.Operation)
+            _type = type;
+            _factory = factory;
+            _compilation = compilation;
+            for (var current = type; current is not null && !SymbolEqualityComparer.Default.Equals(current, componentBase); current = current.BaseType)
+            {
+                _types.Add(current.OriginalDefinition);
+            }
+        }
+
+        public void Record(IOperation operation, ISymbol containingSymbol, System.Threading.CancellationToken cancellation)
+        {
+            var method = (containingSymbol as IMethodSymbol)?.OriginalDefinition;
+            switch (operation)
             {
                 case IInvocationOperation invocation:
-                    RecordInvocation(context, invocation, factory);
+                    if (method is not null && invocation.Instance is IInstanceReferenceOperation && IsOwn(invocation.TargetMethod))
+                    {
+                        _calls.Add((method, invocation.TargetMethod.OriginalDefinition));
+                    }
+
+                    if (EmblazorSymbols.IsEmblazorCallback(invocation, _factory, _compilation, cancellation))
+                    {
+                        foreach (var argument in invocation.Arguments.Skip(1))
+                        {
+                            AddHandlers(argument.Value);
+                        }
+                    }
+
                     break;
-                case IMemberReferenceOperation reference when IsTrackedState(reference.Member) && reference.Instance is IInstanceReferenceOperation:
-                    RecordMemberReference(context, reference);
+                case IDelegateCreationOperation creation when EmblazorSymbols.IsEmblazorProvider(creation.Type):
+                    AddHandlers(creation);
+                    break;
+                case IMethodReferenceOperation reference:
+                    if (method is not null && method.Name != "BuildRenderTree" && reference.Instance is IInstanceReferenceOperation && IsOwn(reference.Method))
+                    {
+                        _calls.Add((method, reference.Method.OriginalDefinition));
+                    }
+
+                    break;
+                case IMemberReferenceOperation reference when method is not null && reference.Instance is IInstanceReferenceOperation:
+                    if (IsTrackedState(reference.Member))
+                    {
+                        RecordStateReference(reference, method);
+                    }
+                    else if (reference.Member is IPropertySymbol property && IsOwn(property))
+                    {
+                        var assigned = reference.Parent is ISimpleAssignmentOperation assignment && assignment.Target == reference;
+                        var accessor = assigned ? property.SetMethod : property.GetMethod;
+                        if (accessor is not null)
+                        {
+                            _calls.Add((method, accessor.OriginalDefinition));
+                        }
+                    }
+
                     break;
             }
         }
 
-        private void RecordInvocation(OperationAnalysisContext context, IInvocationOperation invocation, INamedTypeSymbol factory)
-        {
-            if (context.ContainingSymbol is IMethodSymbol caller && invocation.Instance is IInstanceReferenceOperation
-                && SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType, type))
-            {
-                _calls.Add((caller, invocation.TargetMethod));
-            }
+        private bool IsOwn(ISymbol member) => _types.Contains(member.ContainingType.OriginalDefinition, SymbolEqualityComparer.Default);
 
-            if (!SymbolEqualityComparer.Default.Equals(invocation.TargetMethod.ContainingType, factory)
-                || !invocation.TargetMethod.Name.StartsWith("Create", System.StringComparison.Ordinal)
-                || !TargetsEmblazorComponent(invocation, context))
-            {
-                return;
-            }
-
-            foreach (var argument in invocation.Arguments.Skip(1))
-            {
-                foreach (var handler in HandlersIn(argument.Value))
-                {
-                    _handlers.TryAdd(handler, 0);
-                }
-            }
-        }
-
-        private IEnumerable<IMethodSymbol> HandlersIn(IOperation value)
+        private void AddHandlers(IOperation value)
         {
             foreach (var operation in value.DescendantsAndSelf())
             {
                 switch (operation)
                 {
-                    case IMethodReferenceOperation reference when SymbolEqualityComparer.Default.Equals(reference.Method.ContainingType, type):
-                        yield return reference.Method.OriginalDefinition;
+                    case IMethodReferenceOperation reference when IsOwn(reference.Method):
+                        _handlers.TryAdd(reference.Method.OriginalDefinition, true);
                         break;
-                    case IInvocationOperation call when call.Instance is IInstanceReferenceOperation
-                        && SymbolEqualityComparer.Default.Equals(call.TargetMethod.ContainingType, type):
-                        yield return call.TargetMethod.OriginalDefinition;
+                    case IInvocationOperation call when call.Instance is IInstanceReferenceOperation && IsOwn(call.TargetMethod):
+                        _handlers.TryAdd(call.TargetMethod.OriginalDefinition, true);
                         break;
                 }
             }
         }
 
-        private static bool TargetsEmblazorComponent(IInvocationOperation create, OperationAnalysisContext context)
+        private void RecordStateReference(IMemberReferenceOperation reference, IMethodSymbol method)
         {
-            if (create.TargetMethod.TypeArguments.Any(IsFromEmblazor))
-            {
-                return true;
-            }
-
-            // Razor passes a parameter as AddComponentParameter(sequence, nameof(EButton.OnClick), value).
-            var parameterCall = create.Syntax.Ancestors().OfType<InvocationExpressionSyntax>()
-                .FirstOrDefault(call => call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "AddComponentParameter" or "AddAttribute" });
-            if (parameterCall is null || parameterCall.ArgumentList.Arguments.Count < 3
-                || parameterCall.ArgumentList.Arguments[1].Expression is not InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "nameof" } } nameOf)
-            {
-                return false;
-            }
-
-            var model = create.SemanticModel ?? context.Compilation.GetSemanticModel(create.Syntax.SyntaxTree);
-            var member = model.GetSymbolInfo(nameOf.ArgumentList.Arguments[0].Expression, context.CancellationToken).Symbol;
-            return member is not null && IsFromEmblazor(member.ContainingType);
-        }
-
-        private static bool IsFromEmblazor(ITypeSymbol? candidate) => candidate switch
-        {
-            null => false,
-            INamedTypeSymbol named => named.ContainingAssembly?.Name == EmblazorAssembly || named.TypeArguments.Any(IsFromEmblazor),
-            _ => candidate.ContainingAssembly?.Name == EmblazorAssembly,
-        };
-
-        private void RecordMemberReference(OperationAnalysisContext context, IMemberReferenceOperation reference)
-        {
-            var member = reference.Member;
+            var member = reference.Member.OriginalDefinition;
+            var location = reference.Syntax.GetLocation();
             switch (reference.Parent)
             {
                 case ISimpleAssignmentOperation assignment when assignment.Target == reference:
-                    _writes.Add((member, context.ContainingSymbol));
-                    return;
-                case ICompoundAssignmentOperation compound when compound.Target == reference:
-                case ICoalesceAssignmentOperation coalesce when coalesce.Target == reference:
-                case IIncrementOrDecrementOperation:
-                    _writes.Add((member, context.ContainingSymbol));
-                    if (context.ContainingSymbol is IMethodSymbol updater)
+                    var usesItself = assignment.Value.DescendantsAndSelf().OfType<IMemberReferenceOperation>()
+                        .Any(r => SymbolEqualityComparer.Default.Equals(r.Member.OriginalDefinition, member));
+                    _writes.Add(new(member, method, location, usesItself ? Change.Accumulate : Change.Assign));
+                    if (usesItself)
                     {
-                        _reads.Add((member, updater.OriginalDefinition, reference.Syntax.GetLocation(), true));
+                        _reads.Add(new(member, method, location, Accumulates: true));
                     }
 
+                    return;
+                case ICoalesceAssignmentOperation coalesce when coalesce.Target == reference:
+                case IArgumentOperation { Parameter.RefKind: RefKind.Out }:
+                case ITupleOperation { Parent: IDeconstructionAssignmentOperation deconstruction } tuple when deconstruction.Target == tuple:
+                    _writes.Add(new(member, method, location, Change.Assign));
+                    return;
+                case ICompoundAssignmentOperation compound when compound.Target == reference:
+                case IIncrementOrDecrementOperation:
+                    _writes.Add(new(member, method, location, Change.Accumulate));
+                    _reads.Add(new(member, method, location, Accumulates: true));
                     return;
                 case INameOfOperation:
                     return;
             }
 
-            if (context.ContainingSymbol is IMethodSymbol method)
+            if (IsMutated(reference, out var clears))
             {
-                _reads.Add((member, method.OriginalDefinition, reference.Syntax.GetLocation(), false));
+                _writes.Add(new(member, method, location, clears ? Change.Assign : Change.Mutate));
+                if (clears)
+                {
+                    return;
+                }
+            }
+
+            // Razor's own reads, to render the value or to bind it, aren't a handler's.
+            _reads.Add(new(member, method, location, Accumulates: false));
+        }
+
+        private static bool IsMutated(IMemberReferenceOperation reference, out bool clears)
+        {
+            clears = false;
+            switch (reference.Parent)
+            {
+                case IInvocationOperation call when call.Instance == reference:
+                    return IsMutator(call, out clears);
+                case IConditionalAccessOperation { WhenNotNull: IInvocationOperation call } access when access.Operation == reference:
+                    return IsMutator(call, out clears);
+                case IPropertyReferenceOperation { Property.IsIndexer: true } element when element.Instance == reference:
+                    return IsAssigned(element);
+                case IArrayElementReferenceOperation element when element.ArrayReference == reference:
+                    return IsAssigned(element);
+                default:
+                    return false;
             }
         }
 
+        private static bool IsMutator(IInvocationOperation call, out bool clears)
+        {
+            var declaring = call.TargetMethod.ContainingType;
+            var mutates = Mutators.Contains(call.TargetMethod.Name)
+                && declaring.ContainingNamespace?.ToDisplayString() != "System.Collections.Immutable"
+                && (declaring.Name == "StringBuilder" || declaring.AllInterfaces.Any(i => i.SpecialType == SpecialType.System_Collections_IEnumerable));
+            clears = mutates && call.TargetMethod.Name == "Clear";
+            return mutates;
+        }
+
+        private static bool IsAssigned(IOperation target) => target.Parent is IAssignmentOperation assignment && assignment.Target == target
+            || target.Parent is IIncrementOrDecrementOperation;
+
         private bool IsTrackedState(ISymbol member)
         {
-            if (member.IsStatic || !SymbolEqualityComparer.Default.Equals(member.ContainingType, type)
+            if (member.IsStatic || !IsOwn(member)
                 || member.GetAttributes().Any(a => a.AttributeClass is { } attribute && PerRequestAttributes.Contains(attribute.Name)))
             {
                 return false;
@@ -211,70 +264,99 @@ public sealed class StateAcrossRequestsAnalyzer : DiagnosticAnalyzer
 
             return member switch
             {
-                IFieldSymbol field => !field.IsConst && !field.IsReadOnly && field.AssociatedSymbol is null,
-                IPropertySymbol property => property.SetMethod is not null && IsAutoProperty(property),
+                IFieldSymbol field => !field.IsConst && field.AssociatedSymbol is null,
+                IPropertySymbol property => property.ContainingType.GetMembers().OfType<IFieldSymbol>()
+                    .Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property.OriginalDefinition)),
                 _ => false,
             };
         }
 
-        private bool IsAutoProperty(IPropertySymbol property) =>
-            type.GetMembers().OfType<IFieldSymbol>().Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property));
-
-        public void Report(SymbolAnalysisContext context)
+        public void Report(SymbolAnalysisContext context, ConcurrentDictionary<(Location, string), bool> reported)
         {
+            RecordBaseTypes(context.CancellationToken);
             if (_handlers.IsEmpty)
             {
                 return;
             }
 
-            var perRequest = PerRequestMethodsOf();
-            var writesByMember = _writes
-                .Where(w => w.Writer is not IMethodSymbol writer || !perRequest.Contains(writer.OriginalDefinition))
-                .Where(w => w.Writer is IMethodSymbol { MethodKind: not MethodKind.Constructor, Name: not "BuildRenderTree" })
-                .GroupBy(w => w.Member, SymbolEqualityComparer.Default)
-                .ToDictionary(g => g.Key!, g => g.Select(w => (IMethodSymbol)w.Writer.OriginalDefinition).Distinct<IMethodSymbol>(SymbolEqualityComparer.Default).ToList(), SymbolEqualityComparer.Default);
+            var calls = _calls.ToLookup(c => c.Caller, c => c.Callee, SymbolEqualityComparer.Default);
+            var perRequest = Reach(_types.SelectMany(t => t.GetMembers().OfType<IMethodSymbol>())
+                .Where(m => m.IsOverride && PerRequestMethods.Contains(m.Name)), calls);
+            var loadedPerRequest = new HashSet<ISymbol>(
+                _writes.Where(w => perRequest.Contains(w.Method)).Select(w => w.Member), SymbolEqualityComparer.Default);
+            var writes = _writes
+                .Where(w => !perRequest.Contains(w.Method) && w.Method.MethodKind != MethodKind.Constructor && w.Method.Name != "BuildRenderTree")
+                .OrderBy(w => w.Location.SourceSpan.Start)
+                .ToLookup(w => w.Member, SymbolEqualityComparer.Default);
+            var reads = _reads.OrderBy(r => r.Location.SourceSpan.Start).ToList();
 
-            var reported = new HashSet<string>();
-            foreach (var read in _reads.OrderBy(r => r.Location.SourceSpan.Start))
+            foreach (var handler in _handlers.Keys.OrderBy(h => h.Name, System.StringComparer.Ordinal))
             {
-                if (!_handlers.ContainsKey(read.Method) || !writesByMember.TryGetValue(read.Member, out var writers))
+                var reach = Reach(new[] { handler }, calls);
+                var members = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+                foreach (var read in reads)
                 {
-                    continue;
-                }
+                    if (!reach.Contains(read.Method) || loadedPerRequest.Contains(read.Member) || AssignedBefore(read, writes[read.Member], reach))
+                    {
+                        continue;
+                    }
 
-                var elsewhere = writers.FirstOrDefault(w => !SymbolEqualityComparer.Default.Equals(w, read.Method));
-                var writer = elsewhere ?? (read.ReadsBeforeWriting ? read.Method : null);
-                if (writer is null || !reported.Add(read.Member.Name + "|" + read.Method.ToDisplayString()))
-                {
-                    continue;
-                }
+                    var elsewhere = writes[read.Member].FirstOrDefault(w => !reach.Contains(w.Method)).Method;
+                    var writer = elsewhere ?? (read.Accumulates ? read.Method : null);
+                    if (writer is null || !members.Add(read.Member) || !reported.TryAdd((read.Location, handler.Name), true))
+                    {
+                        continue;
+                    }
 
-                var setIn = SymbolEqualityComparer.Default.Equals(writer, read.Method) ? $"an earlier request to '{writer.Name}'" : writer.Name;
-                context.ReportDiagnostic(Diagnostic.Create(Rule, read.Location, read.Member.Name, read.Method.Name, setIn));
+                    var setIn = reach.Contains(writer) ? $"an earlier request to '{handler.Name}'" : (writer.AssociatedSymbol ?? writer).Name;
+                    context.ReportDiagnostic(Diagnostic.Create(Rule, read.Location, read.Member.Name, handler.Name, setIn));
+                }
             }
         }
 
-        private HashSet<IMethodSymbol> PerRequestMethodsOf()
-        {
-            var result = new HashSet<IMethodSymbol>(type.GetMembers().OfType<IMethodSymbol>()
-                .Where(m => m.MethodKind == MethodKind.Constructor || (m.IsOverride && PerRequestMethods.Contains(m.Name))), SymbolEqualityComparer.Default);
+        private static bool AssignedBefore(Read read, IEnumerable<Write> writes, HashSet<IMethodSymbol> reach) =>
+            writes.Any(w => w.Change == Change.Assign && reach.Contains(w.Method)
+                && (!SymbolEqualityComparer.Default.Equals(w.Method, read.Method) || w.Location.SourceSpan.Start < read.Location.SourceSpan.Start));
 
-            var calls = _calls.ToList();
-            bool added;
-            do
+        private static HashSet<IMethodSymbol> Reach(IEnumerable<IMethodSymbol> roots, ILookup<ISymbol?, IMethodSymbol> calls)
+        {
+            var result = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
+            var pending = new Stack<IMethodSymbol>(roots);
+            while (pending.Count > 0)
             {
-                added = false;
-                foreach (var (caller, callee) in calls)
+                var method = pending.Pop();
+                if (!result.Add(method))
                 {
-                    if (result.Contains(caller.OriginalDefinition) && result.Add(callee.OriginalDefinition))
+                    continue;
+                }
+
+                foreach (var callee in calls[method])
+                {
+                    pending.Push(callee);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Operation actions only visit the component's own members, so inherited ones are walked here.</summary>
+        private void RecordBaseTypes(System.Threading.CancellationToken cancellation)
+        {
+            var inherited = _types.Where(t => !SymbolEqualityComparer.Default.Equals(t, _type.OriginalDefinition));
+            foreach (var method in inherited.SelectMany(t => t.GetMembers().OfType<IMethodSymbol>()))
+            {
+                foreach (var reference in method.DeclaringSyntaxReferences)
+                {
+                    var syntax = reference.GetSyntax(cancellation);
+#pragma warning disable RS1030 // No registered action gives operations for another type's members.
+                    var body = _compilation.GetSemanticModel(syntax.SyntaxTree).GetOperation(syntax, cancellation);
+#pragma warning restore RS1030
+                    foreach (var operation in body?.DescendantsAndSelf() ?? Enumerable.Empty<IOperation>())
                     {
-                        added = true;
+                        Record(operation, method, cancellation);
                     }
                 }
             }
-            while (added);
-
-            return result;
         }
     }
 }

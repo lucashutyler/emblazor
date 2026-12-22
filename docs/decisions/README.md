@@ -14,7 +14,7 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0006](0006-theme-adapter-stylesheets.md) | Themes may ship an adapter stylesheet for state styling |
 | [0007](0007-grid-client-and-server-modes.md) | EGrid works in client mode or server mode, decided by its parameters |
 | [0008](0008-test-runner-and-browsers.md) | Microsoft.Testing.Platform, and a configurable Chromium for browser tests |
-| [0009](0009-emb0001-handler-state-analyzer.md) | How EMB0001 decides what a handler is and which state is stale |
+| [0009](0009-emb0001-handler-state-analyzer.md) | How EMB0001 decides what a handler is and which state is stale (superseded by 0015) |
 | [0010](0010-static-preview.md) | A static preview answers actions in the browser |
 | [0011](0011-region-queries.md) | State kept in the URL updates one component with a region query |
 | [0012](0012-advanced-tools.md) | How the spreadsheet, document editor and presentation fit the invariants and the package |
@@ -23,3 +23,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0015](0015-handler-exceptions.md) | An exception in an action handler is answered by the action |
 | [0016](0016-actions-in-templates.md) | A server action in a grid or tree template fails at render time |
 | [0017](0017-action-forms-and-toasts-in-place.md) | Action forms and the toast region render in place, safely |
+| [0018](0018-analyzers.md) | Which mistakes get an analyzer, and how EMB0001 and EMB0002 decide |

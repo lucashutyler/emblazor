@@ -1,0 +1,9 @@
+@inherits EditorBase
+
+<EButton Name="select" OnClick="Select">Select</EButton>
+<EButton Name="next" OnClick="Next">Next</EButton>
+<EButton Name="save" OnClick="Save">Save</EButton>
+
+@code {
+    private void Next() => Page = 2;
+}

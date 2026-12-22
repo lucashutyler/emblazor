@@ -1,0 +1,31 @@
+<EButton Name="reload" OnClick="Reload">Reload</EButton>
+<EButton Name="save" OnClick="Save">Save</EButton>
+
+@code {
+    private AnalyzedPerson? person;
+    private readonly List<string> history = [];
+    private int quantity;
+
+    [Parameter] public int Id { get; set; }
+
+    protected override void OnInitialized() => Load();
+
+    private void Load()
+    {
+        person = new() { Id = Id };
+        history.Add(person.Name);
+        quantity = Id;
+    }
+
+    private void Reload()
+    {
+        person = new();
+        history.Add("reloaded");
+    }
+
+    private void Save()
+    {
+        quantity++;
+        Console.WriteLine(person!.Name + history.Count + quantity);
+    }
+}
