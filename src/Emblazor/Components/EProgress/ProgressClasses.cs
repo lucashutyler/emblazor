@@ -28,7 +28,7 @@ public sealed record ProgressClasses
         Header = "d-flex justify-content-between align-items-baseline gap-2 mb-1 small",
         Label = "fw-medium",
         Value = "text-body-secondary",
-        Bar = "progress w-100 p-0 border-0",
+        Bar = "progress e-bs-meter w-100 p-0 border-0",
     };
 
     internal static readonly ProgressClasses Tailwind = new()

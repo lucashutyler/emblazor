@@ -30,7 +30,7 @@ public sealed record CardClasses
 
     internal static readonly CardClasses Bootstrap = new()
     {
-        Root = "card",
+        Root = "card e-bs-card",
         Header = "card-body pb-0 e-bs-card-header",
         Title = "card-title h5 mb-0",
         Link = "stretched-link link-body-emphasis text-decoration-none",
