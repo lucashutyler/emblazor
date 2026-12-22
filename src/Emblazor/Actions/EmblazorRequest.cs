@@ -51,6 +51,8 @@ internal sealed partial class EmblazorRequest
         }
     }
 
+    public bool HasForm(string formName) => _formOwners.ContainsKey(formName);
+
     public void UnregisterForm(string formName) => _formOwners.Remove(formName);
 
     /// <summary>True for a string shaped like the ids <see cref="FormNameFor"/> produces.</summary>

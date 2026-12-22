@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
@@ -98,7 +100,42 @@ public sealed class ActionPipelineTests(SampleApp app)
         var response = await session.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("\"ok\":false", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("No form named 'ebutton-missing'", JsonDocument.Parse(body).RootElement.GetProperty("error").GetString());
+        Assert.DoesNotContain("antiforgery", body);
+    }
+
+    [Fact]
+    public async Task A_form_over_the_servers_limits_is_not_reported_as_an_antiforgery_failure()
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe");
+
+        var result = await session.ActionAsync("ebutton-hello", [.. Enumerable.Range(0, 1100).Select(i => ($"v.f{i}", "x"))]);
+
+        Assert.False(result.Ok);
+        Assert.Contains("too large", result.Error);
+        Assert.False(result.Json.TryGetProperty("code", out _));
+    }
+
+    [Fact]
+    public async Task A_handler_exception_is_recorded_on_the_requests_trace()
+    {
+        var traced = new ConcurrentQueue<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "Microsoft.AspNetCore",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = traced.Enqueue,
+        };
+        ActivitySource.AddActivityListener(listener);
+        var session = app.Open();
+        await session.GetAsync("/probe");
+
+        await session.ActionAsync("ebutton-boom");
+
+        Assert.Contains(traced, activity => activity.Status == ActivityStatusCode.Error
+            && activity.Events.Any(e => e.Tags.Any(tag => tag.Value is "Kaboom")));
     }
 
     [Fact]

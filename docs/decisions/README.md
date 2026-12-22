@@ -20,3 +20,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0012](0012-advanced-tools.md) | How the spreadsheet, document editor and presentation fit the invariants and the package |
 | [0013](0013-live-save-protocol.md) | Live saves are change sets, the last save wins, and a heartbeat syncs |
 | [0014](0014-the-name.md) | The name is Emblazor, and what carries it |
+| [0015](0015-handler-exceptions.md) | An exception in an action handler is answered by the action |
