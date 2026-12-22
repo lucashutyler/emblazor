@@ -92,7 +92,7 @@ public partial class EForm
         _validation = editContext.EnableDataAnnotationsValidation(Services);
         if (_context is null)
         {
-            _context = new EFormContext(editContext, Strings);
+            _context = new EFormContext(editContext, Strings, Services);
         }
         else
         {

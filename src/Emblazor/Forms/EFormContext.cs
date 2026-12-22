@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Emblazor.Actions;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -29,8 +30,11 @@ internal sealed class EFormContext
     private readonly HashSet<FieldIdentifier> _conversionFailures = [];
     private ValidationMessageStore _store;
 
-    public EFormContext(EditContext editContext, EmblazorStrings strings)
+    private readonly IServiceProvider _services;
+
+    public EFormContext(EditContext editContext, EmblazorStrings strings, IServiceProvider services)
     {
+        _services = services;
         EditContext = editContext;
         Strings = strings;
         _store = new ValidationMessageStore(editContext);
@@ -102,7 +106,37 @@ internal sealed class EFormContext
         EditContext.Validate();
         await Task.CompletedTask;
 #endif
+        ValidateNestedModels();
         return !HasErrors;
+    }
+
+    // DataAnnotations validates the form's model only, not the objects a field reaches through it.
+    private void ValidateNestedModels()
+    {
+        var nested = _fields.Values
+            .Where(f => !f.Disabled)
+            .Select(f => f.Identifier.Model)
+            .Where(model => model != EditContext.Model && model is not IComponent)
+            .Distinct(ReferenceEqualityComparer.Instance);
+        foreach (var model in nested)
+        {
+            var results = new List<ValidationResult>();
+            Validator.TryValidateObject(model, new ValidationContext(model, _services, items: null), results, validateAllProperties: true);
+            foreach (var result in results)
+            {
+                var message = result.ErrorMessage ?? Strings.InvalidValue;
+                foreach (var member in result.MemberNames.DefaultIfEmpty(""))
+                {
+                    var field = new FieldIdentifier(model, member);
+                    if (!_conversionFailures.Contains(field) && !EditContext.GetValidationMessages(field).Contains(message))
+                    {
+                        _store.Add(field, message);
+                    }
+                }
+            }
+        }
+
+        EditContext.NotifyValidationStateChanged();
     }
 
     public void AddError(FieldIdentifier field, string message)
