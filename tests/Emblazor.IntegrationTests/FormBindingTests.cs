@@ -41,4 +41,19 @@ public sealed class FormBindingTests(SampleApp app)
         Assert.True(result.Ok, result.Body);
         Assert.Contains("Ordered Lamp to Oslo", result.Body);
     }
+
+    [Fact]
+    public async Task A_valid_submission_without_javascript_redirects_back_to_a_cleared_form()
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/add-another?list=open");
+
+        var response = await session.PlainPostAsync("eform-add", ("Input.Title", "Lamp"));
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal("/probe/add-another?list=open", response.Headers.Location?.PathAndQuery);
+        var next = await session.GetAsync("/probe/add-another?list=open");
+        Assert.Contains("Added Lamp", next);
+        Assert.DoesNotContain("value=\"Lamp\"", next);
+    }
 }

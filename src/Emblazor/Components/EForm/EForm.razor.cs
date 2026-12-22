@@ -8,7 +8,8 @@ namespace Emblazor;
 
 /// <summary>
 /// A form whose fields bind and validate on the server. With JavaScript it submits in the background and
-/// shows field errors in place; without, it posts normally and the page renders the errors.
+/// shows field errors in place; without, it posts normally, and the page renders the errors or redirects back
+/// to itself after a valid submit.
 /// </summary>
 /// <remarks>
 /// Not generic, like Blazor's EditForm: Razor can't infer a component's type parameter through a method-group
@@ -32,7 +33,10 @@ public partial class EForm
     /// <summary>Runs on the server after the posted values bind and validate. Add errors to the submission to reject it.</summary>
     [Parameter] public EventCallback<FormSubmission> OnValidSubmit { get; set; }
 
-    /// <summary>Clears the fields after a successful background submit, e.g. for "add another" forms.</summary>
+    /// <summary>
+    /// Clears the fields after a successful background submit, e.g. for "add another" forms. Without JavaScript,
+    /// the redirect after a valid submit always shows the fields as the model then has them.
+    /// </summary>
     [Parameter] public bool ResetOnSuccess { get; set; }
 
     [Parameter] public FormClasses? Classes { get; set; }
@@ -40,6 +44,8 @@ public partial class EForm
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     [CascadingParameter] private UnreachableContent? UnreachableFrom { get; set; }
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
@@ -133,6 +139,14 @@ public partial class EForm
         if (PageRequest.IsAction)
         {
             PageRequest.SetResult(Context.HasErrors ? ActionResponse.Invalid(Context.ErrorsByName()) : ActionResponse.Success());
+            return;
+        }
+
+        // Post/redirect/get, so a refresh doesn't submit again and the next page's fields start from the model.
+        var alreadyRedirecting = http.Response.StatusCode is >= 300 and < 400;
+        if (!Context.HasErrors && !alreadyRedirecting)
+        {
+            Navigation.Refresh();
         }
     }
 
