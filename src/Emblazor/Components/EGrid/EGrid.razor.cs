@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq.Expressions;
 using Emblazor.Actions;
 using Emblazor.Binding;
+using Emblazor.Rendering;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
@@ -153,6 +154,8 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
             return Task.CompletedTask;
         }
 
+        MarkupOrder.Sort(this, _columns);
+        MarkupOrder.Sort(this, _rowActions);
         _query = GridQuery.Parse(Navigation.Uri, QueryPrefix);
         return LoadRowsAsync();
     }
