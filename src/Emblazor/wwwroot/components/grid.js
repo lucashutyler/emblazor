@@ -7,6 +7,42 @@ import { showToast } from '../core/toast.js';
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
+function readNumber(term, { decimal, group, currency, percent }) {
+    const isPercent = term.includes(percent);
+    let text = term.replaceAll(currency.toLocaleLowerCase(), '').replaceAll(percent, '').replace(/\s/g, '');
+    if (group.trim()) {
+        text = text.replaceAll(group, '');
+    }
+    const negative = /^\(.*\)$/.test(text);
+    text = text.replace(/[()]/g, '').replace(decimal, '.').replace('−', '-');
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)) {
+        return null;
+    }
+    const number = Number(text) * (negative ? -1 : 1);
+    return isPercent ? number / 100 : number;
+}
+
+// The start of the ISO form of the date or date and time typed, which every time on it starts with too.
+function readDate(term, { order }) {
+    const match = /^(\d{1,4})\D+(\d{1,2})\D+(\d{1,4})\.?(?:(?:\s+|t)(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?$/.exec(term);
+    if (!match) {
+        return null;
+    }
+    const [, first, second, third, hour, minute, seconds, half] = match;
+    const parts = { [order[0]]: first, [order[1]]: second, [order[2]]: third };
+    if (first.length === 4) {
+        Object.assign(parts, { y: first, m: second, d: third });
+    }
+    const year = parts.y.length <= 2 ? Number(parts.y) + (Number(parts.y) < 50 ? 2000 : 1900) : Number(parts.y);
+    const two = value => String(value).padStart(2, '0');
+    let iso = `${String(year).padStart(4, '0')}-${two(parts.m)}-${two(parts.d)}`;
+    if (hour !== undefined) {
+        const hours = half ? (Number(hour) % 12) + (half === 'pm' ? 12 : 0) : Number(hour);
+        iso += `T${two(hours)}:${minute}${seconds ? `:${seconds}` : ''}`;
+    }
+    return iso;
+}
+
 /**
  * EGrid: client-side sort and filter for loaded rows, server queries that swap in just the grid for paged grids
  * (URL kept in sync either way), inline editing, selection, row actions, column layout (remembered in
@@ -200,14 +236,36 @@ export function init(root) {
         return (cell?.dataset.eText ?? cell?.textContent ?? '').trim().toLocaleLowerCase();
     }
 
+    // Text matches anywhere in the cell. Numbers and dates match the whole value, typed as the cell shows it or
+    // as its culture writes it: the rules the server applies to a paged grid.
+    function matcher(input) {
+        const col = input.dataset.eFilter;
+        const term = input.value.trim().toLocaleLowerCase();
+        const syntax = input.dataset.eSyntax && JSON.parse(input.dataset.eSyntax);
+        if (!syntax) {
+            return row => cellText(row, col).includes(term);
+        }
+        const wanted = syntax.kind === 'number' ? readNumber(term, syntax) : readDate(term, syntax);
+        return row => {
+            if (cellText(row, col) === term) {
+                return true;
+            }
+            const values = cellOf(row, col)?.dataset.eMatch?.split('|') ?? [];
+            if (wanted === null) {
+                return false;
+            }
+            return syntax.kind === 'number'
+                ? values.some(value => value !== '' && Math.abs(Number(value) - wanted) <= 1e-9 * Math.max(1, Math.abs(wanted)))
+                : values.some(value => value.startsWith(wanted));
+        };
+    }
+
     function applyFilters() {
-        const terms = filterInputs()
-            .map(input => ({ col: input.dataset.eFilter, term: input.value.trim().toLocaleLowerCase() }))
-            .filter(f => f.term);
+        const terms = filterInputs().filter(input => input.value.trim()).map(matcher);
         let shown = 0;
         const rows = dataRows();
         for (const row of rows) {
-            const visible = terms.every(f => cellText(row, f.col).includes(f.term));
+            const visible = terms.every(matches => matches(row));
             row.hidden = !visible;
             shown += visible ? 1 : 0;
         }
@@ -425,6 +483,10 @@ export function init(root) {
         const oldSort = cell.dataset.eSort;
         endEdit(state, templated ? state.original : [document.createTextNode(displayFor(editor, value))]);
         cell.dataset.eValue = value;
+        const oldMatch = cell.dataset.eMatch;
+        if (oldMatch !== undefined) {
+            cell.dataset.eMatch = value;
+        }
         if (oldSort !== undefined) {
             cell.dataset.eSort = sortValueFor(editor, value);
         }
@@ -452,6 +514,9 @@ export function init(root) {
                     target.textContent = update.display;
                 }
                 target.dataset.eValue = update.value ?? '';
+                if (target.hasAttribute('data-e-match')) {
+                    target.dataset.eMatch = update.value ?? '';
+                }
                 if (target.hasAttribute('data-e-sort') && update.sort !== null && update.sort !== undefined) {
                     target.dataset.eSort = update.sort;
                 }
@@ -466,6 +531,9 @@ export function init(root) {
 
         endEdit(state, state.original);
         cell.dataset.eValue = state.oldValue;
+        if (oldMatch !== undefined) {
+            cell.dataset.eMatch = oldMatch;
+        }
         if (oldSort !== undefined) {
             cell.dataset.eSort = oldSort;
         }

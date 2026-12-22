@@ -238,7 +238,8 @@ public partial class EGrid<TItem> : EmblazorComponentBase, IRowActionHost
             {
                 _rows = await MaterializeAsync(SortedByColumn(Items, sortColumn, descending), cancellation);
                 _totalItems = _rows.Count;
-                _filteredOut = _rows.Select(row => !filters.All(f => f.Column.DisplayText(row).Contains(f.Term, StringComparison.CurrentCultureIgnoreCase))).ToArray();
+                var matchers = filters.Select(f => f.Column.Matcher(f.Term)).ToArray();
+                _filteredOut = _rows.Select(row => !matchers.All(matches => matches(row))).ToArray();
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

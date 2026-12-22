@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Emblazor.Binding;
 using Microsoft.Extensions.Options;
@@ -65,6 +66,81 @@ public abstract partial class EColumnBase<TItem> : ComponentBase, IDisposable
     internal abstract string DisplayText(TItem item);
 
     internal virtual string? SortValue(TItem item) => null;
+
+    /// <summary>The type and value a filter compares, when it's a number or date column.</summary>
+    internal virtual Type? FilterType => null;
+
+    internal virtual string? FilterFormat => null;
+
+    internal virtual object? FilterValue(TItem item) => null;
+
+    private bool IsRanged => FilterType is { } type && (GridFilterTerm.IsNumber(type) || GridFilterTerm.IsDate(type));
+
+    /// <summary>Whether a loaded row passes this column's filter, the same way the browser decides it.</summary>
+    internal Func<TItem, bool> Matcher(string term)
+    {
+        if (!IsRanged)
+        {
+            return item => DisplayText(item).Contains(term, StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        var ranges = GridFilterTerm.Parse(term, FilterType!, FilterFormat)!;
+        return item => DisplayText(item).Equals(term, StringComparison.CurrentCultureIgnoreCase)
+            || ranges.Any(range => range.Contains(FilterValue(item)));
+    }
+
+    /// <summary>The value the browser compares a typed number or date with.</summary>
+    internal string? MatchValue(TItem item)
+    {
+        if (!IsRanged)
+        {
+            return null;
+        }
+
+        var value = FilterValue(item);
+        if (value is null)
+        {
+            return "";
+        }
+
+        var invariant = CultureInfo.InvariantCulture;
+        return value switch
+        {
+            DateOnly date => date.ToString("yyyy-MM-dd", invariant),
+            DateTime time => time.ToString("yyyy-MM-ddTHH:mm:ss", invariant),
+            DateTimeOffset time => time.ToString("yyyy-MM-ddTHH:mm:ss", invariant),
+            _ => GridFilterTerm.Shown(value, FilterFormat) is { } shown
+                ? string.Create(invariant, $"{value}|{shown}")
+                : Convert.ToString(value, invariant),
+        };
+    }
+
+    /// <summary>How the browser reads a term typed for this column, as JSON. Null when it compares text.</summary>
+    internal string? FilterSyntax()
+    {
+        if (!IsRanged)
+        {
+            return null;
+        }
+
+        var culture = CultureInfo.CurrentCulture;
+        if (GridFilterTerm.IsDate(FilterType!))
+        {
+            var pattern = culture.DateTimeFormat.ShortDatePattern;
+            var order = new string([.. "dMy".OrderBy(part => pattern.IndexOf(part, StringComparison.Ordinal))]);
+            return JsonSerializer.Serialize(new { kind = "date", order = order.ToLowerInvariant() });
+        }
+
+        var numbers = culture.NumberFormat;
+        return JsonSerializer.Serialize(new
+        {
+            kind = "number",
+            @decimal = numbers.NumberDecimalSeparator,
+            group = numbers.NumberGroupSeparator,
+            currency = numbers.CurrencySymbol,
+            percent = numbers.PercentSymbol,
+        });
+    }
 
     /// <summary>The cell's raw value for editors and CSV export.</summary>
     internal virtual string? RawValue(TItem item) => null;

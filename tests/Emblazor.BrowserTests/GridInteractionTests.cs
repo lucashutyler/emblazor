@@ -305,4 +305,33 @@ public sealed class GridInteractionTests(SampleServer server)
         Assert.Equal(["Department", "Id", "Name"], await ColumnsOf(page.Locator($"{Lab} tbody tr[data-e-key]").First));
         Assert.Equal(resized, (await name.BoundingBoxAsync())!.Width, 2.0);
     }
+
+    [Theory]
+    [InlineData("Price", "1,50", "1")]
+    [InlineData("Price", "1.234", "2")]
+    [InlineData("Price", "1234,4", "2")]
+    [InlineData("Price", "1.234 €", "2")]
+    [InlineData("Price", "1234", "2")]
+    [InlineData("Price", "123", "")]
+    [InlineData("On", "01.03.2024", "1")]
+    [InlineData("On", "1.3.2024", "1")]
+    [InlineData("On", "2024-03-11", "3")]
+    public async Task Loaded_and_paged_grids_match_the_same_rows_for_a_term_in_the_current_culture(string column, string term, string expected)
+    {
+        var page = await server.OpenAsync("/probe/grid-filters");
+
+        foreach (var grid in new[] { "egrid-loaded", "egrid-paged" })
+        {
+            var filter = page.Locator($"[data-e-id='{grid}'] [data-e-filter='{column}']");
+            await filter.FillAsync(term);
+            await filter.PressAsync("Enter");
+
+            var ids = page.Locator($"[data-e-id='{grid}'] tbody tr[data-e-key]:not([hidden])");
+            await Expect(ids).ToHaveCountAsync(expected.Length);
+            if (expected.Length > 0)
+            {
+                await Expect(ids).ToHaveAttributeAsync("data-e-key", expected);
+            }
+        }
+    }
 }

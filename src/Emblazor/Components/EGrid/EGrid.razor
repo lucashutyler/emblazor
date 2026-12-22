@@ -146,7 +146,8 @@
                                         {
                                             <input type="search" class="@Slot(theme.FilterInput, Classes?.FilterInput)" name="@_query.FilterKey(column.ColumnName)"
                                                    form="@FilterFormId" value="@_query.Filters.GetValueOrDefault(column.ColumnName)" autocomplete="off"
-                                                   aria-label="@string.Format(Strings.FilterBy, column.HeaderText)" data-e-filter="@column.ColumnName" />
+                                                   aria-label="@string.Format(Strings.FilterBy, column.HeaderText)" data-e-filter="@column.ColumnName"
+                                                   data-e-syntax="@(IsClientMode ? column.FilterSyntax() : null)" />
                                         }
                                     </td>
                                 }
@@ -286,6 +287,7 @@
                     data-e-sort="@(column.CanSort ? column.SortValue(item) : null)"
                     data-e-value="@(column.IsEditable || Exportable ? column.RawValue(item) : null)"
                     data-e-text="@(column.HasTemplate && column.CanFilter ? column.DisplayText(item) : null)"
+                    data-e-match="@(IsClientMode && column.CanFilter ? column.MatchValue(item) : null)"
                     data-e-editable="@column.IsEditable" data-e-template="@column.HasTemplate" tabindex="@(IsInteractiveGrid ? "-1" : null)"
                     aria-readonly="@(HasEditing && !column.IsEditable ? "true" : null)">
                     @column.CellContent(item)

@@ -29,6 +29,11 @@ public sealed class ETemplateColumn<TItem> : EColumnBase<TItem>
 
     internal override string SortType => _sortExpression is null ? "text" : SortTypeFor(_sortExpression.ReturnType);
 
+    internal override Type? FilterType =>
+        _sortExpression is null ? null : Nullable.GetUnderlyingType(_sortExpression.ReturnType) ?? _sortExpression.ReturnType;
+
+    internal override object? FilterValue(TItem item) => _sortValue?.Invoke(item);
+
     protected override void OnParametersSet()
     {
         if (string.IsNullOrEmpty(ColumnName))

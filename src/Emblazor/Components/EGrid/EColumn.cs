@@ -79,13 +79,19 @@ public sealed class EColumn<TItem, TValue> : EColumnBase<TItem>, IGridEditor
 
     internal override string? SortValue(TItem item) => SortValueOf(_path.Getter(item));
 
+    internal override Type? FilterType => UnderlyingType;
+
+    internal override string? FilterFormat => Format;
+
+    internal override object? FilterValue(TItem item) => _path.Getter(item);
+
     internal override string? RawValue(TItem item) => ValueConverter.ToInputValue(_path.Getter(item));
 
     internal override IQueryable<TItem> ApplySort(IQueryable<TItem> source, bool descending, bool thenBy) =>
         GridExpressions.Sort(source, Field, descending, thenBy);
 
     internal override IQueryable<TItem> ApplyFilter(IQueryable<TItem> source, string term) =>
-        GridExpressions.Filter(source, Field, term, Strings);
+        GridExpressions.Filter(source, Field, term, Strings, Format);
 
     internal override bool TryConvert(string? input, out object? value) => ValueConverter.TryConvert(input, typeof(TValue), out value);
 
