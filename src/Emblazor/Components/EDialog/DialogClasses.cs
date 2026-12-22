@@ -3,7 +3,7 @@ namespace Emblazor;
 public sealed record DialogClasses
 {
     public string? Root { get; init; }
-    public string? Content { get; init; }
+    public string? Panel { get; init; }
     public string? Header { get; init; }
     public string? Title { get; init; }
     public string? Description { get; init; }
@@ -14,7 +14,7 @@ public sealed record DialogClasses
     internal static readonly DialogClasses Default = new()
     {
         Root = "e-dialog",
-        Content = "e-dialog__content",
+        Panel = "e-dialog__content",
         Header = "e-dialog__header",
         Title = "e-dialog__title",
         Description = "e-dialog__description",
@@ -26,7 +26,7 @@ public sealed record DialogClasses
     internal static readonly DialogClasses Bootstrap = new()
     {
         Root = "e-bs-dialog border-0 p-0 bg-transparent",
-        Content = "modal-content shadow",
+        Panel = "modal-content shadow",
         Header = "modal-header",
         Title = "modal-title fs-5",
         Description = "text-body-secondary small mb-0",
@@ -38,7 +38,7 @@ public sealed record DialogClasses
     internal static readonly DialogClasses Tailwind = new()
     {
         Root = "m-auto w-full max-w-lg rounded-xl bg-transparent p-0 backdrop:bg-black/50 backdrop:backdrop-blur-[1px]",
-        Content = "relative flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100",
+        Panel = "relative flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100",
         Header = "flex flex-col gap-1.5 pr-8",
         Title = "text-lg font-semibold leading-none",
         Description = "text-sm text-zinc-500 dark:text-zinc-400",
@@ -50,7 +50,7 @@ public sealed record DialogClasses
     internal static readonly DialogClasses Shadcn = new()
     {
         Root = "m-auto w-full max-w-lg rounded-lg bg-transparent p-0 backdrop:bg-black/50",
-        Content = "relative grid gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg",
+        Panel = "relative grid gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg",
         Header = "flex flex-col gap-2 text-center sm:text-left pr-8",
         Title = "text-lg leading-none font-semibold",
         Description = "text-muted-foreground text-sm",

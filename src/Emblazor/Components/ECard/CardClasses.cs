@@ -43,7 +43,7 @@ public sealed record CardClasses
     internal static readonly CardClasses Tailwind = new()
     {
         Root = "flex flex-col gap-6 rounded-xl border border-zinc-200 bg-white py-6 text-zinc-900 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 data-[interactive]:transition-shadow data-[interactive]:hover:shadow-md",
-        Header = "grid auto-rows-min items-start justify-items-start gap-1.5 px-6 has-data-[e-card-actions]:grid-cols-[1fr_auto]",
+        Header = "grid auto-rows-min items-start justify-items-start gap-1.5 px-6 data-[actions]:grid-cols-[1fr_auto]",
         Title = "text-base leading-snug font-semibold",
         Link = "outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-blue-600",
         Description = "text-sm text-zinc-500 dark:text-zinc-400",
@@ -55,7 +55,7 @@ public sealed record CardClasses
     internal static readonly CardClasses Shadcn = new()
     {
         Root = "flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm data-[interactive]:transition-colors data-[interactive]:hover:bg-accent/50",
-        Header = "grid auto-rows-min items-start justify-items-start gap-1.5 px-6 has-data-[e-card-actions]:grid-cols-[1fr_auto]",
+        Header = "grid auto-rows-min items-start justify-items-start gap-1.5 px-6 data-[actions]:grid-cols-[1fr_auto]",
         Title = "leading-none font-semibold",
         Link = "outline-none focus-visible:after:rounded-xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50",
         Description = "text-sm text-muted-foreground",

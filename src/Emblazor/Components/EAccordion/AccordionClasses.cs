@@ -19,7 +19,7 @@ public sealed record AccordionClasses
     /// <summary>The chevron in the trigger. It points down.</summary>
     public string? Chevron { get; init; }
 
-    public string? Content { get; init; }
+    public string? Panel { get; init; }
 
     internal static readonly AccordionClasses Default = new()
     {
@@ -28,7 +28,7 @@ public sealed record AccordionClasses
         Trigger = "e-accordion__trigger",
         Title = "e-accordion__title",
         Chevron = "e-accordion__chevron",
-        Content = "e-accordion__content",
+        Panel = "e-accordion__content",
     };
 
     internal static readonly AccordionClasses Bootstrap = new()
@@ -38,7 +38,7 @@ public sealed record AccordionClasses
         Trigger = "accordion-button",
         Title = "",
         Chevron = "d-none",
-        Content = "accordion-body",
+        Panel = "accordion-body",
     };
 
     internal static readonly AccordionClasses Tailwind = new()
@@ -48,7 +48,7 @@ public sealed record AccordionClasses
         Trigger = "flex cursor-pointer select-none items-center justify-between gap-4 px-4 py-3 text-sm font-medium hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 dark:hover:bg-zinc-800/60",
         Title = "text-left",
         Chevron = "size-4 shrink-0 text-zinc-500 transition-transform duration-200 [[open]>summary>&]:rotate-180 dark:text-zinc-400",
-        Content = "px-4 pb-4 text-sm text-zinc-600 dark:text-zinc-400",
+        Panel = "px-4 pb-4 text-sm text-zinc-600 dark:text-zinc-400",
     };
 
     internal static readonly AccordionClasses Shadcn = new()
@@ -58,7 +58,7 @@ public sealed record AccordionClasses
         Trigger = "flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-md py-4 text-left text-sm font-medium transition-all outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50",
         Title = "",
         Chevron = "pointer-events-none size-4 shrink-0 translate-y-0.5 text-muted-foreground transition-transform duration-200 [[open]>summary>&]:rotate-180",
-        Content = "pt-0 pb-4 text-sm",
+        Panel = "pt-0 pb-4 text-sm",
     };
 }
 

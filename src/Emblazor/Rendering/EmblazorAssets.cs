@@ -122,7 +122,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.AddAttribute(11, "class", classes.Content);
 
         builder.OpenElement(20, "span");
-        builder.AddAttribute(21, "class", classes.Message);
+        builder.AddAttribute(21, "class", classes.Description);
         builder.OpenElement(22, "strong");
         builder.AddAttribute(23, "class", classes.Title);
         builder.AddAttribute(24, "data-e-slot", "title");
@@ -163,7 +163,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
 
         builder.OpenElement(10, "form");
         builder.AddAttribute(11, "method", "dialog");
-        builder.AddAttribute(12, "class", dialog.Content);
+        builder.AddAttribute(12, "class", dialog.Panel);
 
         builder.OpenElement(20, "div");
         builder.AddAttribute(21, "class", dialog.Header);

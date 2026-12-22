@@ -20,7 +20,7 @@ else
             commandfor="@(OpenDialog is null ? null : EDialog.IdFor(OpenDialog))" command="@(OpenDialog is null ? null : "show-modal")"
             data-e="@(HasAction || Confirm is not null ? "button" : null)" data-e-confirm="@Confirm" data-e-confirm-title="@ConfirmTitle"
             data-e-confirm-danger="@(Variant == ButtonVariant.Danger)" data-variant="@VariantName">
-        <span class="@Theme.Button.Spinner" data-e-spinner aria-hidden="true"></span>
+        <span class="@Slot(Theme.Button.Spinner, Classes?.Spinner)" data-e-spinner aria-hidden="true"></span>
         @ChildContent
     </button>
 }

@@ -3,28 +3,28 @@
 
 @EmblazorAssetsFragment
 @StandaloneActionForm
-<div class="@FieldRootClass(Theme.TextField.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
+<div class="@FieldRootClass(Theme.TextField.Root ?? Theme.Field.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
      data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
     @if (EffectiveLabel is not null)
     {
-        <label for="@InputId" class="@Slot(Theme.TextField.Label, Classes?.Label)">
+        <label for="@InputId" class="@Slot(Theme.TextField.Label ?? Theme.Field.Label, Classes?.Label)">
             @EffectiveLabel@if (IsRequired)
             {
-                <span class="@Slot(Theme.TextField.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                <span class="@Slot(Theme.TextField.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
             }
         </label>
     }
     @if (Prefix is not null || Suffix is not null)
     {
-        <div class="@Slot(Theme.TextField.Group, Classes?.Group)">
+        <div class="@Slot(Theme.TextField.Group ?? Theme.Field.Group, Classes?.Group)">
             @if (Prefix is not null)
             {
-                <span class="@Slot(Theme.TextField.Adornment, Classes?.Adornment)">@Prefix</span>
+                <span class="@Slot(Theme.TextField.Adornment ?? Theme.Field.Adornment, Classes?.Adornment)">@Prefix</span>
             }
             @Control
             @if (Suffix is not null)
             {
-                <span class="@Slot(Theme.TextField.Adornment, Classes?.Adornment)">@Suffix</span>
+                <span class="@Slot(Theme.TextField.Adornment ?? Theme.Field.Adornment, Classes?.Adornment)">@Suffix</span>
             }
         </div>
     }
@@ -34,9 +34,9 @@
     }
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(Theme.TextField.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(Theme.TextField.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(Theme.TextField.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    <p id="@ErrorId" class="@Slot(Theme.TextField.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
     @if (HasStandaloneAction)
     {
         <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
@@ -78,8 +78,8 @@
     private RenderFragment Control => IsMultiline
         ? @<textarea @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" rows="@Rows"
                      placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
-                     aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Textarea, Classes?.Textarea), InputExtraClass)">@CurrentInputValue</textarea>
+                     aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Textarea ?? Theme.Field.Textarea, Classes?.Textarea), InputExtraClass)">@CurrentInputValue</textarea>
         : @<input @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="@InputType"
                   value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
-                  aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Input, Classes?.Input), InputExtraClass)" />;
+                  aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />;
 }

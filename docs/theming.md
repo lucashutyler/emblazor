@@ -139,6 +139,27 @@ builder.Services.AddEmblazor(options => options.Theme = theme);
 If you change Tailwind classes this way, Tailwind won't find them in the manifest. Put the new classes somewhere
 Tailwind scans (the C# file that defines the theme works, since Tailwind reads `.cs` files in your project).
 
+### Fields, buttons and variants
+
+`Field` holds what every field shares (`Label`, `Hint`, `Error`, `Input` and the rest), so one change restyles them all.
+A field's own record sets one of these only where that field differs, and then it replaces the shared one:
+
+```csharp
+var theme = EmblazorThemes.Default with
+{
+    Field = EmblazorThemes.Default.Field with { Label = "acme-label" },
+};
+```
+
+Buttons inside components (grid toolbar and row actions, stepper Back and Next, a tree's Save, a menu's trigger) are
+built from `Button`, so restyling `Button` reaches them. The component's own slot, such as `GridClasses.ToolbarButton`,
+only adds to that.
+
+`ButtonClasses.Variant(...)` and `Size(...)`, `BadgeClasses.Variant(...)`, `SpinnerClasses.Size(...)` and `Level(...)` on
+alerts and toasts give you the slot for an enum value, for markup of your own that should match.
+
+`EAccordionItem`, `ENavLink`, `ENavGroup` and `EMenuItem` take their parent's classes record as their own `Classes`.
+
 ### Writing your own theme
 
 Start from the closest built-in theme and replace what you need; everything you don't replace keeps that theme's
@@ -168,7 +189,10 @@ it can't be done with class variants.
 
 ## Styling state
 
-State is always an attribute, so any CSS approach can style it:
+State is always an attribute, so any CSS approach can style it. These attributes, your slot classes,
+`data-e="<component>"` on a component's root and `data-e-glyph` on a text glyph are what a theme may rely on; other
+`data-e-*` attributes belong to the runtime and may change
+([ADR 0031](decisions/0031-slot-and-state-vocabulary.md)).
 
 | Attribute | Where | Meaning |
 |-----------|-------|---------|
@@ -189,6 +213,9 @@ State is always an attribute, so any CSS approach can style it:
 | `aria-current="page"` | navigation, pagination | Current item |
 | `data-variant` | buttons, badges | The chosen variant |
 | `data-level` | alerts, toasts | Info, success, warning or error |
+| `data-align` | grid cells and headers | Column alignment |
+| `data-command` | editor toolbar buttons | Which command the button runs |
+| `data-actions` | card headers | The header has actions |
 
 ```css
 /* Plain CSS */

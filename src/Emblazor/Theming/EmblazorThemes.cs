@@ -8,6 +8,7 @@ public static class EmblazorThemes
     {
         Name = "default",
         Button = ButtonClasses.Default,
+        Field = FieldClasses.Default,
         Dialog = DialogClasses.Default,
         Toast = ToastClasses.Default,
         Form = FormClasses.Default,
@@ -50,6 +51,7 @@ public static class EmblazorThemes
         Name = "bootstrap",
         Stylesheet = "_content/Emblazor/themes/bootstrap.css",
         Button = ButtonClasses.Bootstrap,
+        Field = FieldClasses.Bootstrap,
         Dialog = DialogClasses.Bootstrap,
         Toast = ToastClasses.Bootstrap,
         Form = FormClasses.Bootstrap,
@@ -91,6 +93,7 @@ public static class EmblazorThemes
     {
         Name = "tailwind",
         Button = ButtonClasses.Tailwind,
+        Field = FieldClasses.Tailwind,
         Dialog = DialogClasses.Tailwind,
         Toast = ToastClasses.Tailwind,
         Form = FormClasses.Tailwind,
@@ -132,6 +135,7 @@ public static class EmblazorThemes
     {
         Name = "shadcn",
         Button = ButtonClasses.Shadcn,
+        Field = FieldClasses.Shadcn,
         Dialog = DialogClasses.Shadcn,
         Toast = ToastClasses.Shadcn,
         Form = FormClasses.Shadcn,

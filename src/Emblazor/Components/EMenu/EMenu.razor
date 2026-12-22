@@ -5,7 +5,7 @@
 <div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Root, Classes?.Root)" data-e="menu">
     <button type="button" id="@_triggerId" class="@TriggerClass" popovertarget="@_contentId" aria-haspopup="menu" aria-controls="@_contentId"
             aria-label="@AriaLabel" data-variant="@Variant.ToString().ToLowerInvariant()" data-e-menu-trigger>
-        <span class="@Theme.Button.Spinner" data-e-spinner aria-hidden="true"></span>
+        <span class="@Slot(Theme.Button.Spinner, Classes?.Spinner)" data-e-spinner aria-hidden="true"></span>
         @if (Trigger is not null)
         {
             @Trigger
@@ -13,11 +13,11 @@
         else
         {
             @Text
-            <svg class="@Slot(Theme.Menu.Caret, Classes?.Caret)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            <svg class="@Slot(Theme.Menu.Chevron, Classes?.Chevron)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
         }
     </button>
-    <div id="@_contentId" popover class="@Slot(Theme.Menu.Content, Classes?.Content)" role="menu" aria-labelledby="@_triggerId"
+    <div id="@_contentId" popover class="@Slot(Theme.Menu.Popup, Classes?.Popup)" role="menu" aria-labelledby="@_triggerId"
          data-e-popover data-e-menu-content>
         <CascadingValue Value="this" IsFixed="true">
             @ChildContent

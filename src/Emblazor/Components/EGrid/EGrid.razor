@@ -43,7 +43,7 @@
                     @Toolbar
                     @if (ColumnPicker)
                     {
-                        <button type="button" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)" popovertarget="@PickerId" hidden data-e-columns-button>@Strings.Columns</button>
+                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" popovertarget="@PickerId" hidden data-e-columns-button>@Strings.Columns</button>
                         <div id="@PickerId" popover class="@Slot(theme.ColumnPicker, Classes?.ColumnPicker)" data-e-popover role="group" aria-label="@Strings.Columns">
                             @foreach (var column in _columns)
                             {
@@ -56,11 +56,11 @@
                     }
                     @if (Exportable)
                     {
-                        <button type="button" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-export>@Strings.ExportCsv</button>
+                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-export>@Strings.ExportCsv</button>
                     }
                     @if (ColumnPicker || ResizableColumns || ReorderableColumns)
                     {
-                        <button type="button" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-reset-layout>@Strings.ResetColumns</button>
+                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-reset-layout>@Strings.ResetColumns</button>
                     }
                 </div>
             }
@@ -162,7 +162,7 @@
                     <tbody class="@Slot(theme.Body, Classes?.Body)" data-e-body>
                         @if (_loadError is not null)
                         {
-                            <tr data-e-empty>
+                            <tr class="@Slot(theme.EmptyRow, Classes?.EmptyRow)" data-e-empty>
                                 <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
                                     @if (ErrorContent is not null)
                                     {
@@ -170,14 +170,14 @@
                                     }
                                     else
                                     {
-                                        <div class="@Slot(theme.Error, Classes?.Error)" role="alert">@Strings.LoadError</div>
+                                        <div class="@Slot(theme.LoadError, Classes?.LoadError)" role="alert">@Strings.LoadError</div>
                                     }
                                 </td>
                             </tr>
                         }
                         else if (_rows.Count == 0)
                         {
-                            <tr data-e-empty>
+                            <tr class="@Slot(theme.EmptyRow, Classes?.EmptyRow)" data-e-empty>
                                 <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
                                     @if (EmptyContent is not null)
                                     {
@@ -199,7 +199,7 @@
 
                             @if (IsClientMode && HasFilters)
                             {
-                                <tr data-e-no-matches hidden="@(!_filteredOut.All(hidden => hidden))">
+                                <tr class="@Slot(theme.NoMatchesRow, Classes?.NoMatchesRow)" data-e-no-matches hidden="@(!_filteredOut.All(hidden => hidden))">
                                     <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">@Strings.NoMatches</td>
                                 </tr>
                             }
@@ -213,14 +213,14 @@
                       data-e-format="@(IsClientMode ? Strings.RowsShown : null)" data-e-format-all="@(IsClientMode ? Strings.RowCount : null)">@Summary()</span>
                 @if (PageSize is { } pageSize && _totalItems > pageSize)
                 {
-                    <EPagination Page="_page" PageSize="pageSize" TotalItems="_totalItems" QueryKey="@_query.PageKey" />
+                    <EPagination Page="_page" PageSize="pageSize" TotalItems="_totalItems" QueryKey="@_query.PageKey" Class="@Slot(theme.Pagination, Classes?.Pagination)" />
                 }
             </div>
 
             @if (IsClientMode && HasRowActions && _rows.Count > 0)
             {
                 <template data-e-empty-row>
-                    <tr data-e-empty>
+                    <tr class="@Slot(theme.EmptyRow, Classes?.EmptyRow)" data-e-empty>
                         <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
                             @if (EmptyContent is not null)
                             {
@@ -238,7 +238,7 @@
             @if (HasSelection && OnSelectionChanged.HasDelegate)
             {
                 <noscript>
-                    <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@Slot(theme.ToolbarButton, Classes?.ToolbarButton)">@Strings.SaveSelection</button>
+                    <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
                 </noscript>
             }
 
@@ -307,13 +307,13 @@
                         var disabled = action.IsDisabled?.Invoke(item) == true;
                         if (action.Href is not null)
                         {
-                            <a class="@Slot(theme.ActionButton, Classes?.ActionButton)" href="@(disabled ? null : string.Format(action.Href, Uri.EscapeDataString(key ?? "")))"
+                            <a class="@NestedButtonClass(ButtonVariant.Ghost, ButtonSize.Small, theme.ActionButton, Classes?.ActionButton)" href="@(disabled ? null : string.Format(action.Href, Uri.EscapeDataString(key ?? "")))"
                                aria-disabled="@(disabled ? "true" : null)" data-variant="@(action.Danger ? "danger" : null)">@action.Label</a>
                         }
                         else
                         {
                             var ticket = action.IsConditional && !disabled ? Tickets.Issue(action.Name, key!) : null;
-                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{ticket ?? key}")" class="@Slot(theme.ActionButton, Classes?.ActionButton)"
+                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{ticket ?? key}")" class="@NestedButtonClass(ButtonVariant.Ghost, ButtonSize.Small, theme.ActionButton, Classes?.ActionButton)"
                                     disabled="@disabled" data-variant="@(action.Danger ? "danger" : null)" data-e-row-action="@action.Name" data-e-ticket="@ticket"
                                     data-e-confirm="@action.Confirm">@action.Label</button>
                         }

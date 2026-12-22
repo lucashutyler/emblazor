@@ -2,20 +2,23 @@
 @inherits EmblazorComponentBase
 
 @{ var theme = Theme.Accordion; var instance = Accordion?.Classes; }
-<details @attributes="AdditionalAttributes" class="@RootClass(theme.Item, instance?.Item)" name="@GroupName" open="@Open">
-    <summary class="@Slot(theme.Trigger, instance?.Trigger)">
-        <span class="@Slot(theme.Title, instance?.Title)">@Title</span>
-        <svg class="@Slot(theme.Chevron, instance?.Chevron)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+<details @attributes="AdditionalAttributes" class="@RootClass(theme.Item, Css.Join(instance?.Item, Classes?.Item))" name="@GroupName" open="@Open">
+    <summary class="@Css.Join(theme.Trigger, instance?.Trigger, Classes?.Trigger)">
+        <span class="@Css.Join(theme.Title, instance?.Title, Classes?.Title)">@Title</span>
+        <svg class="@Css.Join(theme.Chevron, instance?.Chevron, Classes?.Chevron)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6" />
         </svg>
     </summary>
-    <div class="@Slot(theme.Content, instance?.Content)">
+    <div class="@Css.Join(theme.Panel, instance?.Panel, Classes?.Panel)">
         @ChildContent
     </div>
 </details>
 
 @code {
+    /// <summary>Extra classes for this one, added to the theme's and the parent's.</summary>
+    [Parameter] public AccordionClasses? Classes { get; set; }
+
     [CascadingParameter] private EAccordion? Accordion { get; set; }
 
     /// <summary>The text of the item's toggle.</summary>

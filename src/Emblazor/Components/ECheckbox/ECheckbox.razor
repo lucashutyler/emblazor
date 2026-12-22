@@ -5,7 +5,7 @@
 
 @EmblazorAssetsFragment
 @StandaloneActionForm
-<div class="@FieldRootClass(Theme.Checkbox.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
+<div class="@FieldRootClass(Theme.Checkbox.Root ?? Theme.Field.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
      data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@MustBeChecked">
     <div class="@Slot(Theme.Checkbox.Control, Classes?.Control)">
         <input @attributes="CheckboxInput.Attributes(AdditionalAttributes, MustBeChecked)" type="checkbox" id="@InputId" name="@InputName"
@@ -13,10 +13,10 @@
                aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.Checkbox.Input, Classes?.Input), InputExtraClass)" />
         @if (EffectiveLabel is not null)
         {
-            <label for="@InputId" class="@Slot(Theme.Checkbox.Label, Classes?.Label)">
+            <label for="@InputId" class="@Slot(Theme.Checkbox.Label ?? Theme.Field.Label, Classes?.Label)">
                 @EffectiveLabel@if (MustBeChecked)
                 {
-                    <span class="@Slot(Theme.Checkbox.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                    <span class="@Slot(Theme.Checkbox.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
                 }
             </label>
         }
@@ -27,9 +27,9 @@
     </div>
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(Theme.Checkbox.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(Theme.Checkbox.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(Theme.Checkbox.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    <p id="@ErrorId" class="@Slot(Theme.Checkbox.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
     @if (HasStandaloneAction)
     {
         <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>

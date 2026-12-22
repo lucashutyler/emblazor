@@ -47,6 +47,10 @@ public abstract class EmblazorComponentBase : ComponentBase
     protected static string? Slot(string? themeSlot, string? instanceSlot, string? variantTheme, string? variantInstance) =>
         Css.Join(themeSlot, instanceSlot, variantTheme, variantInstance);
 
+    /// <summary>A button inside another component: the theme's button look, then the component's slot, which only adds.</summary>
+    private protected string? NestedButtonClass(ButtonVariant variant, ButtonSize size, string? themeSlot, string? instanceSlot) =>
+        Css.Join(Theme.Button.Root, Theme.Button.Variant(variant), Theme.Button.Size(size), themeSlot, instanceSlot);
+
     /// <summary>A page-unique id for ARIA relationships. Only needs to be unique within one response.</summary>
     protected string NewId(string prefix = "e") => Ids?.Next(prefix) ?? RequestState.NextId(prefix);
 

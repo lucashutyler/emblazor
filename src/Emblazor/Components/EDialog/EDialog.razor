@@ -5,7 +5,7 @@
 <dialog @attributes="AdditionalAttributes" id="@Id" class="@RootClass(Theme.Dialog.Root, Classes?.Root)" data-e="dialog"
         aria-labelledby="@(HasHeader ? _titleId : null)" aria-describedby="@(Description is null ? null : _descriptionId)"
         open="@Open" data-e-show-modal="@Open" data-e-close-on-submit="@CloseOnSubmit" data-e-dismissible="@Dismissible">
-    <div class="@Slot(Theme.Dialog.Content, Classes?.Content)">
+    <div class="@Slot(Theme.Dialog.Panel, Classes?.Panel)">
         @if (HasHeader)
         {
             <div class="@Slot(Theme.Dialog.Header, Classes?.Header)">

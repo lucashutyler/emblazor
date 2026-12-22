@@ -24,3 +24,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0016](0016-actions-in-templates.md) | A server action in a grid or tree template fails at render time |
 | [0017](0017-action-forms-and-toasts-in-place.md) | Action forms and the toast region render in place, safely |
 | [0018](0018-analyzers.md) | Which mistakes get an analyzer, and how EMB0001 and EMB0002 decide |
+| [0031](0031-slot-and-state-vocabulary.md) | One vocabulary for slots, state attributes and theme hooks |

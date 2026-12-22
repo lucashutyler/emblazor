@@ -2185,7 +2185,7 @@ html:has([data-e-shell-sidebar]:modal) {
     gap: 0.5rem;
 }
 
-.e-radio-group__options--horizontal {
+.e-radio-group__options[data-orientation="horizontal"] {
     display: flex;
     flex-wrap: wrap;
     column-gap: 1.25rem;

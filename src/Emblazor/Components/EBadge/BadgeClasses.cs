@@ -12,7 +12,8 @@ public sealed record BadgeClasses
     public string? Danger { get; init; }
     public string? Info { get; init; }
 
-    internal string? Variant(BadgeVariant variant) => variant switch
+    /// <summary>The slot for one variant.</summary>
+    public string? Variant(BadgeVariant variant) => variant switch
     {
         BadgeVariant.Secondary => Secondary,
         BadgeVariant.Outline => Outline,

@@ -11,7 +11,7 @@
         <header class="@Slot(theme.Header, Classes?.Header)" data-e-shell-header>
             @if (Sidebar is not null)
             {
-                <button type="button" class="@Slot(theme.MenuButton, Classes?.MenuButton)" commandfor="@_sidebarId" command="show-modal"
+                <button type="button" class="@Slot(theme.SidebarTrigger, Classes?.SidebarTrigger)" commandfor="@_sidebarId" command="show-modal"
                         aria-label="@Strings.OpenNavigation" data-e-shell-menu>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M4 6h16M4 12h16M4 18h16" />

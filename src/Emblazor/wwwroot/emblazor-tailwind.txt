@@ -27,7 +27,6 @@
 [&>svg]:size-3
 [&>svg]:size-4
 [&>tr:last-child]:border-0
-[&_[data-e-alert-description]]:text-destructive/90
 [&_a]:font-medium
 [&_a]:text-foreground
 [&_a]:underline
@@ -318,14 +317,15 @@ dark:text-zinc-400
 dark:text-zinc-700
 dark:text-zinc-800
 dark:text-zinc-900
+data-[actions]:grid-cols-[1fr_auto]
 data-[active]:opacity-80
 data-[align=center]:text-center
 data-[align=end]:text-right
 data-[align=right]:text-right
-data-[e-command=bold]:font-bold
-data-[e-command=italic]:italic
-data-[e-command=strike]:line-through
-data-[e-command=underline]:underline
+data-[command=bold]:font-bold
+data-[command=italic]:italic
+data-[command=strike]:line-through
+data-[command=underline]:underline
 data-[focus-visible]:-outline-offset-2
 data-[focus-visible]:outline-2
 data-[focus-visible]:outline-blue-600
@@ -497,6 +497,7 @@ gap-y-3
 grid
 grid-cols-[11rem_minmax(0,1fr)]
 group
+group-data-[level=error]/alert:text-destructive/90
 group-data-[state=complete]:border-blue-600
 group-data-[state=complete]:border-primary
 group-data-[state=complete]:text-blue-600
@@ -509,6 +510,7 @@ group-data-[state=current]:text-primary-foreground
 group-data-[state=current]:text-white
 group-data-[state=upcoming]:text-muted-foreground
 group-data-[state=upcoming]:text-zinc-500
+group/alert
 h-0.5
 h-10
 h-11
@@ -530,7 +532,6 @@ has-[:focus-visible]:ring-2
 has-[:focus-visible]:ring-[3px]
 has-[:focus-visible]:ring-blue-500/30
 has-[:focus-visible]:ring-ring/50
-has-data-[e-card-actions]:grid-cols-[1fr_auto]
 hover:after:bg-blue-500
 hover:after:bg-ring
 hover:bg-accent
@@ -542,6 +543,7 @@ hover:bg-muted/50
 hover:bg-primary/90
 hover:bg-red-700
 hover:bg-secondary/80
+hover:bg-transparent
 hover:bg-zinc-100
 hover:bg-zinc-200
 hover:bg-zinc-50
@@ -623,6 +625,7 @@ ml-3.5
 ml-[1.125rem]
 ml-auto
 motion-reduce:data-[state=loading]:after:animate-none
+ms-auto
 mt-0.5
 mt-1
 mt-2

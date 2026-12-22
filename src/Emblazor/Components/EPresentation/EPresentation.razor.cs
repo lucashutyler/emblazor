@@ -39,7 +39,7 @@ public partial class EPresentation : WholeDocumentToolBase<Deck>
         SlideItem = Slot(Theme.Deck.SlideItem, Classes?.SlideItem),
         Input = Theme.TextField.Input,
         Button = Slot(Theme.Editor.NoticeButton, Classes?.Editor?.NoticeButton),
-        Menu = Theme.Menu.Content,
+        Menu = Theme.Menu.Popup,
         MenuItem = Theme.Menu.Item,
         MenuDivider = Theme.Menu.Divider,
     };

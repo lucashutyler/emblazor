@@ -15,7 +15,7 @@ public sealed record AppShellClasses
     public string? Header { get; init; }
 
     /// <summary>The button that opens the drawer. Hidden on wide screens.</summary>
-    public string? MenuButton { get; init; }
+    public string? SidebarTrigger { get; init; }
 
     public string? HeaderContent { get; init; }
 
@@ -41,7 +41,7 @@ public sealed record AppShellClasses
         Root = "e-app-shell",
         SkipLink = "e-app-shell__skip-link",
         Header = "e-app-shell__header",
-        MenuButton = "e-app-shell__menu-button",
+        SidebarTrigger = "e-app-shell__menu-button",
         HeaderContent = "e-app-shell__header-content",
         Body = "e-app-shell__body",
         Sidebar = "e-app-shell__sidebar",
@@ -57,7 +57,7 @@ public sealed record AppShellClasses
         Root = "e-bs-app-shell bg-body text-body",
         SkipLink = "btn btn-primary m-2 shadow",
         Header = "navbar flex-nowrap gap-2 border-bottom bg-body px-3",
-        MenuButton = "btn btn-link link-body-emphasis p-1 lh-1",
+        SidebarTrigger = "btn btn-link link-body-emphasis p-1 lh-1",
         HeaderContent = "d-flex flex-grow-1 align-items-center justify-content-between gap-3",
         Body = "",
         Sidebar = "e-bs-app-shell__sidebar border-0 border-end bg-body text-body",
@@ -73,7 +73,7 @@ public sealed record AppShellClasses
         Root = "bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100",
         SkipLink = "m-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600",
         Header = "flex min-h-14 items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90",
-        MenuButton = "-ml-1.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-zinc-300 dark:hover:bg-zinc-800",
+        SidebarTrigger = "-ml-1.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-zinc-300 dark:hover:bg-zinc-800",
         HeaderContent = "flex min-w-0 flex-1 items-center justify-between gap-4",
         Body = "",
         Sidebar = "border-r border-zinc-200 bg-white text-zinc-900 transition-transform duration-200 ease-out backdrop:bg-black/50 open:shadow-xl starting:open:-translate-x-full dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100",
@@ -89,7 +89,7 @@ public sealed record AppShellClasses
         Root = "bg-background text-foreground",
         SkipLink = "m-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
         Header = "flex min-h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60",
-        MenuButton = "-ml-1 inline-flex size-8 cursor-pointer items-center justify-center rounded-md outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4",
+        SidebarTrigger = "-ml-1 inline-flex size-8 cursor-pointer items-center justify-center rounded-md outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4",
         HeaderContent = "flex min-w-0 flex-1 items-center justify-between gap-4",
         Body = "",
         Sidebar = "border-r bg-background text-foreground transition-transform duration-200 ease-in-out backdrop:bg-black/50 open:shadow-lg starting:open:-translate-x-full",

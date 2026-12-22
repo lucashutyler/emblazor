@@ -12,10 +12,10 @@ public sealed record ButtonClasses
     public string? Small { get; init; }
     public string? Medium { get; init; }
     public string? Large { get; init; }
-    public string? Icon { get; init; }
     public string? Spinner { get; init; }
 
-    internal string? Variant(ButtonVariant variant) => variant switch
+    /// <summary>The slot for one variant.</summary>
+    public string? Variant(ButtonVariant variant) => variant switch
     {
         ButtonVariant.Primary => Primary,
         ButtonVariant.Secondary => Secondary,
@@ -26,7 +26,8 @@ public sealed record ButtonClasses
         _ => null,
     };
 
-    internal string? Size(ButtonSize size) => size switch
+    /// <summary>The slot for one size.</summary>
+    public string? Size(ButtonSize size) => size switch
     {
         ButtonSize.Small => Small,
         ButtonSize.Large => Large,
@@ -45,7 +46,6 @@ public sealed record ButtonClasses
         Small = "e-btn--sm",
         Medium = "e-btn--md",
         Large = "e-btn--lg",
-        Icon = "e-btn__icon",
         Spinner = "e-spinner e-spinner--sm",
     };
 
@@ -56,12 +56,11 @@ public sealed record ButtonClasses
         Secondary = "btn-secondary",
         Outline = "btn-outline-secondary",
         Danger = "btn-danger",
-        Ghost = "btn-link link-body-emphasis text-decoration-none",
+        Ghost = "btn-link e-bs-btn-ghost text-decoration-none",
         Link = "btn-link",
         Small = "btn-sm",
         Medium = "",
         Large = "btn-lg",
-        Icon = "flex-shrink-0",
         Spinner = "spinner-border spinner-border-sm",
     };
 
@@ -77,7 +76,6 @@ public sealed record ButtonClasses
         Small = "h-8 px-3 text-xs",
         Medium = "h-9 px-4 text-sm",
         Large = "h-11 px-6 text-base",
-        Icon = "size-4 shrink-0",
         Spinner = "size-4 animate-spin rounded-full border-2 border-current border-r-transparent",
     };
 
@@ -93,7 +91,6 @@ public sealed record ButtonClasses
         Small = "h-8 gap-1.5 px-3",
         Medium = "h-9 px-4 py-2",
         Large = "h-10 px-6",
-        Icon = "size-4 shrink-0",
         Spinner = "size-4 animate-spin rounded-full border-2 border-current border-r-transparent",
     };
 }

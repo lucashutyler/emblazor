@@ -36,7 +36,7 @@
                  Description="Setting Dismissible to false hides the close button and ignores Escape and backdrop clicks, so the footer buttons are the only way out.">
         @* snippet:footer *@
         <EButton OpenDialog="publish" Variant="ButtonVariant.Danger">Publish release</EButton>
-        <EDialog Name="publish" Dismissible="false" CloseOnSubmit="false" Classes="@(new DialogClasses { Content = "demo-dialog-narrow" })">
+        <EDialog Name="publish" Dismissible="false" CloseOnSubmit="false" Classes="@(new DialogClasses { Panel = "demo-dialog-narrow" })">
             <TitleContent>Publish <code>v1.0.0</code>?</TitleContent>
             <ChildContent>
                 <p>Everyone watching the repository will be notified.</p>

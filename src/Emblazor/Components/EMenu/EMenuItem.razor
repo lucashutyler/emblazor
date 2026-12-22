@@ -18,6 +18,9 @@ else
 @code {
     private bool _registered;
 
+    /// <summary>Extra classes for this one, added to the theme's and the parent's.</summary>
+    [Parameter] public MenuClasses? Classes { get; set; }
+
     [CascadingParameter] private EMenu? Menu { get; set; }
 
     /// <summary>Makes the item a link.</summary>
@@ -42,7 +45,7 @@ else
 
     private bool IsAction => OnClick.HasDelegate;
 
-    private string? ItemClass => RootClass(Theme.Menu.Item, Menu?.Classes?.Item);
+    private string? ItemClass => RootClass(Theme.Menu.Item, Css.Join(Menu?.Classes?.Item, Classes?.Item));
 
     protected override void OnInitialized()
     {
