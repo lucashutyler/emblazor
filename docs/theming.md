@@ -43,6 +43,8 @@ The order your stylesheet loads in doesn't matter. Your values apply in light an
 dark value too, under `@media (prefers-color-scheme: dark)` or the `data-e-mode` or class you switch with.
 [`SampleProject/wwwroot/app.css`](../SampleProject/wwwroot/app.css) does both.
 
+Chart series use `--e-chart-1` to `--e-chart-6`; the other themes set those from their framework's palette.
+
 The full token list is at the top of section 2 in
 [`emblazor.css`](../src/Emblazor/wwwroot/emblazor.css): surfaces (`--e-bg`, `--e-surface`, `--e-muted`, ...),
 text, borders, the `primary`/`danger`/`success`/`warning`/`info` scales, radii, shadows and fonts.
@@ -77,7 +79,9 @@ carries a manifest of every class its themes use and copies it to `obj/emblazor-
 3. Build your CSS as usual (`npx @tailwindcss/cli -i styles/app.css -o wwwroot/app.css`) and link it from
    `App.razor`.
 
-Build the project once before the first Tailwind build so the manifest exists. If you set
+The manifest is copied by `dotnet build`, so it doesn't exist after only a restore. Build the project once before the
+first Tailwind build, and in CI or a Dockerfile run `dotnet build` before the Tailwind step: Tailwind doesn't fail on a
+missing `@source` file, it silently leaves the theme's classes out. If you set
 `BaseIntermediateOutputPath`, or want the manifest elsewhere, set the MSBuild property
 `EmblazorTailwindManifest` to the path you want.
 
@@ -91,6 +95,9 @@ See [`samples/Emblazor.Sample.Tailwind`](../samples/Emblazor.Sample.Tailwind).
 shadcn/ui is a React copy-paste library, so Emblazor doesn't wrap it. The Shadcn theme reproduces its look
 with Tailwind utilities on shadcn's CSS variable tokens (`--background`, `--foreground`, `--primary`, `--muted`,
 `--border`, `--ring`, `--radius`, ...).
+
+Charts take their series colors from `--chart-1` to `--chart-5`, with `--primary` for a sixth series. A shadcn palette
+has them; if yours doesn't, define all five, or those series have no color.
 
 1. Set up Tailwind as above, with `options.Theme = EmblazorThemes.Shadcn`.
 2. Define shadcn's tokens and map them into Tailwind with `@theme inline`, exactly as a shadcn project does. Any

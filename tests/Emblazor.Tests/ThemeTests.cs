@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 
 namespace Emblazor.Tests;
 
@@ -38,20 +39,28 @@ public sealed class ThemeTests
         Assert.Empty(foreign);
     }
 
+    // Serializes the themes instead of walking their slot properties as the generator does, so that a slot of a
+    // shape the generator doesn't look at still has to be in the manifest.
     [Fact]
     public void The_tailwind_manifest_lists_every_tailwind_and_shadcn_class()
     {
         var manifest = File.ReadAllLines(Path.Combine(RepositoryRoot(), "src", "Emblazor", "wwwroot", "emblazor-tailwind.txt")).ToHashSet(StringComparer.Ordinal);
         var used =
             from theme in new[] { EmblazorThemes.Tailwind, EmblazorThemes.Shadcn }
-            from record in SlotRecords()
-            let classes = record.GetValue(theme)
-            from slot in record.PropertyType.GetProperties().Where(p => p.PropertyType == typeof(string))
-            from cls in ((string?)slot.GetValue(classes) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            from text in Strings(JsonSerializer.SerializeToElement(theme with { Name = "", Stylesheet = null }))
+            from cls in text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             select cls;
 
         Assert.Empty(used.Where(cls => !manifest.Contains(cls)).Distinct());
     }
+
+    private static IEnumerable<string> Strings(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.String => [element.GetString()!],
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(p => Strings(p.Value)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(Strings),
+        _ => [],
+    };
 
     [Fact]
     public void Instance_classes_are_added_to_the_theme_classes()
