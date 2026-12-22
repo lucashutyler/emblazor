@@ -1,8 +1,9 @@
 import { actionForm, fetchRegions, pending, sendAction } from '../core/action.js';
 import { confirmAction } from '../core/confirm.js';
-import { debounce, setFlag, strings } from '../core/dom.js';
+import { debounce, setFlag, strings, uid } from '../core/dom.js';
 import { morph, parseElement } from '../core/morph.js';
 import { follow } from '../core/popover.js';
+import { showToast } from '../core/toast.js';
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -19,6 +20,9 @@ export function init(root) {
     const prefix = root.dataset.eQueryPrefix ?? '';
     const storageKey = `emblazor:grid:${location.pathname}:${root.dataset.eId}`;
     const cleanups = [];
+    const running = new Set();
+    // Edits the server rejected, kept until the cell is saved or the edit is abandoned.
+    const rejected = new WeakMap();
     let editing = null;
     let querying = null;
     let shownUrl = location.href;
@@ -28,18 +32,51 @@ export function init(root) {
     const dataRows = () => [...body.rows].filter(row => row.hasAttribute('data-e-key'));
     const cellOf = (row, col) => row.querySelector(`:scope > td[data-e-col="${CSS.escape(col)}"]`);
     const filterInputs = () => [...root.querySelectorAll('[data-e-filter]')];
+    const isGrid = () => table.getAttribute('role') === 'grid';
+    const reorderable = () => root.hasAttribute('data-e-reorderable');
 
     function revealScriptedControls() {
         for (const element of root.querySelectorAll('[data-e-columns-button], [data-e-export], [data-e-select-all], [data-e-resize]')) {
             element.hidden = false;
         }
         for (const th of headers()) {
-            th.draggable = root.hasAttribute('data-e-reorderable');
+            th.draggable = reorderable();
+            if (reorderable()) {
+                const link = th.querySelector('[data-e-sort-link]');
+                if (!link) {
+                    th.tabIndex = 0;
+                }
+                (link ?? th).setAttribute('aria-keyshortcuts', 'Alt+Shift+ArrowLeft Alt+Shift+ArrowRight');
+            }
+            showWidth(th);
         }
-        const first = body.querySelector('td[data-e-col]:not([hidden])');
-        if (table.getAttribute('role') === 'grid' && first && !body.querySelector('td[tabindex="0"]')) {
-            first.tabIndex = 0;
+        ensureTabStop();
+    }
+
+    // In a role="grid" table one element is in the tab order, and arrow keys reach the rest: cells, row
+    // checkboxes and row actions.
+    function stops(row) {
+        return [...row.querySelectorAll(':scope > [data-e-select-col] [data-e-select], :scope > td[data-e-col]:not([hidden]), '
+            + ':scope > [data-e-actions-col] > :is(a[href], button:not(:disabled))')];
+    }
+
+    function allStops() {
+        return dataRows().flatMap(stops);
+    }
+
+    function setTabStop(target, among = allStops()) {
+        for (const stop of among) {
+            stop.tabIndex = stop === target ? 0 : -1;
         }
+    }
+
+    function ensureTabStop() {
+        if (!isGrid()) {
+            return;
+        }
+        const among = allStops();
+        const reachable = among.filter(stop => !stop.closest('tr').hidden);
+        setTabStop(reachable.find(stop => stop.getAttribute('tabindex') === '0') ?? reachable[0], among);
     }
 
     // ── URL state ──
@@ -68,7 +105,7 @@ export function init(root) {
         replaceUrl(url);
         root.setAttribute('data-pending', '');
         root.setAttribute('aria-busy', 'true');
-        const result = await fetchRegions([root], url, { signal: controller.signal });
+        const result = await fetchRegions([root], url, { signal: controller.signal, prepare: (_, incoming) => arrangeLike(incoming) });
         if (result.aborted) {
             return;
         }
@@ -179,6 +216,7 @@ export function init(root) {
             noMatches.hidden = shown > 0 || rows.length === 0;
         }
         updateSummary(shown, rows.length);
+        ensureTabStop();
     }
 
     function updateSummary(shown, total) {
@@ -264,8 +302,32 @@ export function init(root) {
         return value;
     }
 
-    function startEdit(cell, { initial, value, errors } = {}) {
-        if (editing || cell.dataset.state === 'pending') {
+    // An editor can leave the page without being committed, for instance when new rows are swapped in.
+    function activeEdit() {
+        if (editing && !editing.editor.isConnected) {
+            editing = null;
+        }
+        return editing;
+    }
+
+    // The cell holds a bare date when the time is midnight, which a date-time input would show as empty.
+    function editorValue(editor, raw) {
+        if (editor.type === 'datetime-local' && /^\d{4}-\d\d-\d\d$/.test(raw)) {
+            return `${raw}T00:00`;
+        }
+        return editor.type === 'date' ? raw.slice(0, 10) : raw;
+    }
+
+    function setEditorValue(editor, raw) {
+        if (editor.type === 'checkbox') {
+            editor.checked = raw === 'true';
+        } else {
+            editor.value = editorValue(editor, raw);
+        }
+    }
+
+    function startEdit(cell, { initial } = {}) {
+        if (activeEdit() || cell.dataset.state === 'pending') {
             return;
         }
         const col = cell.dataset.eCol;
@@ -273,41 +335,54 @@ export function init(root) {
         if (!editor) {
             return;
         }
-        const oldValue = cell.dataset.eValue ?? '';
-        const current = value ?? oldValue;
-        if (editor.type === 'checkbox') {
-            editor.checked = current === 'true';
-        } else {
-            editor.value = initial ?? current;
+        const rejection = rejected.get(cell);
+        clearCellError(cell);
+        setEditorValue(editor, rejection?.value ?? cell.dataset.eValue ?? '');
+        // What the input made of the value, so that leaving it alone saves nothing even if it couldn't show it.
+        const unchanged = readEditor(editor);
+        if (initial !== undefined && editor.type !== 'checkbox') {
+            editor.value = initial;
         }
 
-        editing = { cell, row: cell.closest('tr'), col, editor, oldValue, original: [...cell.childNodes] };
+        editing = { cell, row: cell.closest('tr'), col, editor, unchanged, rejection, oldValue: cell.dataset.eValue ?? '', original: [...cell.childNodes] };
         cell.dataset.state = 'editing';
         cell.replaceChildren(editor);
         editor.focus();
         if (initial === undefined && editor.select && editor.type !== 'checkbox') {
             editor.select();
         }
-        if (errors?.length) {
-            showEditorError(errors.join(' '));
+        if (rejection) {
+            showEditorError(rejection.message);
         }
+    }
+
+    function showCellError(cell, message) {
+        let slot = cell.querySelector(':scope > [data-e-editor-message]');
+        if (!slot) {
+            slot = root.querySelector('template[data-e-editor-error]')?.content.firstElementChild.cloneNode(true);
+            if (!slot) {
+                return null;
+            }
+            slot.id = uid(`${root.dataset.eId}-edit-error`);
+            cell.append(slot);
+        }
+        slot.textContent = message;
+        setFlag(cell, 'data-invalid', true);
+        return slot;
+    }
+
+    function clearCellError(cell) {
+        cell.querySelector(':scope > [data-e-editor-message]')?.remove();
+        setFlag(cell, 'data-invalid', false);
     }
 
     function showEditorError(message) {
         const { cell, editor } = editing;
-        let slot = cell.querySelector('[data-e-editor-message]');
-        if (!slot) {
-            slot = root.querySelector('template[data-e-editor-error]')?.content.firstElementChild.cloneNode(true);
-            if (!slot) {
-                return;
-            }
-            slot.id = `${root.dataset.eId}-edit-error`;
-            cell.append(slot);
+        const slot = showCellError(cell, message);
+        if (slot) {
+            editor.setAttribute('aria-invalid', 'true');
+            editor.setAttribute('aria-describedby', slot.id);
         }
-        slot.textContent = message;
-        editor.setAttribute('aria-invalid', 'true');
-        editor.setAttribute('aria-describedby', slot.id);
-        setFlag(cell, 'data-invalid', true);
     }
 
     function endEdit(state, nodes) {
@@ -319,12 +394,13 @@ export function init(root) {
     function cancelEdit() {
         const state = editing;
         editing = null;
+        rejected.delete(state.cell);
         endEdit(state, state.original);
         state.cell.focus();
     }
 
     async function commitEdit(next) {
-        const state = editing;
+        const state = activeEdit();
         if (!state) {
             return;
         }
@@ -335,11 +411,15 @@ export function init(root) {
         }
         const value = readEditor(editor);
         editing = null;
-        if (value === state.oldValue) {
+        if (value === state.unchanged) {
             endEdit(state, state.original);
+            if (state.rejection) {
+                showCellError(cell, state.rejection.message);
+            }
             (next ?? cell).focus();
             return;
         }
+        rejected.delete(cell);
 
         const templated = cell.hasAttribute('data-e-template');
         const oldSort = cell.dataset.eSort;
@@ -366,6 +446,8 @@ export function init(root) {
                 if (!target) {
                     continue;
                 }
+                rejected.delete(target);
+                clearCellError(target);
                 if (!target.hasAttribute('data-e-template')) {
                     target.textContent = update.display;
                 }
@@ -375,7 +457,7 @@ export function init(root) {
                 }
             }
             if (result.region) {
-                morph(row, parseElement(result.region));
+                swapRow(row, result.region);
             }
             cell.dataset.state = 'saved';
             setTimeout(() => cell.dataset.state === 'saved' && delete cell.dataset.state, 1500);
@@ -387,9 +469,107 @@ export function init(root) {
         if (oldSort !== undefined) {
             cell.dataset.eSort = oldSort;
         }
-        if (result.errors) {
-            const messages = result.errors[col] ?? result.errors[''] ?? Object.values(result.errors).flat();
-            startEdit(cell, { value, errors: messages });
+        if (!result.errors) {
+            return;
+        }
+        const message = (result.errors[col] ?? result.errors[''] ?? Object.values(result.errors).flat()).join(' ');
+        if (!cell.isConnected) {
+            showToast({ message, level: 'error' });
+            return;
+        }
+        rejected.set(cell, { value, message });
+        if (activeEdit()) {
+            showCellError(cell, message);
+        } else {
+            startEdit(cell);
+        }
+    }
+
+    // ── Rows rendered again by the server ──
+
+    function arrange(row, order) {
+        let next = row.querySelector(':scope > [data-e-actions-col]');
+        for (const col of [...order].reverse()) {
+            const cell = row.querySelector(`:scope > [data-e-col="${CSS.escape(col)}"]`);
+            if (!cell) {
+                continue;
+            }
+            // Moving a node drops the focus inside it, so only the ones out of place move.
+            if (cell.nextElementSibling !== next) {
+                row.insertBefore(cell, next);
+            }
+            next = cell;
+        }
+    }
+
+    // The server knows nothing of the columns this browser has hidden, moved or resized, so markup on its way
+    // in is given the same layout as what it replaces.
+    function arrangeLike(incoming) {
+        const current = headers();
+        const order = current.map(th => th.dataset.eCol);
+        const rows = incoming.matches('tr') ? [incoming] : [...incoming.querySelector('[data-e-table]')?.rows ?? []];
+        for (const row of rows) {
+            arrange(row, order);
+            for (const th of current) {
+                const cell = row.querySelector(`:scope > [data-e-col="${CSS.escape(th.dataset.eCol)}"]`);
+                if (cell) {
+                    cell.hidden = th.hidden;
+                    if (cell.tagName === 'TH') {
+                        cell.style.width = th.style.width;
+                    }
+                }
+            }
+        }
+    }
+
+    function swapRow(row, html) {
+        const next = parseElement(html);
+        arrangeLike(next);
+        next.hidden = row.hidden;
+        const box = row.querySelector('[data-e-select]');
+        const nextBox = next.querySelector('[data-e-select]');
+        if (box && nextBox) {
+            nextBox.toggleAttribute('checked', box.checked);
+            setFlag(next, 'data-selected', box.checked);
+            next.setAttribute('aria-selected', String(box.checked));
+        }
+        for (const cell of row.querySelectorAll(':scope > td[data-state="pending"]')) {
+            cellOf(next, cell.dataset.eCol)?.replaceWith(cell.cloneNode(true));
+        }
+        const tabStop = isGrid() ? stops(row).findIndex(stop => stop.tabIndex === 0) : -1;
+
+        // An edit of another cell in this row carries on in the new markup.
+        let resume = null;
+        if (activeEdit()?.row === row) {
+            resume = { col: editing.col, value: readEditor(editing.editor) };
+            editing = null;
+        }
+        morph(row, next);
+
+        for (const cell of row.querySelectorAll(':scope > td[data-e-col]')) {
+            const rejection = rejected.get(cell);
+            if (rejection) {
+                showCellError(cell, rejection.message);
+            }
+        }
+        if (isGrid()) {
+            const among = stops(row);
+            for (const stop of among) {
+                stop.tabIndex = -1;
+            }
+            if (tabStop >= 0 && among.length) {
+                setTabStop(among[Math.min(tabStop, among.length - 1)]);
+            }
+            ensureTabStop();
+        }
+        if (resume) {
+            const cell = cellOf(row, resume.col);
+            if (cell) {
+                startEdit(cell);
+                if (editing) {
+                    setEditorValue(editing.editor, resume.value);
+                }
+            }
         }
     }
 
@@ -398,7 +578,7 @@ export function init(root) {
     }
 
     function onEditorKeyDown(event) {
-        if (!editing || !editing.cell.contains(event.target)) {
+        if (!activeEdit() || !editing.cell.contains(event.target)) {
             return;
         }
         if (event.key === 'Escape') {
@@ -427,7 +607,7 @@ export function init(root) {
         }
     }
 
-    function onCellClick(event) {
+    function onCellDoubleClick(event) {
         const cell = event.target.closest('td[data-e-editable]');
         if (!cell || !body.contains(cell) || cell.dataset.state === 'editing' || event.target.closest('a, button, input, select, textarea')) {
             return;
@@ -437,68 +617,89 @@ export function init(root) {
 
     // ── Keyboard navigation (role="grid") ──
 
-    function moveFocus(from, to) {
-        if (!to) {
-            return;
-        }
-        from.tabIndex = -1;
-        to.tabIndex = 0;
+    function moveFocus(to) {
+        setTabStop(to);
         to.focus();
     }
 
+    // What a stop is, so that moving up or down stays in its column.
+    function kindOf(stop) {
+        if (stop.matches('[data-e-select]')) {
+            return 'select';
+        }
+        return stop.tagName === 'TD' ? `col:${stop.dataset.eCol}` : `action:${[...stop.parentElement.children].indexOf(stop)}`;
+    }
+
     function onGridKeyDown(event) {
-        const cell = event.target;
-        if (editing || !(cell instanceof HTMLTableCellElement) || !body.contains(cell) || !cell.hasAttribute('data-e-col')) {
+        const current = event.target;
+        if (!isGrid() || activeEdit() || !body.contains(current) || event.altKey || event.metaKey) {
             return;
         }
-        const row = cell.parentElement;
-        const cells = [...row.querySelectorAll(':scope > td[data-e-col]:not([hidden])')];
+        const row = current.closest('tr');
+        const inRow = stops(row);
+        const index = inRow.indexOf(current);
+        if (index < 0) {
+            return;
+        }
         const rows = dataRows().filter(r => !r.hidden);
-        const sameColumn = r => r && cellOf(r, cell.dataset.eCol);
-        const index = cells.indexOf(cell);
         const rowIndex = rows.indexOf(row);
-        let target = null;
+        const sameColumn = r => {
+            if (!r) {
+                return null;
+            }
+            const among = stops(r);
+            return among.find(stop => kindOf(stop) === kindOf(current)) ?? among[Math.min(index, among.length - 1)];
+        };
+        let target;
         switch (event.key) {
-            case 'ArrowRight': target = cells[index + 1]; break;
-            case 'ArrowLeft': target = cells[index - 1]; break;
+            case 'ArrowRight': target = inRow[index + 1]; break;
+            case 'ArrowLeft': target = inRow[index - 1]; break;
             case 'ArrowDown': target = sameColumn(rows[rowIndex + 1]); break;
             case 'ArrowUp': target = sameColumn(rows[rowIndex - 1]); break;
-            case 'Home': target = event.ctrlKey ? rows[0]?.querySelector('td[data-e-col]:not([hidden])') : cells[0]; break;
-            case 'End': target = event.ctrlKey ? [...(rows.at(-1)?.querySelectorAll('td[data-e-col]:not([hidden])') ?? [])].at(-1) : cells.at(-1); break;
-            case 'Enter':
-            case 'F2':
-                if (cell.hasAttribute('data-e-editable')) {
-                    event.preventDefault();
-                    startEdit(cell);
-                }
-                return;
+            case 'Home': target = event.ctrlKey ? stops(rows[0])[0] : inRow[0]; break;
+            case 'End': target = event.ctrlKey ? stops(rows.at(-1)).at(-1) : inRow.at(-1); break;
             default:
-                if (cell.hasAttribute('data-e-editable') && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-                    const editor = root.querySelector(`template[data-e-editor="${CSS.escape(cell.dataset.eCol)}"]`)?.content.firstElementChild;
-                    if (editor && !(editor instanceof HTMLSelectElement) && editor.type !== 'checkbox') {
-                        event.preventDefault();
-                        startEdit(cell, { initial: event.key });
-                    }
-                }
+                onCellTyping(event, current);
                 return;
         }
+        // Even at an edge: the arrows would otherwise scroll, or pick the next radio button.
+        event.preventDefault();
         if (target) {
-            event.preventDefault();
-            moveFocus(cell, target);
+            moveFocus(target);
         }
     }
 
-    function onCellFocus(event) {
-        const cell = event.target;
-        if (table.getAttribute('role') !== 'grid' || !(cell instanceof HTMLTableCellElement) || !body.contains(cell)) {
+    function onCellTyping(event, cell) {
+        if (cell.tagName !== 'TD') {
             return;
         }
-        for (const other of body.querySelectorAll('td[tabindex="0"]')) {
-            if (other !== cell) {
-                other.tabIndex = -1;
+        if (event.key === ' ') {
+            event.preventDefault();
+            return;
+        }
+        if (!cell.hasAttribute('data-e-editable')) {
+            return;
+        }
+        if (event.key === 'Enter' || event.key === 'F2') {
+            event.preventDefault();
+            startEdit(cell);
+        } else if (event.key.length === 1 && !event.ctrlKey) {
+            const editor = root.querySelector(`template[data-e-editor="${CSS.escape(cell.dataset.eCol)}"]`)?.content.firstElementChild;
+            if (editor && !(editor instanceof HTMLSelectElement) && editor.type !== 'checkbox') {
+                event.preventDefault();
+                startEdit(cell, { initial: event.key });
             }
         }
-        cell.tabIndex = 0;
+    }
+
+    function onStopFocus(event) {
+        if (!isGrid() || !body.contains(event.target)) {
+            return;
+        }
+        const row = event.target.closest('tr[data-e-key]');
+        if (row && stops(row).includes(event.target)) {
+            setTabStop(event.target);
+        }
     }
 
     // ── Selection ──
@@ -562,10 +763,22 @@ export function init(root) {
             return;
         }
         event.preventDefault();
+        const row = button.closest('tr');
+        if (running.has(row)) {
+            return;
+        }
+        running.add(row);
+        try {
+            await runRowAction(row, button);
+        } finally {
+            running.delete(row);
+        }
+    }
+
+    async function runRowAction(row, button) {
         if (button.dataset.eConfirm && !(await confirmAction({ message: button.dataset.eConfirm, danger: button.dataset.variant === 'danger' }))) {
             return;
         }
-        const row = button.closest('tr');
         const result = await pending(row, sendAction(form, {
             'e.action': 'row',
             'e.name': button.dataset.eRowAction,
@@ -575,40 +788,124 @@ export function init(root) {
             return;
         }
         if (result.data?.remove) {
-            removeRow(row);
+            removeRow(row, button.dataset.eRowAction);
         } else if (result.region) {
-            morph(row, parseElement(result.region));
+            swapRow(row, result.region);
         }
     }
 
-    function removeRow(row) {
-        const focusTarget = row.nextElementSibling?.querySelector('[data-e-row-action], td[data-e-col]') ?? row.previousElementSibling?.querySelector('[data-e-row-action], td[data-e-col]');
-        row.remove();
-        focusTarget?.focus();
-        const rows = dataRows();
-        const shown = rows.filter(r => !r.hidden).length;
-        if (clientMode) {
-            updateSummary(shown, rows.length);
+    // The same action on the next row, so that several rows can be worked through from the keyboard.
+    function focusAfterRemoval(row, action) {
+        const rows = dataRows().filter(r => !r.hidden && r !== row);
+        const next = rows.find(r => row.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) ?? rows.at(-1);
+        const wrapper = root.querySelector('[data-e-table-wrapper]');
+        if (!next) {
+            wrapper.tabIndex = -1;
+            return wrapper;
         }
+        return next.querySelector(`[data-e-row-action="${CSS.escape(action)}"]:not(:disabled)`) ?? stops(next)[0] ?? wrapper;
+    }
+
+    function removeRow(row, action) {
+        const hadFocus = row.contains(document.activeElement) || document.activeElement === document.body;
+        const target = hadFocus ? focusAfterRemoval(row, action) : null;
+        row.remove();
+        if (target && isGrid() && target.matches('td, [data-e-select], [data-e-row-action]')) {
+            setTabStop(target);
+        }
+        target?.focus();
+        ensureTabStop();
+
+        // Only the server knows which row moves onto this page, and what the totals are now.
+        if (!clientMode) {
+            query(new URL(location.href));
+            return;
+        }
+        const rows = dataRows();
+        if (rows.length === 0) {
+            showEmptyRow();
+        }
+        updateSummary(rows.filter(r => !r.hidden).length, rows.length);
         showSelection();
+    }
+
+    function showEmptyRow() {
+        const empty = root.querySelector('template[data-e-empty-row]')?.content.firstElementChild.cloneNode(true);
+        if (!empty) {
+            return;
+        }
+        empty.firstElementChild.colSpan = visibleColumnCount();
+        body.replaceChildren(empty);
+        globalThis.__emblazor?.scan(empty);
     }
 
     // ── Column layout ──
 
-    function loadLayout() {
+    const LAYOUT_VERSION = 1;
+
+    // What the server rendered, which is what resetting the layout goes back to.
+    const defaults = headers().map(th => ({ col: th.dataset.eCol, visible: !th.hidden, width: th.style.width }));
+
+    function storedLayout() {
         try {
-            return JSON.parse(localStorage.getItem(storageKey)) ?? {};
+            const layout = JSON.parse(localStorage.getItem(storageKey));
+            return layout?.version === LAYOUT_VERSION ? layout : {};
         } catch {
             return {};
         }
     }
 
+    // A layout saved while a feature was on must not apply once nobody can undo it.
+    function loadLayout() {
+        const { order, visible, widths } = storedLayout();
+        const layout = {};
+        if (reorderable() && Array.isArray(order)) {
+            layout.order = order;
+        }
+        if (root.querySelector('[data-e-columns-button]') && visible) {
+            layout.visible = visible;
+        }
+        if (root.hasAttribute('data-e-resizable') && widths) {
+            layout.widths = widths;
+        }
+        return layout;
+    }
+
     function saveLayout(change) {
         try {
-            localStorage.setItem(storageKey, JSON.stringify({ ...loadLayout(), ...change }));
+            localStorage.setItem(storageKey, JSON.stringify({ ...storedLayout(), ...change, version: LAYOUT_VERSION }));
         } catch {
             // Storage can be full or disabled; the layout then simply isn't remembered.
         }
+        showResetButton();
+    }
+
+    function showResetButton() {
+        const button = root.querySelector('[data-e-reset-layout]');
+        if (button) {
+            button.hidden = Object.keys(loadLayout()).length === 0;
+        }
+    }
+
+    function resetLayout() {
+        try {
+            localStorage.removeItem(storageKey);
+        } catch {
+            // Nothing could have been saved either.
+        }
+        for (const row of table.rows) {
+            arrange(row, defaults.map(column => column.col));
+        }
+        for (const { col, visible, width } of defaults) {
+            setColumnVisible(col, visible);
+            const th = header(col);
+            if (th) {
+                th.style.width = width;
+                showWidth(th);
+            }
+        }
+        showResetButton();
+        (root.querySelector('[data-e-columns-button]') ?? root.querySelector('[data-e-table-wrapper]')).focus();
     }
 
     function visibleColumnCount() {
@@ -626,39 +923,54 @@ export function init(root) {
         for (const cell of body.querySelectorAll('[data-e-empty] > td, [data-e-no-matches] > td')) {
             cell.colSpan = visibleColumnCount();
         }
+        keepOneColumn();
+        ensureTabStop();
+    }
+
+    // The last column standing can't be hidden.
+    function keepOneColumn() {
+        const shown = headers().filter(th => !th.hidden);
+        for (const toggle of root.querySelectorAll('[data-e-column-toggle]')) {
+            toggle.disabled = shown.length === 1 && shown[0].dataset.eCol === toggle.dataset.eColumnToggle;
+        }
     }
 
     function moveColumn(col, before) {
+        const order = headers().map(th => th.dataset.eCol).filter(other => other !== col);
+        const at = before ? order.indexOf(before) : -1;
+        order.splice(at < 0 ? order.length : at, 0, col);
         for (const row of table.rows) {
-            const cell = row.querySelector(`:scope > [data-e-col="${CSS.escape(col)}"]`);
-            if (!cell) {
-                continue;
-            }
-            const anchorCell = before ? row.querySelector(`:scope > [data-e-col="${CSS.escape(before)}"]`) : row.querySelector(':scope > [data-e-actions-col]');
-            row.insertBefore(cell, anchorCell ?? null);
+            arrange(row, order);
         }
     }
 
     function applyLayout() {
         const layout = loadLayout();
-        if (Array.isArray(layout.order)) {
-            const known = new Set(headers().map(th => th.dataset.eCol));
-            const order = layout.order.filter(col => known.has(col));
-            for (const col of order) {
-                moveColumn(col, null);
+        if (layout.order) {
+            const known = headers().map(th => th.dataset.eCol);
+            const saved = layout.order.filter(col => known.includes(col));
+            const order = [...saved, ...known.filter(col => !saved.includes(col))];
+            for (const row of table.rows) {
+                arrange(row, order);
             }
         }
-        for (const [col, visible] of Object.entries(layout.visible ?? {})) {
-            if (header(col)) {
-                setColumnVisible(col, visible);
+        const visible = layout.visible ?? {};
+        if (headers().some(th => visible[th.dataset.eCol] ?? !th.hidden)) {
+            for (const [col, shown] of Object.entries(visible)) {
+                if (header(col)) {
+                    setColumnVisible(col, shown);
+                }
             }
         }
         for (const [col, width] of Object.entries(layout.widths ?? {})) {
             const th = header(col);
             if (th && typeof width === 'number') {
                 th.style.width = `${width}px`;
+                showWidth(th);
             }
         }
+        keepOneColumn();
+        showResetButton();
     }
 
     function onColumnToggle(event) {
@@ -667,9 +979,77 @@ export function init(root) {
             return;
         }
         setColumnVisible(toggle.dataset.eColumnToggle, toggle.checked);
-        const visible = loadLayout().visible ?? {};
+        const visible = storedLayout().visible ?? {};
         visible[toggle.dataset.eColumnToggle] = toggle.checked;
         saveLayout({ visible });
+    }
+
+    const MIN_WIDTH = 40;
+
+    function showWidth(th) {
+        const handle = th.querySelector('[data-e-resize]');
+        if (handle && !th.hidden) {
+            handle.setAttribute('aria-valuemin', String(MIN_WIDTH));
+            handle.setAttribute('aria-valuenow', String(Math.round(th.getBoundingClientRect().width)));
+        }
+    }
+
+    function setWidth(th, width) {
+        th.style.width = `${Math.max(MIN_WIDTH, Math.round(width))}px`;
+        showWidth(th);
+    }
+
+    function saveWidth(th) {
+        const widths = storedLayout().widths ?? {};
+        widths[th.dataset.eCol] = Math.round(th.getBoundingClientRect().width);
+        saveLayout({ widths });
+    }
+
+    function resetWidth(th) {
+        th.style.width = '';
+        showWidth(th);
+        const widths = storedLayout().widths ?? {};
+        delete widths[th.dataset.eCol];
+        saveLayout({ widths });
+    }
+
+    const directionOf = element => (getComputedStyle(element).direction === 'rtl' ? -1 : 1);
+
+    function onResizeKeyDown(event) {
+        const handle = event.target.closest('[data-e-resize]');
+        if (!handle) {
+            return;
+        }
+        const th = handle.closest('th');
+        if (event.key === 'Home') {
+            event.preventDefault();
+            resetWidth(th);
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            const step = (event.shiftKey ? 50 : 10) * (event.key === 'ArrowRight' ? 1 : -1) * directionOf(th);
+            setWidth(th, th.getBoundingClientRect().width + step);
+            saveWidth(th);
+        }
+    }
+
+    function onReorderKeyDown(event) {
+        const th = event.target.closest('th[data-e-col]');
+        if (!th || !reorderable() || !event.altKey || !event.shiftKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) {
+            return;
+        }
+        event.preventDefault();
+        const forward = (event.key === 'ArrowRight' ? 1 : -1) * directionOf(th) > 0;
+        const shown = headers().filter(other => !other.hidden);
+        const neighbor = shown[shown.indexOf(th) + (forward ? 1 : -1)];
+        if (!neighbor) {
+            return;
+        }
+        const focused = event.target;
+        const order = headers().map(other => other.dataset.eCol);
+        const before = forward ? order[order.indexOf(neighbor.dataset.eCol) + 1] ?? null : neighbor.dataset.eCol;
+        moveColumn(th.dataset.eCol, before);
+        focused.focus();
+        saveLayout({ order: headers().map(other => other.dataset.eCol) });
     }
 
     function onResizeStart(event) {
@@ -681,21 +1061,16 @@ export function init(root) {
         const th = handle.closest('th');
         const startX = event.clientX;
         const startWidth = th.getBoundingClientRect().width;
-        const rtl = getComputedStyle(th).direction === 'rtl';
+        const direction = directionOf(th);
         handle.setPointerCapture(event.pointerId);
         root.dataset.state = 'resizing';
-        const move = e => {
-            const delta = (e.clientX - startX) * (rtl ? -1 : 1);
-            th.style.width = `${Math.max(40, Math.round(startWidth + delta))}px`;
-        };
+        const move = e => setWidth(th, startWidth + (e.clientX - startX) * direction);
         const end = () => {
             handle.removeEventListener('pointermove', move);
             handle.removeEventListener('pointerup', end);
             handle.removeEventListener('pointercancel', end);
             delete root.dataset.state;
-            const widths = loadLayout().widths ?? {};
-            widths[th.dataset.eCol] = Math.round(th.getBoundingClientRect().width);
-            saveLayout({ widths });
+            saveWidth(th);
         };
         handle.addEventListener('pointermove', move);
         handle.addEventListener('pointerup', end);
@@ -704,14 +1079,9 @@ export function init(root) {
 
     function onResizeReset(event) {
         const handle = event.target.closest('[data-e-resize]');
-        if (!handle) {
-            return;
+        if (handle) {
+            resetWidth(handle.closest('th'));
         }
-        const th = handle.closest('th');
-        th.style.width = '';
-        const widths = loadLayout().widths ?? {};
-        delete widths[th.dataset.eCol];
-        saveLayout({ widths });
     }
 
     let dragged = null;
@@ -795,15 +1165,16 @@ export function init(root) {
             exportCsv();
             return;
         }
+        if (event.target.closest('[data-e-reset-layout]')) {
+            resetLayout();
+            return;
+        }
         onSortClick(event);
         if (!event.defaultPrevented) {
             onPageClick(event);
         }
         if (!event.defaultPrevented) {
             onRowAction(event);
-        }
-        if (!event.defaultPrevented) {
-            onCellClick(event);
         }
     });
     on(root, 'input', onFilterInput);
@@ -815,14 +1186,19 @@ export function init(root) {
     on(root, 'submit', onFilterSubmit);
     on(root, 'keydown', event => {
         onEditorKeyDown(event);
+        onResizeKeyDown(event);
+        onReorderKeyDown(event);
         if (!event.defaultPrevented) {
             onGridKeyDown(event);
         }
     });
     on(root, 'focusout', onFocusOut);
-    on(root, 'focusin', onCellFocus);
+    on(root, 'focusin', onStopFocus);
     on(root, 'pointerdown', onResizeStart);
-    on(root, 'dblclick', onResizeReset);
+    on(root, 'dblclick', event => {
+        onResizeReset(event);
+        onCellDoubleClick(event);
+    });
     on(root, 'dragstart', onDragStart);
     on(root, 'dragover', onDragOver);
     on(root, 'drop', onDrop);

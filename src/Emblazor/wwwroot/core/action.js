@@ -161,9 +161,9 @@ async function refreshToken(form, url = form.getAttribute('action') || location.
 /**
  * Asks the server for the rendering of `elements` (components, by their data-e-id) at `url`, with the same GET a
  * link to `url` would make, and morphs each into place, so URL state such as a paged grid's sort changes without
- * loading the page. Failures show a toast and leave the components as they were.
+ * loading the page. `prepare` may adjust a rendering before it goes in. Failures show a toast and leave the components as they were.
  */
-export async function fetchRegions(elements, url, { signal } = {}) {
+export async function fetchRegions(elements, url, { signal, prepare } = {}) {
     if (isStaticPreview()) {
         return previewResult(false, false);
     }
@@ -191,7 +191,9 @@ export async function fetchRegions(elements, url, { signal } = {}) {
         return fail(strings().loadError, result?.status ?? 0, false);
     }
     for (const element of elements) {
-        const updated = morph(element, parseElement(result.regions[element.dataset.eId]));
+        const incoming = parseElement(result.regions[element.dataset.eId]);
+        prepare?.(element, incoming);
+        const updated = morph(element, incoming);
         globalThis.__emblazor?.settle(updated);
     }
     return result;

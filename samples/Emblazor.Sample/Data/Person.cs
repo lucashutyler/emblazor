@@ -32,6 +32,9 @@ public sealed class Person
 
     public bool Active { get; set; } = true;
 
+    [Display(Name = "Next review")]
+    public DateTime? NextReview { get; set; }
+
     [Display(Name = "On call")]
     public bool OnCall { get; set; }
 

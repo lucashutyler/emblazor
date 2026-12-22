@@ -134,7 +134,7 @@ public sealed record GridClasses
         Empty = "px-3 py-10 text-center text-zinc-500 dark:text-zinc-400",
         Error = "rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
         Footer = "flex flex-wrap items-center justify-between gap-2",
-        ResizeHandle = "after:absolute after:inset-y-2 after:end-0.5 after:w-0.5 after:rounded after:bg-zinc-200 hover:after:bg-blue-500 dark:after:bg-zinc-700",
+        ResizeHandle = "after:absolute after:inset-y-2 after:end-0.5 after:w-0.5 after:rounded after:bg-zinc-200 hover:after:bg-blue-500 focus-visible:after:bg-blue-500 dark:after:bg-zinc-700",
         ColumnPicker = "min-w-48 rounded-md border border-zinc-200 bg-white p-1 text-sm shadow-lg dark:border-zinc-800 dark:bg-zinc-900",
         ColumnPickerItem = "flex items-center gap-2 rounded px-2 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer",
     };
@@ -169,7 +169,7 @@ public sealed record GridClasses
         Empty = "h-24 text-center text-muted-foreground",
         Error = "rounded-lg border border-destructive/50 px-4 py-3 text-sm text-destructive",
         Footer = "flex flex-wrap items-center justify-between gap-2",
-        ResizeHandle = "after:absolute after:inset-y-2 after:end-0.5 after:w-0.5 after:rounded after:bg-border hover:after:bg-ring",
+        ResizeHandle = "after:absolute after:inset-y-2 after:end-0.5 after:w-0.5 after:rounded after:bg-border hover:after:bg-ring focus-visible:after:bg-ring",
         ColumnPicker = "min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
         ColumnPickerItem = "flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm select-none hover:bg-accent hover:text-accent-foreground",
     };

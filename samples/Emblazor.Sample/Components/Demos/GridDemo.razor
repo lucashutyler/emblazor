@@ -25,6 +25,7 @@
             <EColumn Field="p => p.Department" Editable />
             <EColumn Field="p => p.Salary" Format="C0" Editable />
             <EColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Editable />
+            <EColumn Field="p => p.NextReview" Format="yyyy-MM-dd HH:mm" Editable />
             <EColumn Field="p => p.Active" Header="Status" Editable>
                 @(context.Active ? "● Active" : "○ Away")
             </EColumn>

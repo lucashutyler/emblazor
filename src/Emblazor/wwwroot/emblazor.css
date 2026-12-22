@@ -114,6 +114,15 @@ dialog[data-e-confirm] {
     user-select: none;
 }
 
+[data-e="grid"] [data-e-toolbar]:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+/* A second tap edits a cell instead of zooming the page. */
+[data-e="grid"] td[data-e-editable] {
+    touch-action: manipulation;
+}
+
 [data-e="grid"][data-state="resizing"] {
     cursor: col-resize;
     user-select: none;
@@ -876,6 +885,7 @@ th[aria-sort] .e-grid__sort-icon {
 }
 
 .e-grid__resize:hover::after,
+.e-grid__resize:focus-visible::after,
 .e-grid[data-state="resizing"] .e-grid__resize:active::after {
     background: var(--e-primary);
 }

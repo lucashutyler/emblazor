@@ -29,6 +29,7 @@ public sealed class PeopleStore
                 HiredOn = new DateOnly(2014, 1, 1).AddDays(random.Next(0, 4000)),
                 Active = random.Next(6) > 0,
                 OnCall = id % 9 == 0,
+                NextReview = id % 4 == 0 ? null : new DateTime(2027, 1, 1).AddDays(id % 90).AddHours(id % 2 == 0 ? 14 : 0),
             };
         }).ToList();
     }

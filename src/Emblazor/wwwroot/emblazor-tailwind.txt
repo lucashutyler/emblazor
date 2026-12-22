@@ -442,6 +442,8 @@ flex-col-reverse
 flex-row
 flex-wrap
 focus-visible:-outline-offset-2
+focus-visible:after:bg-blue-500
+focus-visible:after:bg-ring
 focus-visible:after:ring-2
 focus-visible:after:ring-[3px]
 focus-visible:after:ring-blue-600
