@@ -434,4 +434,94 @@ public sealed class GridInteractionTests(SampleServer server)
 
         await Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("more than 10,000 rows");
     }
+
+    [Fact]
+    public async Task Sorting_filtering_and_paging_a_server_grid_leave_the_rest_of_the_page_as_it_was()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+        // Client state that a page merge would reset: something typed outside the grid, and another grid's column widths.
+        await page.EvaluateAsync("""
+            () => {
+                const details = document.createElement('details');
+                details.open = true;
+                details.innerHTML = '<summary>Notes</summary><input id="scratch">';
+                document.querySelector("[data-e-id='egrid-lab']").before(details);
+            }
+            """);
+        await page.Locator("#scratch").FillAsync("half typed");
+        var sorted = page.Locator($"{Lab} th[data-e-col='Id']");
+
+        await sorted.Locator("a").ClickAsync();
+        await Expect(sorted).ToHaveAttributeAsync("aria-sort", "ascending");
+        await page.Locator($"{Lab} nav a[rel='next']").ClickAsync();
+        await Expect(page.Locator($"{Lab} [data-e-summary]")).ToHaveTextAsync("6–10 of 64 rows");
+        await page.Locator($"{Lab} [data-e-filter='Department']").FillAsync("Sales");
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("lab\\.q\\.Department=Sales"));
+        await Expect(page.Locator(Lab)).Not.ToHaveAttributeAsync("aria-busy", "true");
+
+        await Expect(page.Locator("#scratch")).ToHaveValueAsync("half typed");
+        await Expect(page.Locator("details")).ToHaveAttributeAsync("open", "");
+    }
+
+    [Fact]
+    public async Task A_grid_with_an_items_provider_sorts_filters_and_pages_in_the_browser()
+    {
+        var page = await server.OpenAsync("/probe/grid-lab");
+        const string Grid = "[data-e-id='egrid-provided']";
+        var names = page.Locator($"{Grid} tbody td[data-e-col='Name']");
+        var expected = server.Data.People.Query().Select(p => p.Name).Where(n => n.Contains('a', StringComparison.OrdinalIgnoreCase))
+            .AsEnumerable().Order(StringComparer.CurrentCulture).ToList();
+
+        await page.Locator($"{Grid} [data-e-filter='Name']").FillAsync("a");
+        await Expect(page.Locator($"{Grid} [data-e-summary]")).ToHaveTextAsync($"1–4 of {expected.Count} rows");
+        await page.Locator($"{Grid} th a").ClickAsync();
+        await Expect(page.Locator($"{Grid} th[data-e-col='Name']")).ToHaveAttributeAsync("aria-sort", "ascending");
+        await page.Locator($"{Grid} nav a[rel='next']").ClickAsync();
+
+        await Expect(page.Locator($"{Grid} [data-e-summary]")).ToHaveTextAsync($"5–8 of {expected.Count} rows");
+        Assert.Equal(4, await names.CountAsync());
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Fact]
+    public async Task A_loaded_grid_exports_its_visible_rows_and_columns_without_running_formulas()
+    {
+        var page = await server.OpenAsync("/probe/grid");
+        var name = Cell(page, People, 5, "Name");
+        await name.DblClickAsync();
+        await name.Locator("input").FillAsync("=1+1, \"x\"");
+        await name.Locator("input").PressAsync("Enter");
+        await Expect(name).ToHaveAttributeAsync("data-state", "saved");
+        await page.Locator($"{People} [data-e-filter='Name']").FillAsync("=1");
+
+        var lines = await ExportAsync(page, People);
+
+        Assert.Equal("Name,Email,Department,Salary,Hired,Active", lines[0].TrimStart('\uFEFF'));
+        Assert.StartsWith("\"'=1+1, \"\"x\"\"\",", Assert.Single(lines.Skip(1)));
+    }
+
+    [Fact]
+    public async Task Select_all_in_a_loaded_grid_selects_only_the_rows_its_filter_shows()
+    {
+        var page = await server.OpenAsync("/probe/grid");
+        await page.Locator($"{People} [data-e-filter='Name']").FillAsync("ada");
+        var shown = await page.Locator($"{People} tbody tr[data-e-key]:not([hidden])").CountAsync();
+
+        await page.Locator($"{People} [data-e-select-all]").CheckAsync();
+
+        await Expect(page.Locator("[data-e-toast]")).ToContainTextAsync($"{shown} selected:");
+        await Expect(page.Locator($"{People} tbody [data-e-select]:checked")).ToHaveCountAsync(shown);
+    }
+
+    [Fact]
+    public async Task A_row_action_that_refreshes_its_row_shows_the_new_values()
+    {
+        var page = await server.OpenAsync("/probe/grid");
+        var salary = Cell(page, People, 5, "Salary");
+        var expected = server.Data.People.Find(5)!.Salary + 5000;
+
+        await page.Locator($"{People} tr[data-e-key='5'] [data-e-row-action='promote']").ClickAsync();
+
+        await Expect(salary).ToHaveAttributeAsync("data-e-value", expected.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
 }
