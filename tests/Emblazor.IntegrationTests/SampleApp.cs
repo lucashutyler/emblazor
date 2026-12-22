@@ -76,12 +76,20 @@ public sealed partial class PageSession(HttpClient client)
     public Task<HttpResponseMessage> PlainPostAsync(string formName, params (string Name, string Value)[] fields) =>
         PostAsync(formName, fields, action: false);
 
-    public async Task<HttpResponseMessage> PostAsync(string formName, (string Name, string Value)[] fields, bool action, bool includeToken = true, string? operations = null)
+    public async Task<HttpResponseMessage> PostAsync(string formName, (string Name, string Value)[] fields, bool action, bool includeToken = true, string? operations = null, bool tamperToken = false)
     {
         var content = new MultipartFormDataContent { { new StringContent(formName), "_handler" } };
         if (includeToken)
         {
-            content.Add(new StringContent(TokenFor(formName)), "__RequestVerificationToken");
+            var token = TokenFor(formName);
+            if (tamperToken)
+            {
+                // A character from the middle, where every bit counts.
+                var middle = token.Length / 2;
+                token = token[..middle] + (token[middle] == 'A' ? 'B' : 'A') + token[(middle + 1)..];
+            }
+
+            content.Add(new StringContent(token), "__RequestVerificationToken");
         }
 
         foreach (var (name, value) in fields)
