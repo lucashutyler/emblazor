@@ -15,12 +15,14 @@ internal sealed class FieldMetadata
     private static readonly ConcurrentDictionary<PropertyInfo, FieldMetadata> Cache = new();
 
     private readonly ValidationAttribute[] _validators;
+    private readonly DisplayAttribute? _display;
+    private readonly DisplayNameAttribute? _displayName;
 
     private FieldMetadata(PropertyInfo property)
     {
         Property = property;
-        DisplayName = property.GetCustomAttribute<DisplayAttribute>()?.GetName()
-            ?? property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+        _display = property.GetCustomAttribute<DisplayAttribute>();
+        _displayName = property.GetCustomAttribute<DisplayNameAttribute>();
         _validators = property.GetCustomAttributes<ValidationAttribute>(inherit: true).ToArray();
         IsRequired = _validators.OfType<RequiredAttribute>().Any();
         Constraints = BuildConstraints(property, _validators);
@@ -30,7 +32,8 @@ internal sealed class FieldMetadata
     public PropertyInfo Property { get; }
 
     /// <summary>From [Display(Name)] or [DisplayName]; null when the property has neither.</summary>
-    public string? DisplayName { get; }
+    /// <remarks>Read on every call: a localized attribute answers in the current request's UI culture.</remarks>
+    public string? DisplayName => _display?.GetName() ?? _displayName?.DisplayName;
 
     public string Label => DisplayName ?? EnumText.Words(Property.Name);
 
