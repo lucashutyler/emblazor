@@ -34,3 +34,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0033](0033-grid-names-and-quickgrid.md) | Which QuickGrid names the grid uses |
 | [0034](0034-public-type-names.md) | Public types with general names take the E prefix, and duplicate enums are one |
 | [0035](0035-common-parameters.md) | Common parameters and their names |
+| [0036](0036-attribute-splatting.md) | Where unmatched attributes go, and which ids are kept |

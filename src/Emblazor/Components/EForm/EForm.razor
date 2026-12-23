@@ -4,7 +4,7 @@
 
 @EmblazorAssetsFragment
 <form @attributes="AdditionalAttributes" method="post" enctype="multipart/form-data" @formname="@FormName" @onsubmit="SubmitAsync"
-      id="@FormId" class="@RootClass(Theme.Form.Root, Classes?.Root)" data-e="form" data-e-reset-on-success="@ResetOnSuccess"
+      id="@(Passed("id") ?? FormId)" class="@RootClass(Theme.Form.Root, Classes?.Root)" data-e="form" data-e-reset-on-success="@ResetOnSuccess"
       data-state="@State">
     <AntiforgeryToken />
     <CascadingValue Value="Context" IsFixed="true">

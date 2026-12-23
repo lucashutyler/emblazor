@@ -45,6 +45,8 @@ public partial class EForm
 
     [CascadingParameter] private UnreachableContent? UnreachableFrom { get; set; }
 
+    [CascadingParameter] private EStepper? Stepper { get; set; }
+
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -74,6 +76,12 @@ public partial class EForm
         if (UnreachableFrom is not null)
         {
             throw UnreachableFrom.Refuse("EForm");
+        }
+
+        if (Passed("id") is { } id && Stepper?.Submits(Name) == true)
+        {
+            throw new InvalidOperationException(
+                $"The EForm '{Name}' is submitted by its step's Next button, which finds it by an id that comes from Name. Remove id=\"{id}\".");
         }
 
         if (_registeredName != FormName)

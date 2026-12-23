@@ -91,7 +91,7 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     protected string? StandaloneFormId => HasStandaloneAction ? ActionForm.IdFor(StandaloneFormName) : null;
 
-    protected string? DescribedBy => Css.Join(Hint is null ? null : HintId, ErrorId);
+    protected string? DescribedBy => Css.Join(Passed("aria-describedby"), Hint is null ? null : HintId, ErrorId);
 
     /// <summary>The text to put in the input: what the user last typed if it failed to convert, otherwise the value.</summary>
     protected string? CurrentInputValue
@@ -177,15 +177,16 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
         return false;
     }
 
-    protected override void OnInitialized()
-    {
-        InputId = NewId(ComponentName.ToLowerInvariant());
-        HintId = InputId + "-hint";
-        ErrorId = InputId + "-error";
-    }
+    private string _generatedId = "";
+
+    protected override void OnInitialized() => _generatedId = NewId(ComponentName.ToLowerInvariant());
 
     protected override void OnParametersSet()
     {
+        InputId = Passed("id") ?? _generatedId;
+        HintId = InputId + "-hint";
+        ErrorId = InputId + "-error";
+
         FieldIdentifier? identifier = ValueExpression is null ? null : FieldIdentifier.Create(ValueExpression);
         Metadata = identifier is { } id ? FieldMetadata.For(id.Model.GetType(), id.FieldName) : null;
         InputName = Name ?? (ValueExpression is null ? null : AccessorText.Format(ValueExpression));

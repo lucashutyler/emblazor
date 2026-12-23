@@ -127,7 +127,21 @@ to add to). Instance classes are **added** to the theme's classes, never replaci
 </EGrid>
 ```
 
-Other attributes you put on a component (`id`, `data-testid`, `aria-*`) pass through to its root element.
+Other attributes you put on a component (`id`, `data-testid`, `aria-*`) go to one predictable element:
+
+| Component | Element |
+|-----------|---------|
+| A field | Its control: the input, textarea or select. A radio group's is the fieldset, its root |
+| `ENavLink`, `ENavGroup` | The `<a>`, the `<details>`, not the list item around it |
+| Anything else | The root element |
+
+An `id` and an `aria-describedby` you pass are kept: a field's label, hint and error point at your id, and your
+description is read before the field's own. One exception: `EDialog`'s `<dialog>` takes its id from `Name`, so that
+`OpenDialog` can find it, and yours goes on the panel inside. An `EForm` that an `EStep` submits can't take an `id`.
+
+Children that only describe a part of their parent (`EColumn`, `ETemplateColumn`, `ERowAction`, `ETab`, `EStep`,
+`EBreadcrumb`, `EChartSeries`, `EOption`) render no element of their own, so an attribute they don't declare is an
+error rather than something dropped.
 
 ### The whole app
 

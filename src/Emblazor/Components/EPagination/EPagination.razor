@@ -17,7 +17,7 @@ else if (PageCount > 1)
     private void RenderNav(RenderTreeBuilder __builder)
     {
         var theme = Theme.Pagination;
-        <nav @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" aria-label="@(AriaLabel ?? Strings.Pagination)"
+        <nav @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" aria-label="@(AriaLabel ?? Passed("aria-label") ?? Strings.Pagination)"
              data-e="@(Target is null ? null : "pagination")" data-e-target="@(Target is null ? null : TargetId)"
              data-e-id="@(UpdatesItself ? OwnId : null)" hidden="@(PageCount <= 1)">
             <ul class="@Slot(theme.List, Classes?.List)">

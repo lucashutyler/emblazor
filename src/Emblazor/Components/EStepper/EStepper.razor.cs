@@ -37,6 +37,9 @@ public partial class EStepper : IDisposable
 
     private string StepKey => Name is null ? "step" : Name + ".step";
 
+    internal bool Submits(string? formName) =>
+        formName is not null && _steps.Count > 0 && _steps[CurrentIndex()].Form == formName;
+
     internal void AddStep(EStep step) => _steps.Add(step);
 
     internal void RemoveStep(EStep step) => _steps.Remove(step);

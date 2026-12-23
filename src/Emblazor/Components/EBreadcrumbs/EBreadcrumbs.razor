@@ -25,7 +25,7 @@
     private void RenderTrail(RenderTreeBuilder __builder)
     {
         var theme = Theme.Breadcrumbs;
-        <nav @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" aria-label="@(AriaLabel ?? Strings.Breadcrumbs)" data-e-breadcrumbs>
+        <nav @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" aria-label="@(AriaLabel ?? Passed("aria-label") ?? Strings.Breadcrumbs)" data-e-breadcrumbs>
             <ol class="@Slot(theme.List, Classes?.List)">
                 @foreach (var crumb in _crumbs)
                 {

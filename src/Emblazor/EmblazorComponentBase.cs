@@ -11,7 +11,10 @@ public abstract class EmblazorComponentBase : ComponentBase
     /// <summary>Extra classes for the component's root element, added to the theme's.</summary>
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>Any other attributes, applied to the component's root element.</summary>
+    /// <summary>
+    /// Any other attributes, applied to the component's root element. A field applies them to its control, and a nav
+    /// link to its <c>&lt;a&gt;</c>.
+    /// </summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [CascadingParameter] private EmblazorTheme? CascadingTheme { get; set; }
@@ -36,6 +39,9 @@ public abstract class EmblazorComponentBase : ComponentBase
     /// <summary>A disabled control renders no way to send its action, but the post can be crafted.</summary>
     private protected void RefuseDisabled() =>
         PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "This control is disabled."));
+
+    /// <summary>An attribute the component also sets itself, so what the consumer passed has to be merged, not overwritten.</summary>
+    private protected string? Passed(string attribute) => AdditionalAttributes?.GetValueOrDefault(attribute) as string;
 
     /// <summary>Classes for the root element: theme slot, instance slot, then <see cref="Class"/>.</summary>
     protected string? RootClass(string? themeSlot, string? instanceSlot) =>
