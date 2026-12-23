@@ -22,6 +22,7 @@
 | An edit that 5,000 formulas depend on | 100 ms | 7 ms |
 | Pasting 10,000 cells | 500 ms | 33 ms |
 | Parsing a CSV file of 100,000 rows | 1,000 ms | 31 ms |
+| Choosing a 20 MB CSV file until its first rows show | 1,000 ms | 53 ms |
 | Slowest save or heartbeat: sheet, document, deck | 250 ms | 24, 10, 52 ms |
 | Cells that exist as elements | 1,000 | 171 |
 | Slides drawn of 200 | 30 | 14 |

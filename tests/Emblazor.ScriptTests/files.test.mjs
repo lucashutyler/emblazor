@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromR1C1, readText, write } from '../../src/Emblazor/wwwroot/components/spreadsheet/clipboard.js';
-import { decode, detectDelimiter, field, rows } from '../../src/Emblazor/wwwroot/components/spreadsheet/csv.js';
+import { decodeStream } from '../../src/Emblazor/wwwroot/components/spreadsheet/csv-file.js';
+import { detectDelimiter, field, rows } from '../../src/Emblazor/wwwroot/components/spreadsheet/csv.js';
 import { CellFormat } from '../../src/Emblazor/wwwroot/components/spreadsheet/format.js';
 import { columnName } from '../../src/Emblazor/wwwroot/components/spreadsheet/references.js';
 
@@ -20,10 +21,22 @@ test('the delimiter is told from the first lines, or declared', () => {
     assert.deepEqual(csv('sep=|\r\na|b', '|'), [['a', 'b']]);
 });
 
-test('files are read in the encoding they were written in', () => {
-    assert.equal(decode(new Uint8Array([0xef, 0xbb, 0xbf, 0x61])), 'a');
-    assert.equal(decode(new Uint8Array([0xff, 0xfe, 0x61, 0x00])), 'a');
-    assert.equal(decode(new Uint8Array([0x63, 0x61, 0x66, 0xe9])), 'café');
+async function decode(...pieces) {
+    let text = '';
+    for await (const piece of decodeStream(pieces.map(piece => new Uint8Array(piece)))) {
+        text += piece;
+    }
+    return text;
+}
+
+test('files are read in the encoding they were written in', async () => {
+    assert.equal(await decode([0xef, 0xbb, 0xbf, 0x61]), 'a');
+    assert.equal(await decode([0xff, 0xfe, 0x61, 0x00]), 'a');
+    assert.equal(await decode([0x63, 0x61, 0x66, 0xe9]), 'café');
+    // A character cut in two, and ASCII before the first byte that gives the encoding away.
+    assert.equal(await decode([0x61, 0xc3], [0xa9, 0x62]), 'aéb');
+    assert.equal(await decode([0x61, 0x62], [0xe9], [0x63]), 'abéc');
+    assert.equal(await decode([0xff, 0xfe, 0x61], [0x00, 0x62, 0x00]), 'ab');
 });
 
 test('what a spreadsheet would run as a formula is exported as text', () => {

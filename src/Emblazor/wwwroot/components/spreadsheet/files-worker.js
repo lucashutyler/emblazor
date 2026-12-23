@@ -1,4 +1,5 @@
-import { decode, detectDelimiter, rows } from './csv.js';
+import { openCsv } from './csv-file.js';
+import { rows } from './csv.js';
 import { CellFormat } from './format.js';
 
 const CHUNK = 500;
@@ -15,8 +16,7 @@ onmessage = async ({ data }) => {
         return;
     }
     try {
-        const bytes = new Uint8Array(await data.file.arrayBuffer());
-        await (data.kind === 'csv' ? readCsv(bytes, data) : readNative(bytes));
+        await (data.kind === 'csv' ? readCsv(data) : readNative(data.file));
         postMessage({ type: 'end' });
     } catch {
         postMessage({ type: 'error' });
@@ -31,26 +31,34 @@ async function hand(message) {
     await asked;
 }
 
-async function readCsv(bytes, { language, currency }) {
-    const text = decode(bytes);
-    if (text.slice(0, 8192).includes('\0')) {
+// Not `for await` over the stream itself, which not every supported browser can do.
+async function* chunksOf(file) {
+    const reader = file.stream().getReader();
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+        yield read.value;
+    }
+}
+
+async function readCsv({ file, language, currency }) {
+    const csv = await openCsv(chunksOf(file));
+    if (csv.head.slice(0, 8192).includes('\0')) {
         throw new Error('Not text.');
     }
-    const delimiter = detectDelimiter(text);
     let width = 1;
     let sampled = 0;
-    for (const row of rows(text, delimiter)) {
+    for (const row of rows(csv.head, csv.delimiter)) {
         width = Math.max(width, row.length);
         if (++sampled === 1000) {
             break;
         }
     }
     let dropped = width > MAX_COLUMNS;
-    width = Math.min(width, MAX_COLUMNS);
+    // A row further down may be wider than any at the top, and the blank columns of a small sheet can take it.
+    width = Math.min(Math.max(width, 26), MAX_COLUMNS);
     const format = new CellFormat(language, currency);
-    await hand({ type: 'sheet', columns: Array.from({ length: Math.max(width, 26) }, () => ({})) });
+    await hand({ type: 'sheet', columns: Array.from({ length: width }, () => ({})) });
     let part = [];
-    for (const row of rows(text, delimiter)) {
+    for await (const row of csv.rows()) {
         dropped ||= row.length > width || row.some(value => value.length > MAX_TEXT);
         // A formula in a file is text here: nobody typed it into this sheet.
         part.push({ cells: row.slice(0, width).map(value => value.startsWith('=') ? value.slice(0, MAX_TEXT) : wire(format.parse(value.slice(0, MAX_TEXT)))) });
@@ -69,8 +77,9 @@ async function readCsv(bytes, { language, currency }) {
 
 const wire = cell => cell.s ? cell : cell.v;
 
-async function readNative(bytes) {
-    const book = JSON.parse(new TextDecoder().decode(bytes));
+// JSON can't be read in pieces without a parser of our own, so this one is read whole.
+async function readNative(file) {
+    const book = JSON.parse(await file.text());
     if (book?.format !== 'emblazor-workbook' || book.version !== 1 || !Array.isArray(book.sheets)) {
         throw new Error('Not a workbook.');
     }
