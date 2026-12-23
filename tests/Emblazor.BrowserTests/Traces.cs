@@ -8,36 +8,47 @@ using Xunit.v3;
 namespace Emblazor.BrowserTests;
 
 /// <summary>
-/// With <c>EMBLAZOR_TRACE_DIR</c> set, records a Playwright trace of each page a test opens and keeps those of failed
-/// tests, to be read with <c>playwright.ps1 show-trace</c>.
+/// Closes the contexts a test opened once it has finished: hundreds left open stall Firefox. With
+/// <c>EMBLAZOR_TRACE_DIR</c> set, also records a Playwright trace of each and keeps those of failed tests, to be read with
+/// <c>playwright.ps1 show-trace</c>.
 /// </summary>
 public static class Traces
 {
     private static readonly string? Folder = Environment.GetEnvironmentVariable("EMBLAZOR_TRACE_DIR") is { Length: > 0 } folder ? folder : null;
 
-    private static readonly ConcurrentDictionary<IBrowserContext, string> Recording = new();
+    private static readonly ConcurrentDictionary<IBrowserContext, (string Test, bool Traced)> Open = new();
 
-    // Traces of finished tests, waiting to be stopped with the path to save to, or none for a passed test.
-    private static readonly ConcurrentQueue<(IBrowserContext Context, string? Path)> Finished = new();
+    // Contexts of finished tests, waiting to be closed, with the path to save a trace to, or none for a passed test.
+    private static readonly ConcurrentQueue<(IBrowserContext Context, bool Traced, string? Path)> Finished = new();
 
     public static async Task StartAsync(IBrowserContext context)
     {
-        // Not the performance tests: recording slows the page they're measuring.
-        if (Folder is null || TestContext.Current.Test is not { } test || TestContext.Current.TestClass?.TestClassSimpleName == nameof(PerformanceTests))
+        await CloseFinishedAsync();
+        if (TestContext.Current.Test is not { } test)
         {
             return;
         }
 
-        await StopFinishedAsync();
-        await context.Tracing.StartAsync(new() { Snapshots = true, Sources = false });
-        Recording[context] = test.UniqueID;
+        // Not the performance tests: recording slows the page they're measuring.
+        var traced = Folder is not null && TestContext.Current.TestClass?.TestClassSimpleName != nameof(PerformanceTests);
+        if (traced)
+        {
+            await context.Tracing.StartAsync(new() { Snapshots = true, Sources = false });
+        }
+
+        Open[context] = (test.UniqueID, traced);
     }
 
-    public static async Task StopFinishedAsync()
+    public static async Task CloseFinishedAsync()
     {
-        while (Finished.TryDequeue(out var trace))
+        while (Finished.TryDequeue(out var finished))
         {
-            await trace.Context.Tracing.StopAsync(new() { Path = trace.Path });
+            if (finished.Traced)
+            {
+                await finished.Context.Tracing.StopAsync(new() { Path = finished.Path });
+            }
+
+            await finished.Context.CloseAsync();
         }
     }
 
@@ -47,12 +58,12 @@ public static class Traces
         var failed = TestContext.Current.TestState?.Result == TestResult.Failed;
         var name = string.Concat(test.TestDisplayName.Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' ? c : '-'));
         var number = 0;
-        foreach (var (context, id) in Recording)
+        foreach (var (context, opened) in Open)
         {
-            if (id == test.UniqueID && Recording.TryRemove(context, out _))
+            if (opened.Test == test.UniqueID && Open.TryRemove(context, out _))
             {
-                var path = failed ? Path.Combine(Folder!, $"{name[..Math.Min(name.Length, 150)]}-{id[..8]}-{++number}.zip") : null;
-                Finished.Enqueue((context, path));
+                var path = failed && opened.Traced ? Path.Combine(Folder!, $"{name[..Math.Min(name.Length, 150)]}-{opened.Test[..8]}-{++number}.zip") : null;
+                Finished.Enqueue((context, opened.Traced, path));
             }
         }
     }

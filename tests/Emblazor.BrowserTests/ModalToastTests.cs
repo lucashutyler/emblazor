@@ -31,7 +31,12 @@ public sealed class ModalToastTests(SampleServer server)
     {
         var page = await FailInDialogAsync(server);
 
-        Assert.True(await ExposedAsync(page, "Something went wrong on the server."));
+        // Only Chromium hands a test its accessibility tree. Elsewhere the click below still shows the toast isn't inert.
+        if (TestBrowser.IsChromium)
+        {
+            Assert.True(await ExposedAsync(page, "Something went wrong on the server."));
+        }
+
         await page.Locator("[data-e-toast] [data-e-dismiss]").ClickAsync(new() { Timeout = 3000 });
 
         await Assertions.Expect(page.Locator("[data-e-toast]")).ToHaveCountAsync(0);

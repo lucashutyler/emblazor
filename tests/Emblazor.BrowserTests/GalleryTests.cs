@@ -79,7 +79,12 @@ public sealed class GalleryTests(SampleServer server)
     public async Task A_demos_source_is_in_tabs_that_copy_what_they_show()
     {
         var page = await server.OpenAsync("/components/button");
-        await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+        // Only Chromium takes these; the others let the copy through from the click, and pasting reads it back.
+        if (TestBrowser.IsChromium)
+        {
+            await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+        }
+
         var source = page.Locator(".demo-section__code").First;
         await source.Locator("summary").ClickAsync();
 
@@ -89,7 +94,12 @@ public sealed class GalleryTests(SampleServer server)
         await source.Locator("[data-e-tab-panel]:not([hidden]) [data-copy-code]").ClickAsync();
 
         await Assertions.Expect(source.Locator("[data-e-tab-panel]:not([hidden]) [data-copy-code]")).ToHaveTextAsync("Copied");
-        Assert.Equal(await shown.TextContentAsync(), await page.EvaluateAsync<string>("() => navigator.clipboard.readText()"));
+        var expected = await shown.TextContentAsync();
+        await page.EvaluateAsync("() => document.body.appendChild(document.createElement('textarea')).setAttribute('aria-label', 'Pasted')");
+        var pasted = page.GetByRole(AriaRole.Textbox, new() { Name = "Pasted" });
+        await pasted.PressAsync("ControlOrMeta+v");
+        Assert.Equal(expected, await pasted.InputValueAsync());
+        await pasted.EvaluateAsync("box => box.remove()");
         var scan = await page.RunAxe();
         Assert.Empty(scan.Violations);
         Assert.Empty(server.ErrorsOn(page));

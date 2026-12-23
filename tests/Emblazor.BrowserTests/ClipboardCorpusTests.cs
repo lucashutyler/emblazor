@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using System.Globalization;
 using System.Text;
 using static Microsoft.Playwright.Assertions;
 
@@ -181,8 +183,14 @@ public sealed class ClipboardCorpusTests(SampleServer server)
             return;
         }
 
-        Assert.Equal(File.ReadAllText(Path.Combine(Fixtures, tool, $"{source}.expected")), actual);
+        var expected = File.ReadAllText(Path.Combine(Fixtures, tool, $"{source}.expected"));
+        Assert.Equal(Measured(expected), Measured(actual));
     }
+
+    // A text box is as tall as its text is drawn, and fonts differ by a pixel between engines.
+    private static string Measured(string description) => TestBrowser.IsChromium
+        ? description
+        : Regex.Replace(description, @"(?<=^Text \d+x)\d+", height => $"{(int)Math.Round(int.Parse(height.Value, CultureInfo.InvariantCulture) / 5.0) * 5}", RegexOptions.Multiline);
 
     private static string Describe(Workbook workbook)
     {

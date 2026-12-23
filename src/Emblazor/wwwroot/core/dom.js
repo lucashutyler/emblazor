@@ -87,6 +87,19 @@ export function listen(target, type, handler, options) {
     return () => target.removeEventListener(type, handler, options);
 }
 
+/**
+ * Copy, cut and paste within `root`. They're listened for on the document because Firefox sends them to the body, not to
+ * the focused element, when nothing there is selected; `target` is where the person is either way.
+ */
+export function onClipboard(root, type, handler, signal) {
+    document.addEventListener(type, event => {
+        const target = event.target === document.body ? document.activeElement : event.target;
+        if (root.contains(target)) {
+            handler(event, target);
+        }
+    }, { signal });
+}
+
 export function debounce(fn, wait) {
     let timer;
     const debounced = (...args) => {

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Emblazor.BrowserTests;
 
-/// <summary>The Default sample app with the test host's probe pages on a real Kestrel port, plus one shared Chromium, for every test in the assembly.</summary>
+/// <summary>The Default sample app with the test host's probe pages on a real Kestrel port, plus one shared browser, for every test in the assembly.</summary>
 public class SampleServer : IAsyncLifetime
 {
     private SampleFactory? _factory;
@@ -35,11 +35,11 @@ public class SampleServer : IAsyncLifetime
         BaseAddress = _factory.ClientOptions.BaseAddress;
 
         _playwright = await Playwright.CreateAsync();
-        Browser = await _playwright.Chromium.LaunchAsync(new()
+        Browser = await _playwright[TestBrowser.Name].LaunchAsync(new()
         {
             Headless = true,
             // Lets a machine run the suite on an already-installed Chromium instead of Playwright's pinned build.
-            ExecutablePath = Environment.GetEnvironmentVariable("EMBLAZOR_CHROMIUM"),
+            ExecutablePath = TestBrowser.IsChromium ? Environment.GetEnvironmentVariable("EMBLAZOR_CHROMIUM") : null,
         });
     }
 
@@ -84,6 +84,11 @@ public class SampleServer : IAsyncLifetime
         options.BaseURL = BaseAddress.ToString();
         options.ExtraHTTPHeaders = new Dictionary<string, string> { [TestDataSets.Header] = TestId };
         var context = await Browser!.NewContextAsync(options);
+        if (TestBrowser.Name == BrowserType.Firefox)
+        {
+            await context.AddInitScriptAsync(TestBrowser.CarryClipboardData);
+        }
+
         await Traces.StartAsync(context);
         return context;
     }
@@ -93,7 +98,7 @@ public class SampleServer : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        await Traces.StopFinishedAsync();
+        await Traces.CloseFinishedAsync();
         if (Browser is not null)
         {
             await Browser.DisposeAsync();

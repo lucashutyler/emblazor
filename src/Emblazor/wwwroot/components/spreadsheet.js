@@ -2,7 +2,7 @@ import { actionForm } from '../core/action.js';
 import { chunk } from '../core/chunk.js';
 import { confirmAction } from '../core/confirm.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
-import { slot } from '../core/dom.js';
+import { onClipboard, slot } from '../core/dom.js';
 import { button, chooseFile, openMenu } from '../core/editor-ui.js';
 import { LiveDocument, randomId } from '../core/live-document.js';
 import { fromR1C1, MARKER, readHtml, readText, write as writeClipboard } from './spreadsheet/clipboard.js';
@@ -1700,9 +1700,9 @@ class Spreadsheet {
             }
             this.#openMenu({ getBoundingClientRect: () => new DOMRect(event.clientX, event.clientY, 0, 0) }, 'table');
         });
-        on(this.root, 'copy', event => this.#onCopy(event, false));
-        on(this.root, 'cut', event => this.#onCopy(event, true));
-        on(this.root, 'paste', event => this.#onPaste(event));
+        onClipboard(this.root, 'copy', event => this.#onCopy(event, false), signal);
+        onClipboard(this.root, 'cut', event => this.#onCopy(event, true), signal);
+        onClipboard(this.root, 'paste', event => this.#onPaste(event), signal);
         on(container, 'dragover', event => event.dataTransfer.types.some(type => type === 'Files' || type.startsWith('text/')) && event.preventDefault());
         on(container, 'drop', event => {
             event.preventDefault();

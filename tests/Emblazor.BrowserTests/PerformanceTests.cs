@@ -49,6 +49,12 @@ public sealed class PerformanceTests(SampleServer server, ITestOutputHelper outp
             """);
         Check($"{tool}: scripts, uncompressed", downloaded, kilobytes, "KB");
 
+        // Only Chromium says what its scripts hold.
+        if (!TestBrowser.IsChromium)
+        {
+            return;
+        }
+
         var session = await page.Context.NewCDPSessionAsync(page);
         await session.SendAsync("HeapProfiler.collectGarbage");
         var heap = (await session.SendAsync("Runtime.getHeapUsage"))!.Value.GetProperty("usedSize").GetDouble();

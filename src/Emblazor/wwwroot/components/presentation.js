@@ -1,6 +1,6 @@
 import { actionForm } from '../core/action.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
-import { slot, strings } from '../core/dom.js';
+import { onClipboard, slot, strings } from '../core/dom.js';
 import { ask, chooseFile, openMenu } from '../core/editor-ui.js';
 import { IMAGE_TYPES, imagesIn, uploadImage } from '../core/images.js';
 import { LiveDocument, randomId } from '../core/live-document.js';
@@ -737,9 +737,9 @@ class Presentation {
 
     // ── Clipboard, dropping and files ──
 
-    #copy(event, cut) {
+    #copy(event, target, cut) {
         const { selected } = this.stage;
-        const ofSlide = this.list.element.contains(event.target);
+        const ofSlide = this.list.element.contains(target);
         if (!ofSlide && selected.length === 0) {
             return;
         }
@@ -840,14 +840,14 @@ class Presentation {
                 this.notes.value = this.#slide.notes ?? '';
             }
         });
-        on(this.root, 'copy', event => isText(event.target) || this.#copy(event, false));
-        on(this.root, 'cut', event => isText(event.target) || this.#copy(event, true));
-        on(this.root, 'paste', event => {
-            if (!isText(event.target)) {
+        onClipboard(this.root, 'copy', (event, target) => isText(target) || this.#copy(event, target, false), signal);
+        onClipboard(this.root, 'cut', (event, target) => isText(target) || this.#copy(event, target, true), signal);
+        onClipboard(this.root, 'paste', (event, target) => {
+            if (!isText(target)) {
                 event.preventDefault();
                 this.#take(read(event.clipboardData));
             }
-        });
+        }, signal);
         on(this.stage.element, 'dragover', event => this.live.isEditable && event.preventDefault());
         on(this.stage.element, 'drop', event => {
             if (!event.defaultPrevented) {

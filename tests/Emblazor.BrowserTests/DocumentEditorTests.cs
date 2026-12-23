@@ -137,6 +137,7 @@ public sealed class DocumentEditorTests(SampleServer server)
     [Fact]
     public async Task An_input_method_writes_through_the_browser_and_is_saved()
     {
+        TestBrowser.RequireChromium("Composing with an input method can only be driven through Chromium's DevTools protocol.");
         var tab = await DocumentPage.OpenAsync(server);
         await tab.CaretAsync(First, 5);
         var session = await tab.Page.Context.NewCDPSessionAsync(tab.Page);
@@ -432,6 +433,7 @@ public sealed class DocumentEditorTests(SampleServer server)
     [Fact]
     public async Task An_input_method_keeps_its_place_while_the_paragraph_is_reserved()
     {
+        TestBrowser.RequireChromium("Composing with an input method can only be driven through Chromium's DevTools protocol.");
         var tab = await DocumentPage.OpenAsync(server, editor: "Ada");
         var other = await tab.OpenAnotherAsync("Grace");
         await tab.CaretAsync(First, 5);

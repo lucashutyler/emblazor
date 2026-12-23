@@ -1,5 +1,6 @@
 import { announcer } from './announce.js';
 import { classList, slot, template, topModal } from './dom.js';
+import { focusNear } from './focus.js';
 
 const COOKIE = 'emblazor-toasts';
 const DURATION = { info: 5000, success: 4000, warning: 7000, error: 9000 };
@@ -106,8 +107,9 @@ export function showToast({ message, level = 'info', title }) {
     titleSlot.textContent = title ?? '';
     titleSlot.hidden = !title;
     slot(toast, 'message').textContent = message;
-    container.append(toast);
+    // Shown first: text added to a region that is still hidden can go unannounced.
     raise(container);
+    container.append(toast);
     arm(toast);
 }
 
@@ -125,6 +127,9 @@ function arm(toast) {
         toast.setAttribute('data-state', 'closing');
         setTimeout(() => {
             const container = toast.parentElement;
+            if (toast.contains(document.activeElement)) {
+                focusNear(toast);
+            }
             toast.remove();
             hideIfEmpty(container);
         }, 150);
