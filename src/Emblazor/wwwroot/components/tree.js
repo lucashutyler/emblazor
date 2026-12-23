@@ -72,6 +72,11 @@ export function init(tree) {
             control.tabIndex = -1;
         }
         for (const item of items(scope)) {
+            // Enter follows a row's first link, so it needs no tab stop of its own.
+            const link = rowOf(item)?.querySelector('a[href]:not([data-e-load])');
+            if (link) {
+                link.tabIndex = -1;
+            }
             if (!item.hasAttribute('tabindex')) {
                 item.tabIndex = -1;
             }

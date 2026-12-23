@@ -3,7 +3,7 @@ import { chunk } from '../core/chunk.js';
 import { confirmAction } from '../core/confirm.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
 import { onClipboard, slot } from '../core/dom.js';
-import { button, chooseFile, openMenu } from '../core/editor-ui.js';
+import { button, chooseFile, openMenu, toolbarKeys } from '../core/editor-ui.js';
 import { LiveDocument, randomId } from '../core/live-document.js';
 import { fromR1C1, MARKER, readHtml, readText, write as writeClipboard } from './spreadsheet/clipboard.js';
 import { field as csvField } from './spreadsheet/csv.js';
@@ -1732,6 +1732,10 @@ class Spreadsheet {
         });
         // Buttons leave the focus, and so the selection, where it is.
         on(this.root, 'mousedown', event => event.target.closest('button[data-e-command]') && event.preventDefault());
+        const toolbar = slot(this.root, 'toolbar');
+        if (toolbar) {
+            toolbarKeys(toolbar, signal);
+        }
         on(this.root, 'change', event => event.target.matches('select[data-e-command], input[data-e-command]') && this.#run(event.target.dataset.eCommand, event.target.value));
         on(slot(this.root, 'tabs'), 'keydown', event => {
             const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];

@@ -28,6 +28,8 @@ export function strings() {
         tooManyFiles: 'Too many files. The limit is {0}.',
         fileTypeNotAllowed: "{0} isn't an accepted file type.",
         removeFile: 'Remove {0}',
+        fileAdded: '{0} added',
+        fileRemoved: '{0} removed',
         saved: 'Saved',
         oneResult: '1 result',
         resultCount: '{0} results',

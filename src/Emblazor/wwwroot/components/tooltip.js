@@ -34,19 +34,33 @@ export function init(root) {
         tip.showPopover();
         place(tip, anchor);
         document.addEventListener('keydown', onKeyDown, true);
-        window.addEventListener('scroll', hide, { capture: true, passive: true });
+        document.addEventListener('pointerdown', onPointerDown, true);
+        window.addEventListener('scroll', follow, { capture: true, passive: true });
     }
 
     function hide() {
         clearTimeout(timer);
         document.removeEventListener('keydown', onKeyDown, true);
-        window.removeEventListener('scroll', hide, { capture: true });
+        document.removeEventListener('pointerdown', onPointerDown, true);
+        window.removeEventListener('scroll', follow, { capture: true });
         if (isOpen()) {
             tip.hidePopover();
         }
     }
 
-    function hideSoon() {
+    const follow = () => place(tip, anchor);
+
+    function onPointerDown(event) {
+        if (!root.contains(event.target)) {
+            hide();
+        }
+    }
+
+    function hideSoon(event) {
+        // A finger leaves as soon as it lifts; the tooltip then stays until a touch elsewhere.
+        if (event.pointerType === 'touch') {
+            return;
+        }
         clearTimeout(timer);
         timer = setTimeout(hide, HIDE_DELAY);
     }

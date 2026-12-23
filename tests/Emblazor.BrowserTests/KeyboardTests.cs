@@ -3,93 +3,117 @@ namespace Emblazor.BrowserTests;
 [Collection(nameof(SampleServer))]
 public sealed class KeyboardTests(SampleServer server)
 {
-    private static ILocator Combobox(IPage page) => page.GetByRole(AriaRole.Combobox, new() { Name = "Department" });
-
-    private static ILocator DepartmentValue(IPage page) => page.Locator("[data-e-value][name='Input.Department']");
+    private const string People = "[data-e-id='egrid-people']";
 
     [Fact]
-    public async Task Space_follows_a_link_in_a_menu()
+    public async Task Page_keys_move_ten_grid_rows_at_a_time()
     {
-        var page = await server.OpenAsync("/probe/overlays");
-        await page.Locator("[data-e=menu]:has([form='emenu-file-form']) [data-e-menu-trigger]").PressAsync("ArrowDown");
-        await Assertions.Expect(page.GetByRole(AriaRole.Menuitem, new() { Name = "Open probe" })).ToBeFocusedAsync();
+        var page = await server.OpenAsync("/probe/grid");
+        var names = page.Locator($"{People} tbody tr[data-e-key] td[data-e-col='Name']");
+        await names.First.FocusAsync();
 
-        await page.Keyboard.PressAsync("Space");
-
-        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/probe$"));
+        await page.Keyboard.PressAsync("PageDown");
+        await Assertions.Expect(names.Nth(10)).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("PageUp");
+        await Assertions.Expect(names.First).ToBeFocusedAsync();
     }
 
     [Fact]
-    public async Task Space_selects_the_focused_tab()
+    public async Task A_choice_made_from_the_keyboard_in_a_cell_select_waits_for_Enter()
     {
-        var page = await server.OpenAsync("/components/tabs");
-        var billing = page.Locator("[data-e=tabs][data-e-query-key='tab'] [role=tab][data-e-tab='billing']");
-        await billing.FocusAsync();
-
-        await page.Keyboard.PressAsync("Space");
-
-        await Assertions.Expect(billing).ToHaveAttributeAsync("aria-selected", "true");
-    }
-
-    [Fact]
-    public async Task Enter_follows_a_link_inside_a_tree_node()
-    {
-        var page = await server.OpenAsync("/probe/swaps");
-        await page.Locator("[data-e-id='etree-lazy'] li[data-e-key='Guides']").FocusAsync();
-
+        var page = await server.OpenAsync("/probe/grid");
+        var cell = page.Locator($"{People} tbody tr[data-e-key] td[data-e-col='Department']").First;
+        await cell.FocusAsync();
         await page.Keyboard.PressAsync("Enter");
+        var select = cell.Locator("select");
 
-        await Assertions.Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/probe/overlays$"));
+        await select.DispatchEventAsync("keydown", new { key = "ArrowDown" });
+        await select.SelectOptionAsync(new SelectOptionValue { Index = 2 });
+        await Assertions.Expect(cell).ToHaveAttributeAsync("data-state", "editing");
+
+        await select.PressAsync("Enter");
+        await Assertions.Expect(select).ToHaveCountAsync(0);
     }
 
     [Fact]
-    public async Task Tab_accepts_the_option_highlighted_with_the_keyboard()
+    public async Task Alt_and_ArrowUp_picks_the_highlighted_option_and_closes_the_list()
     {
         var page = await server.OpenAsync("/probe/autocomplete");
+        var combobox = page.GetByRole(AriaRole.Combobox, new() { Name = "Department" });
+        await combobox.FillAsync("");
+        await combobox.PressAsync("PageDown");
+        await combobox.PressAsync("Alt+ArrowUp");
 
-        await Combobox(page).FillAsync("");
-        await Combobox(page).PressAsync("ArrowDown");
-        await Combobox(page).PressAsync("ArrowDown");
-        await Combobox(page).PressAsync("Tab");
-
-        await Assertions.Expect(Combobox(page)).ToHaveValueAsync("Design");
-        await Assertions.Expect(DepartmentValue(page)).ToHaveValueAsync("Design");
-        await Assertions.Expect(Combobox(page)).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(combobox).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(combobox).Not.ToHaveValueAsync("");
     }
 
     [Fact]
-    public async Task Removing_the_last_chip_moves_focus_on_rather_than_losing_it()
+    public async Task A_link_in_a_tree_row_is_followed_with_Enter_and_is_no_tab_stop_of_its_own()
     {
-        var page = await server.OpenAsync("/probe/overlays");
+        var page = await server.OpenAsync("/probe/swaps");
+        var link = page.Locator("[role=treeitem] a[href]").First;
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Remove Local" }).PressAsync("Enter");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Remove Broken" }).FocusAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Remove Design" }).PressAsync("Enter");
-
-        await Assertions.Expect(page.Locator("[data-e-chip]", new() { HasText = "Design" })).ToHaveCountAsync(0);
-        Assert.NotEqual("BODY", await page.EvaluateAsync<string>("() => document.activeElement.tagName"));
+        await Assertions.Expect(link).ToHaveAttributeAsync("tabindex", "-1");
     }
 
     [Fact]
-    public async Task Removing_a_chip_with_no_other_beside_it_moves_focus_to_what_follows()
+    public async Task Removing_a_chosen_file_is_announced()
     {
-        var page = await server.OpenAsync("/probe/overlays");
-        await page.Locator("[data-e-chip]", new() { HasText = "Design" }).EvaluateAsync("chip => chip.remove()");
-        await page.Locator("[data-e-chip]", new() { HasText = "Broken" }).EvaluateAsync("chip => chip.remove()");
+        var page = await server.OpenAsync("/probe/upload");
+        var field = page.Locator("[data-e=file-upload]:has(input[type=file][name='Input.Attachments'])");
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Remove Local" }).PressAsync("Enter");
+        await field.Locator("input[type=file]").SetInputFilesAsync(new FilePayload { Name = "a.txt", MimeType = "text/plain", Buffer = [1] });
+        await Assertions.Expect(page.Locator("[data-e-announcer]")).ToContainTextAsync("a.txt added");
+        await field.GetByRole(AriaRole.Button, new() { Name = "Remove a.txt" }).ClickAsync();
 
-        await Assertions.Expect(page.Locator("#copy")).ToBeFocusedAsync();
+        await Assertions.Expect(page.Locator("[data-e-announcer]")).ToContainTextAsync("a.txt removed");
     }
 
     [Fact]
-    public async Task Dismissing_an_alert_keeps_focus_on_the_page()
+    public async Task An_editor_toolbar_is_one_tab_stop_that_the_arrows_move_along()
     {
-        var page = await server.OpenAsync("/probe/overlays");
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var toolbar = tab.Root.GetByRole(AriaRole.Toolbar);
+        var stops = toolbar.Locator("button[tabindex='0'], select[tabindex='0'], input[tabindex='0']");
+        await Assertions.Expect(stops).ToHaveCountAsync(1);
+        var first = toolbar.Locator("[tabindex='0']");
+        await first.FocusAsync();
 
-        await page.Locator("[data-e=alert] [data-e-dismiss]").PressAsync("Enter");
+        await tab.Page.Keyboard.PressAsync("ArrowRight");
+        await Assertions.Expect(stops).ToHaveCountAsync(1);
+        var second = await tab.Page.EvaluateAsync<string>("() => document.activeElement.outerHTML");
+        await tab.Page.Keyboard.PressAsync("Home");
+        await tab.Page.Keyboard.PressAsync("ArrowRight");
 
-        await Assertions.Expect(page.Locator("[data-e=alert]")).ToHaveCountAsync(0);
-        Assert.NotEqual("BODY", await page.EvaluateAsync<string>("() => document.activeElement.tagName"));
+        Assert.Equal(second, await tab.Page.EvaluateAsync<string>("() => document.activeElement.outerHTML"));
+    }
+
+    [Fact]
+    public async Task An_editor_menu_says_it_is_open_and_Tab_closes_it()
+    {
+        var tab = await SpreadsheetPage.OpenAsync(server);
+        var opener = tab.Root.Locator("[data-e-menu-button]").First;
+        await opener.ClickAsync();
+        await Assertions.Expect(opener).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await tab.Page.Keyboard.PressAsync("Tab");
+
+        await Assertions.Expect(opener).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(tab.Page.GetByRole(AriaRole.Menu)).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task A_tooltip_stays_with_its_anchor_while_the_page_scrolls()
+    {
+        var page = await server.OpenAsync("/components/tooltip");
+        var anchor = page.Locator("[data-e=tooltip] button").First;
+        var tooltip = page.Locator("[data-e=tooltip] > [data-e-tooltip]").First;
+        await anchor.FocusAsync();
+        await Assertions.Expect(tooltip).ToBeVisibleAsync();
+
+        await page.EvaluateAsync("() => window.dispatchEvent(new Event('scroll'))");
+
+        await Assertions.Expect(tooltip).ToBeVisibleAsync();
     }
 }

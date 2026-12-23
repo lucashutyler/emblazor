@@ -239,6 +239,8 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         tooManyFiles = Strings.TooManyFiles,
         fileTypeNotAllowed = Strings.FileTypeNotAllowed,
         removeFile = Strings.RemoveFile,
+        fileAdded = Strings.FileAdded,
+        fileRemoved = Strings.FileRemoved,
         saved = Strings.Saved,
         oneResult = Strings.OneResult,
         resultCount = Strings.ResultCount,

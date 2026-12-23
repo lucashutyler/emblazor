@@ -10,7 +10,7 @@
     <CascadingValue Value="Context" IsFixed="true">
         <CascadingValue Value="Context.EditContext">
             @{ var formErrors = Context.FormErrors(); }
-            <div class="@Slot(Theme.Form.Errors, Classes?.Errors)" data-e-form-errors role="alert" hidden="@(formErrors.Count == 0)">
+            <div class="@Slot(Theme.Form.Errors, Classes?.Errors)" data-e-form-errors role="alert" tabindex="-1" hidden="@(formErrors.Count == 0)">
                 <ul class="@Slot(Theme.Form.ErrorList, Classes?.ErrorList)">
                     @foreach (var error in formErrors)
                     {

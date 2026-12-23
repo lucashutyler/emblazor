@@ -134,8 +134,12 @@ export function init(root) {
             showErrors(errors);
             return;
         }
+        const added = next.filter(file => !chosen.includes(file));
         setFiles(next);
         showErrors(errors);
+        if (!uploadForm && added.length) {
+            announce(format(strings().fileAdded, added.map(file => file.name).join(', ')));
+        }
         if (uploadForm) {
             upload(next);
         }
@@ -202,8 +206,10 @@ export function init(root) {
             return;
         }
         const index = [...list.children].indexOf(button.closest('[data-e-file]'));
+        const removed = chosen[index];
         setFiles(chosen.filter((_, i) => i !== index));
         showErrors([]);
+        announce(format(strings().fileRemoved, removed.name));
         input.focus();
     };
 

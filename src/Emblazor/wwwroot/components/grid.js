@@ -45,6 +45,8 @@ function readDate(term, { order }) {
     return iso;
 }
 
+const PAGE_ROWS = 10;
+
 /**
  * EGrid: client-side sort and filter for loaded rows, server queries that swap in just the grid for paged grids
  * (URL kept in sync either way), inline editing, selection, row actions, column layout (remembered in
@@ -708,6 +710,10 @@ export function init(root) {
         if (!activeEdit() || !editing.cell.contains(event.target)) {
             return;
         }
+        // A closed select changes as its keys are pressed, so keyboard choices wait for Enter, Tab or leaving.
+        if (editing.editor instanceof HTMLSelectElement && !['Enter', 'Tab', 'Escape', 'Shift'].includes(event.key)) {
+            editing.byKeyboard = true;
+        }
         if (event.key === 'Escape') {
             event.preventDefault();
             cancelEdit();
@@ -723,7 +729,7 @@ export function init(root) {
     }
 
     function onEditorChange(event) {
-        if (editing && event.target === editing.editor && (editing.editor.type === 'checkbox' || editing.editor instanceof HTMLSelectElement)) {
+        if (editing && event.target === editing.editor && (editing.editor.type === 'checkbox' || editing.editor instanceof HTMLSelectElement && !editing.byKeyboard)) {
             commitEdit();
         }
     }
@@ -784,6 +790,8 @@ export function init(root) {
             case 'ArrowLeft': target = inRow[index - forward]; break;
             case 'ArrowDown': target = sameColumn(rows[rowIndex + 1]); break;
             case 'ArrowUp': target = sameColumn(rows[rowIndex - 1]); break;
+            case 'PageDown': target = sameColumn(rows[Math.min(rowIndex + PAGE_ROWS, rows.length - 1)]); break;
+            case 'PageUp': target = sameColumn(rows[Math.max(rowIndex - PAGE_ROWS, 0)]); break;
             case 'Home': target = event.ctrlKey ? stops(rows[0])[0] : inRow[0]; break;
             case 'End': target = event.ctrlKey ? stops(rows.at(-1)).at(-1) : inRow.at(-1); break;
             default:
@@ -1437,6 +1445,11 @@ export function init(root) {
         onEditorChange(event);
     });
     on(root, 'submit', onFilterSubmit);
+    on(root, 'pointerdown', event => {
+        if (editing && event.target === editing.editor) {
+            editing.byKeyboard = false;
+        }
+    });
     on(root, 'keydown', event => {
         if (composing(event)) {
             return;

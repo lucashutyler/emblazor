@@ -6,6 +6,7 @@ import { latestWins } from '../core/latest.js';
 import { anchor, follow } from '../core/popover.js';
 
 const SEARCH_DELAY = 250;
+const PAGE_OPTIONS = 10;
 
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim();
 
@@ -99,6 +100,8 @@ export function init(root) {
             last: list.at(-1),
             next: list[index + 1] ?? list[0],
             previous: index <= 0 ? list.at(-1) : list[index - 1],
+            pageDown: list[Math.min(index + PAGE_OPTIONS, list.length - 1)],
+            pageUp: list[Math.max(index - PAGE_OPTIONS, 0)],
         }[where];
         setActive(next);
     }
@@ -302,7 +305,12 @@ export function init(root) {
             case 'ArrowUp': {
                 event.preventDefault();
                 const forward = event.key === 'ArrowDown';
-                if (!isOpen()) {
+                if (!forward && event.altKey && isOpen()) {
+                    if (active) {
+                        choose(active.dataset.value, active.textContent);
+                    }
+                    close();
+                } else if (!isOpen()) {
                     openList();
                     if (!event.altKey) {
                         activateInitial(forward ? 'first' : 'last');
@@ -312,6 +320,13 @@ export function init(root) {
                 }
                 break;
             }
+            case 'PageDown':
+            case 'PageUp':
+                if (isOpen()) {
+                    event.preventDefault();
+                    move(event.key === 'PageDown' ? 'pageDown' : 'pageUp');
+                }
+                break;
             case 'Home':
             case 'End':
                 if (isOpen() && active) {

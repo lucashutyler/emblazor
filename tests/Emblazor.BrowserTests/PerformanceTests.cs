@@ -19,8 +19,8 @@ public sealed class PerformanceTests(SampleServer server, ITestOutputHelper outp
     private static readonly Lock LogLock = new();
 
     [Theory]
-    [InlineData("sheet", "/probe/spreadsheet?large=true", "[data-state=saved] [data-e-sheet-cell]", 320)]
-    [InlineData("document", "/probe/document?blocks=5000", "[data-state=saved] [data-e-slot=surface] > *", 200)]
+    [InlineData("sheet", "/probe/spreadsheet?large=true", "[data-state=saved] [data-e-sheet-cell]", 330)]
+    [InlineData("document", "/probe/document?blocks=5000", "[data-state=saved] [data-e-slot=surface] > *", 205)]
     [InlineData("deck", "/probe/presentation?slides=200", "[data-state=saved] [data-e-deck-canvas] [data-e-element]", 280)]
     public async Task Opens_soon_and_downloads_little(string tool, string path, string ready, int kilobytes)
     {

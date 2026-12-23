@@ -93,6 +93,10 @@ public sealed record EmblazorStrings
     public string RemoveFile { get; init; } = "Remove {0}";
     public string Upload { get; init; } = "Upload";
 
+    public string FileAdded { get; init; } = "{0} added";
+
+    public string FileRemoved { get; init; } = "{0} removed";
+
     public string ShowChildren { get; init; } = "Show contents";
     public string StepCompleted { get; init; } = "completed";
     public string ChartCategory { get; init; } = "Category";
