@@ -18,7 +18,7 @@
 
         var unrendered = SlotNames(Marked).Where(slot => !Regex.IsMatch(markup, $@"(?<![\w-]){Regex.Escape(slot)}(?![\w-])")).Select(slot => slot[2..]).ToList();
 
-        Assert.Empty(unrendered);
+        Assert.Empty(unrendered.Except(NotInThatTool));
     }
 
     private string Fields() => Render(
@@ -186,11 +186,21 @@
     private static IEnumerable<Node> Children(Node node) => node.Name == "a" ? [new("b")] : [];
 
     // Field's slots are what the fields fall back to, so they show only where a field leaves its own unset.
+    // Parts of the shared editor record that a tool doesn't have: no colors to pick, or no buttons in its notices.
+    private static readonly string[] NotInThatTool = ["Document-Editor-Color", "Document-Editor-NoticeButton", "Deck-Editor-NoticeButton"];
+
     private static IEnumerable<string> SlotNames(EmblazorTheme theme) =>
         from record in SlotRecords()
         where record.Name != nameof(EmblazorTheme.Field)
-        from slot in record.PropertyType.GetProperties().Where(p => p.PropertyType == typeof(string))
-        select (string)slot.GetValue(record.GetValue(theme))!;
+        from name in SlotsOf(record.GetValue(theme)!)
+        select name;
+
+    private static IEnumerable<string> SlotsOf(object classes) => classes.GetType().GetProperties().SelectMany(slot => slot.GetValue(classes) switch
+    {
+        string value when value.StartsWith("s-", StringComparison.Ordinal) => [value],
+        EditorClasses nested => SlotsOf(nested),
+        _ => [],
+    });
 
     private static EmblazorTheme Mark()
     {
@@ -209,10 +219,16 @@
     private static object Fill(Type type, string path)
     {
         var classes = Activator.CreateInstance(type)!;
-        // Strings only: an editor's nested parts take their theme classes from EmblazorTheme.Editor.
-        foreach (var slot in type.GetProperties().Where(p => p.PropertyType == typeof(string)))
+        foreach (var slot in type.GetProperties())
         {
-            slot.SetValue(classes, $"s-{path}-{slot.Name}");
+            if (slot.PropertyType == typeof(string))
+            {
+                slot.SetValue(classes, $"s-{path}-{slot.Name}");
+            }
+            else if (slot.PropertyType == typeof(EditorClasses))
+            {
+                slot.SetValue(classes, Fill(slot.PropertyType, $"{path}-{slot.Name}"));
+            }
         }
 
         return classes;

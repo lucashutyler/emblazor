@@ -6,7 +6,7 @@
 @ActionFormFragment(FormName, HandleActionAsync, nameof(EDocumentEditor), Name is not null)
 @if (Document is not null)
 {
-    var editor = Theme.Editor;
+    var editor = EditorTheme;
     var own = Classes?.Editor;
     var theme = Theme.Document;
     <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(AriaLabel ?? Passed("aria-label") ?? Text.Document)" data-e="document-editor" data-e-id="@FormName"
@@ -62,9 +62,11 @@
 }
 
 @code {
+    private EditorClasses EditorTheme => Theme.Editor.With(Theme.Document.Editor);
+
     private RenderFragment Command(string name, string glyph, string label, bool toggle = false) =>
-        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-command="@name" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
+        @<button type="button" class="@Slot(EditorTheme.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-command="@name" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
 
     private RenderFragment MenuButton(string label, string menu) =>
-        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-haspopup="menu" data-e-menu-button="@menu">@label <span aria-hidden="true" data-e-glyph>▾</span></button>;
+        @<button type="button" class="@Slot(EditorTheme.Button, Classes?.Editor?.Button)" aria-haspopup="menu" data-e-menu-button="@menu">@label <span aria-hidden="true" data-e-glyph>▾</span></button>;
 }

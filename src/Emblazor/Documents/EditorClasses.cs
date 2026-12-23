@@ -1,3 +1,5 @@
+using Emblazor.Theming;
+
 namespace Emblazor;
 
 /// <summary>What the document tools have in common around their content: the toolbar, the status and the notices.</summary>
@@ -19,6 +21,20 @@ public sealed record EditorClasses
     /// <summary>Edits that weren't kept, and what to do when saving has stopped.</summary>
     public string? Notice { get; init; }
     public string? NoticeButton { get; init; }
+
+    /// <summary>These with one tool's own added, as its theme record holds them.</summary>
+    internal EditorClasses With(EditorClasses? tool) => tool is null ? this : new()
+    {
+        Root = Css.Join(Root, tool.Root),
+        Toolbar = Css.Join(Toolbar, tool.Toolbar),
+        Group = Css.Join(Group, tool.Group),
+        Button = Css.Join(Button, tool.Button),
+        Select = Css.Join(Select, tool.Select),
+        Color = Css.Join(Color, tool.Color),
+        Status = Css.Join(Status, tool.Status),
+        Notice = Css.Join(Notice, tool.Notice),
+        NoticeButton = Css.Join(NoticeButton, tool.NoticeButton),
+    };
 
     internal static readonly EditorClasses Default = new()
     {
