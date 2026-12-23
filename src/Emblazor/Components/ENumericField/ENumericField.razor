@@ -69,6 +69,9 @@
     /// <summary>Text shown while the field is empty.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
+    /// <summary>Shows a value people can focus and copy but not change. The server ignores a posted value too.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     /// <summary>Content before the input, such as a currency symbol.</summary>
     [Parameter] public RenderFragment? Prefix { get; set; }
 
@@ -79,6 +82,8 @@
     [Parameter] public NumericFieldClasses? Classes { get; set; }
 
     private protected override string ComponentName => "ENumericField";
+
+    private protected override bool IsReadOnly => ReadOnly;
 
     private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
 
@@ -106,7 +111,7 @@
 
     private RenderFragment Control =>
         @<input @attributes="NumberAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="number"
-                value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+                value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" aria-invalid="@(HasErrors ? "true" : null)"
                 aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.NumericField.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />;
 
     protected override void OnInitialized()

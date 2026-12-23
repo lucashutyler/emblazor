@@ -257,10 +257,17 @@ progress.e-bs-meter:indeterminate::-moz-progress-bar {
 }
 
 [data-e-chip] > .btn-close {
-    width: 0.75em;
-    height: 0.75em;
-    padding: 0.125em;
-    background-size: 0.625em;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    background-size: 0.625rem;
+}
+
+.e-bs-nav .nav-link[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .e-bs-app-shell__sidebar:modal {

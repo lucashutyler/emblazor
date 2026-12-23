@@ -83,6 +83,9 @@ public partial class EGrid<TItem> : EmblazorComponentBase
 
     [Parameter] public RenderFragment? ErrorContent { get; set; }
 
+    /// <summary>Shown while <see cref="Items"/> is null, as during streaming rendering. Defaults to the Loading string.</summary>
+    [Parameter] public RenderFragment? LoadingContent { get; set; }
+
     /// <summary>Content shown above the table, next to the grid's own buttons.</summary>
     [Parameter] public RenderFragment? Toolbar { get; set; }
 
@@ -124,6 +127,8 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     private string PickerId => FormName + "-columns";
 
     private string QueryPrefix => GridQuery.PrefixFor(Name);
+
+    private bool IsLoading => Items is null && ItemsProvider is null;
 
     private bool IsClientMode => ItemsProvider is null && PageSize is null;
 
@@ -665,6 +670,11 @@ public partial class EGrid<TItem> : EmblazorComponentBase
 
     private string Summary()
     {
+        if (IsLoading)
+        {
+            return "";
+        }
+
         if (!IsClientMode && PageSize is { } size && _totalItems > 0)
         {
             var first = (_page - 1) * size + 1;

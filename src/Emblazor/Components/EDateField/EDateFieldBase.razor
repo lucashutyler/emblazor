@@ -16,7 +16,7 @@
         </label>
     }
     <input @attributes="BoundedAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="@InputType"
-           value="@CurrentInputValue" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@DescribedBy"
+           value="@CurrentInputValue" disabled="@Disabled" readonly="@ReadOnly" aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@DescribedBy"
            class="@Css.Join(Slot(Theme.DateField.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />
     @if (Hint is not null)
     {

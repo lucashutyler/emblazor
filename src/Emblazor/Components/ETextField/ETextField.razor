@@ -53,6 +53,9 @@
 
     [Parameter] public string? Placeholder { get; set; }
 
+    /// <summary>Shows a value people can focus and copy but not change. The server ignores a posted value too.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
     [Parameter] public RenderFragment? Prefix { get; set; }
 
     [Parameter] public RenderFragment? Suffix { get; set; }
@@ -60,6 +63,8 @@
     [Parameter] public TextFieldClasses? Classes { get; set; }
 
     private protected override string ComponentName => "ETextField";
+
+    private protected override bool IsReadOnly => ReadOnly;
 
     private bool IsMultiline => Multiline || Metadata?.IsMultiline == true;
 
@@ -77,9 +82,9 @@
 
     private RenderFragment Control => IsMultiline
         ? @<textarea @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" rows="@Rows"
-                     placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+                     placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" aria-invalid="@(HasErrors ? "true" : null)"
                      aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Textarea ?? Theme.Field.Textarea, Classes?.Textarea), InputExtraClass)">@CurrentInputValue</textarea>
         : @<input @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="@InputType"
-                  value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
+                  value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" aria-invalid="@(HasErrors ? "true" : null)"
                   aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />;
 }

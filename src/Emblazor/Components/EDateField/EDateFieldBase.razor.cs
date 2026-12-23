@@ -14,6 +14,11 @@ public abstract partial class EDateFieldBase<TValue>
     /// <summary>Extra classes per slot, added to the theme's.</summary>
     [Parameter] public DateFieldClasses? Classes { get; set; }
 
+    /// <summary>Shows a value people can focus and copy but not change. The server ignores a posted value too.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    private protected override bool IsReadOnly => ReadOnly;
+
     /// <summary>The native input type: date, datetime-local or time.</summary>
     private protected abstract string InputType { get; }
 

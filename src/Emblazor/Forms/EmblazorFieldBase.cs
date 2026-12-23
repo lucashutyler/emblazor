@@ -70,6 +70,9 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     private protected FieldMetadata? Metadata { get; private set; }
 
+    /// <summary>Whether the field shows a value nobody can change here, for the fields that offer it.</summary>
+    private protected virtual bool IsReadOnly => false;
+
     private protected abstract string ComponentName { get; }
 
     protected bool InForm => FormContext is not null;
@@ -213,12 +216,12 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
             FormContext.Register(_registration);
         }
 
-        if (!Disabled && !ValueChanged.HasDelegate && PublicSetterOf(identifier.Value) is null)
+        if (!Disabled && !IsReadOnly && !ValueChanged.HasDelegate && PublicSetterOf(identifier.Value) is null)
         {
             throw new InvalidOperationException($"A {ComponentName} inside an EForm can't set '{identifier.Value.FieldName}', which has no public setter. Use @bind-Value, or add ValueChanged.");
         }
 
-        _registration.Disabled = Disabled;
+        _registration.Disabled = Disabled || IsReadOnly;
     }
 
     /// <summary>Converts this field's part of a posted form. File fields read <see cref="IFormCollection.Files"/>.</summary>
@@ -286,6 +289,12 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
         if (Disabled)
         {
             RefuseDisabled();
+            return;
+        }
+
+        if (IsReadOnly)
+        {
+            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "This field is read-only."));
             return;
         }
 

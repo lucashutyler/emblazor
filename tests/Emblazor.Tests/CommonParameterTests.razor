@@ -1,0 +1,69 @@
+@inherits EmblazorTestContext
+
+@code {
+    [Fact]
+    public void A_disabled_menu_has_a_disabled_trigger()
+    {
+        var menu = Render(@<EMenu Label="More" Disabled><EMenuItem Href="/a">A</EMenuItem></EMenu>);
+
+        Assert.True(menu.Find("[data-e-menu-trigger]").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void A_disabled_chip_has_a_disabled_remove_button()
+    {
+        var chip = Render(@<EChip Removable Disabled>Tag</EChip>);
+
+        Assert.True(chip.Find("[data-e-chip-remove]").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void A_disabled_nav_link_cannot_be_followed()
+    {
+        var menu = Render(@<ENavMenu><ENavLink Href="/reports" Disabled>Reports</ENavLink></ENavMenu>);
+
+        var link = menu.Find("a");
+        Assert.False(link.HasAttribute("href"));
+        Assert.Equal("true", link.GetAttribute("aria-disabled"));
+        Assert.Equal("link", link.GetAttribute("role"));
+    }
+
+    [Fact]
+    public void Read_only_text_number_and_date_fields_say_so_on_their_inputs()
+    {
+        var fields = Render(@<div>
+            <ETextField Name="a" ReadOnly />
+            <ETextField Name="b" Multiline ReadOnly />
+            <ENumericField TValue="int" Name="c" ReadOnly />
+            <EDateField TValue="DateOnly" Name="d" ReadOnly />
+            <ETimeField TValue="TimeOnly" Name="e" ReadOnly />
+        </div>);
+
+        Assert.All(fields.FindAll("input, textarea"), input => Assert.True(input.HasAttribute("readonly")));
+        Assert.Equal(5, fields.FindAll("input, textarea").Count);
+    }
+
+    [Fact]
+    public void A_grid_whose_items_are_still_loading_says_so_instead_of_that_it_is_empty()
+    {
+        var grid = Render(@<EGrid TItem="string" Items="null">
+            <ETemplateColumn Title="Name">@context</ETemplateColumn>
+        </EGrid>);
+
+        Assert.Equal("Loading…", grid.Find("tr[data-state=loading]").TextContent.Trim());
+        Assert.Equal("", grid.Find("[data-e-summary]").TextContent);
+    }
+
+    [Fact]
+    public void A_grid_shows_its_loading_content_while_items_are_null()
+    {
+        var grid = Render(@<EGrid TItem="string" Items="null">
+            <ChildContent>
+                <ETemplateColumn Title="Name">@context</ETemplateColumn>
+            </ChildContent>
+            <LoadingContent><b>Fetching</b></LoadingContent>
+        </EGrid>);
+
+        Assert.Equal("Fetching", grid.Find("tr[data-state=loading] b").TextContent);
+    }
+}

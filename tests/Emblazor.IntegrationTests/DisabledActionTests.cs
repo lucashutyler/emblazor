@@ -10,6 +10,8 @@ public sealed class DisabledActionTests(SampleApp app)
     [InlineData("eswitch-active", "active", "true")]
     [InlineData("etextfield-title", "title", "Forged")]
     [InlineData("eautocomplete-search-city", "e.action", "search")]
+    [InlineData("emenu-row", "e.item", "archive")]
+    [InlineData("echip-tag", "v.unused", "")]
     public async Task A_post_for_a_disabled_control_does_not_run_its_handler(string form, string field, string value)
     {
         var session = app.Open();
@@ -20,6 +22,31 @@ public sealed class DisabledActionTests(SampleApp app)
         Assert.Equal(HttpStatusCode.BadRequest, result.Status);
         Assert.Equal("This control is disabled.", result.Error);
         Assert.DoesNotContain("handler ran", result.Body);
+    }
+
+    [Fact]
+    public async Task A_post_for_a_read_only_field_does_not_run_its_handler()
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/disabled");
+
+        var result = await session.ActionAsync("etextfield-code", ("code", "Forged"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, result.Status);
+        Assert.Equal("This field is read-only.", result.Error);
+        Assert.DoesNotContain("handler ran", result.Body);
+    }
+
+    [Fact]
+    public async Task A_form_ignores_a_value_posted_for_a_read_only_field()
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/disabled");
+
+        var result = await session.ActionAsync("eform-locked", ("_locked.Code", "Forged"));
+
+        Assert.Equal(HttpStatusCode.OK, result.Status);
+        Assert.Contains("code is A1", result.Body);
     }
 
     [Fact]

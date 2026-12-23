@@ -91,6 +91,7 @@ aria-[current=page]:text-white
 aria-[current=page]:text-zinc-900
 aria-[pressed=false]:opacity-50
 aria-[pressed]:cursor-pointer
+aria-disabled:cursor-default
 aria-disabled:opacity-40
 aria-disabled:opacity-50
 aria-disabled:pointer-events-none
@@ -410,6 +411,7 @@ data-taken:outline-destructive
 data-taken:outline-offset-4
 data-taken:outline-ring
 data-underline:underline
+disabled:cursor-default
 disabled:cursor-not-allowed
 disabled:opacity-40
 disabled:opacity-50
@@ -736,7 +738,6 @@ size-10
 size-2.5
 size-3
 size-4
-size-5
 size-6
 size-7
 size-8

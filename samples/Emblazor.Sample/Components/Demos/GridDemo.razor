@@ -111,6 +111,12 @@
                     <EColumn Property="p => p.Name" />
                 </ChildContent>
             </EGrid>
+            <EGrid TItem="Person" Name="loading" Items="null" ItemKey="p => p.Id">
+                <LoadingContent>Fetching people…</LoadingContent>
+                <ChildContent>
+                    <EColumn Property="p => p.Name" />
+                </ChildContent>
+            </EGrid>
         </div>
         @* /snippet *@
     </DemoSection>

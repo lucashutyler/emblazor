@@ -5,7 +5,8 @@
 
 @{ var theme = Theme.NavMenu; var instance = Menu?.Classes; }
 <li class="@Css.Join(theme.Item, instance?.Item, Classes?.Item)">
-    <a @attributes="AdditionalAttributes" class="@RootClass(theme.Link, Css.Join(instance?.Link, Classes?.Link))" href="@Href" aria-current="@(_isActive ? "page" : null)">
+    <a @attributes="AdditionalAttributes" class="@RootClass(theme.Link, Css.Join(instance?.Link, Classes?.Link))" href="@(Disabled ? null : Href)" aria-current="@(_isActive ? "page" : null)"
+       role="@(Disabled ? "link" : null)" aria-disabled="@(Disabled ? "true" : null)">
         @if (Icon is not null)
         {
             <span class="@Css.Join(theme.Icon, instance?.Icon, Classes?.Icon)" aria-hidden="true">@Icon</span>
@@ -35,6 +36,9 @@
     /// also matches pages below it; <c>All</c> matches only that page. Query strings and fragments are ignored.
     /// </summary>
     [Parameter] public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
+
+    /// <summary>Shows the link but doesn't let anyone follow it.</summary>
+    [Parameter] public bool Disabled { get; set; }
 
     /// <summary>The link text.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

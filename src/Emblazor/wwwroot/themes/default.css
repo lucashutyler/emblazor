@@ -1244,8 +1244,8 @@ th[aria-sort] .e-grid__sort-icon {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -1255,7 +1255,12 @@ th[aria-sort] .e-grid__sort-icon {
     cursor: pointer;
 }
 
-.e-chip__remove:hover {
+.e-chip__remove:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.e-chip__remove:hover:enabled {
     background: color-mix(in srgb, var(--e-fg) 10%, transparent);
     color: var(--e-fg);
 }
@@ -1433,6 +1438,11 @@ th[aria-sort] .e-grid__sort-icon {
 .e-nav__link:hover {
     background: var(--e-hover);
     color: var(--e-fg);
+}
+
+.e-nav__link[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .e-nav__link:focus-visible {

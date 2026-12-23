@@ -29,6 +29,7 @@
         @* snippet:states *@
         <div class="demo-stack">
             <EDateField TValue="DateTime" Label="Disabled" Value="new DateTime(2026, 3, 14)" Disabled />
+            <EDateField TValue="DateOnly" Label="Read-only" Value="new DateOnly(2026, 3, 14)" ReadOnly />
             <ETimeField TValue="TimeOnly?" Label="Required" Required="true" />
             <EDateField TValue="DateOnly?" Label="Extra classes and attributes" Class="demo-narrow"
                         Classes="@(new DateFieldClasses { Label = "demo-strong" })" autocomplete="bday" />

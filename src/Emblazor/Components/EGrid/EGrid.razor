@@ -160,7 +160,22 @@
                         }
                     </thead>
                     <tbody class="@Slot(theme.Body, Classes?.Body)" data-e-body>
-                        @if (_loadError is not null)
+                        @if (IsLoading)
+                        {
+                            <tr class="@Slot(theme.EmptyRow, Classes?.EmptyRow)" data-state="loading" data-e-empty>
+                                <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
+                                    @if (LoadingContent is not null)
+                                    {
+                                        @LoadingContent
+                                    }
+                                    else
+                                    {
+                                        @Strings.Loading
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        else if (_loadError is not null)
                         {
                             <tr class="@Slot(theme.EmptyRow, Classes?.EmptyRow)" data-e-empty>
                                 <td colspan="@ColumnCount" class="@Slot(theme.Empty, Classes?.Empty)">
@@ -210,7 +225,7 @@
 
             <div class="@Slot(theme.Footer, Classes?.Footer)" data-e-footer>
                 <span class="@Slot(theme.Summary, Classes?.Summary)" aria-live="polite" data-e-summary
-                      data-e-format="@(IsClientMode ? Strings.RowsShown : null)" data-e-format-all="@(IsClientMode ? Strings.RowCount : null)">@Summary()</span>
+                      data-e-format="@(IsClientMode && !IsLoading ? Strings.RowsShown : null)" data-e-format-all="@(IsClientMode && !IsLoading ? Strings.RowCount : null)">@Summary()</span>
                 @if (PageSize is { } pageSize && _totalItems > pageSize)
                 {
                     <EPagination Page="_page" PageSize="pageSize" TotalItems="_totalItems" QueryKey="@_query.PageKey" Class="@Slot(theme.Pagination, Classes?.Pagination)" />

@@ -2,9 +2,9 @@
 @inherits EmblazorComponentBase
 
 @EmblazorAssetsFragment
-<div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Root, Classes?.Root)" data-e="menu">
+<div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Root, Classes?.Root)" data-e="menu" data-disabled="@Disabled">
     <button type="button" id="@_triggerId" class="@TriggerClass" popovertarget="@_contentId" aria-haspopup="menu" aria-controls="@_contentId"
-            aria-label="@AriaLabel" data-variant="@Variant.ToString().ToLowerInvariant()" data-e-menu-trigger>
+            aria-label="@AriaLabel" disabled="@Disabled" data-variant="@Variant.ToString().ToLowerInvariant()" data-e-menu-trigger>
         <span class="@Slot(Theme.Button.Spinner, Classes?.Spinner)" data-e-spinner aria-hidden="true"></span>
         @if (Trigger is not null)
         {
@@ -44,6 +44,9 @@
 
     /// <summary>The menu's <see cref="EMenuItem"/>, <see cref="EMenuDivider"/> and <see cref="EMenuLabel"/> children.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Keeps the menu shut. The server refuses its items' actions too.</summary>
+    [Parameter] public bool Disabled { get; set; }
 
     /// <summary>The trigger button's look.</summary>
     [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Outline;
@@ -107,6 +110,12 @@
 
     private Task HandleActionAsync(EmblazorAction action)
     {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return Task.CompletedTask;
+        }
+
         var name = action.Single(ItemField);
         if (name is null || !_actionItems.TryGetValue(name, out var item) || item.Disabled)
         {
