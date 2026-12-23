@@ -10,7 +10,7 @@
     var own = Classes?.Editor;
     var theme = Theme.Deck;
     var slides = Document.Slides;
-    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(Label ?? Text.Presentation)" data-e="presentation" data-e-id="@FormName"
+    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(AriaLabel ?? Text.Presentation)" data-e="presentation" data-e-id="@FormName"
              data-e-action-form="@ActionForm.IdFor(FormName)" data-e-document="@DocumentId" data-e-readonly="@(!CanSave)" data-e-images="@CanUploadImages"
              data-e-text="@ToJson(Text)" data-e-classes="@ToJson(ClientClasses())">
         <div hidden data-permanent="@FormName" data-e-slot="app">

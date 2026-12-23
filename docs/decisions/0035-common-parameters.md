@@ -35,4 +35,4 @@ Gaps declined:
 
 ## Consequences
 
-- Renamed: `ESpinner.Label` to `AriaLabel`; `Text` on `EMenu`, `ERowAction` and `EBreadcrumb` to `Label`.
+- Renamed: `Label` on `ESpinner`, `ESpreadsheet`, `EDocumentEditor` and `EPresentation` to `AriaLabel`; `Text` on `EMenu`, `ERowAction` and `EBreadcrumb` to `Label`.

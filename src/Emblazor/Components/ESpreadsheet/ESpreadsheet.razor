@@ -8,7 +8,7 @@
     var editor = Theme.Editor;
     var own = Classes?.Editor;
     var theme = Theme.Spreadsheet;
-    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(Label ?? Text.Sheet)" data-e="spreadsheet" data-e-id="@FormName"
+    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(AriaLabel ?? Text.Sheet)" data-e="spreadsheet" data-e-id="@FormName"
              data-e-action-form="@ActionForm.IdFor(FormName)" data-e-document="@DocumentId" data-e-readonly="@(!CanSave)" data-e-language="@Language" data-e-currency="@Currency"
              data-e-text="@ToJson(Text)" data-e-classes="@ToJson(ClientClasses())">
         <div hidden data-permanent="@FormName" data-e-slot="app">

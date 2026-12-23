@@ -17,7 +17,7 @@ public abstract class DocumentToolBase : EmblazorComponentBase
     [Parameter] public string? EditorName { get; set; }
 
     /// <summary>What the document is, for assistive technology.</summary>
-    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
 
     /// <summary>Identifies the component on the page. Required when a page has more than one of the same type.</summary>
     [Parameter] public string? Name { get; set; }
