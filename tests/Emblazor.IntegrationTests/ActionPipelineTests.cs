@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
@@ -160,12 +159,18 @@ public sealed class ActionPipelineTests(SampleApp app)
     [Fact]
     public async Task A_handler_exception_is_recorded_on_the_requests_trace()
     {
-        var traced = new ConcurrentQueue<Activity>();
+        var recorded = new TaskCompletionSource();
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == "Microsoft.AspNetCore",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-            ActivityStopped = traced.Enqueue,
+            ActivityStopped = activity =>
+            {
+                if (activity.Status == ActivityStatusCode.Error && activity.Events.Any(e => e.Tags.Any(tag => tag.Value is "Kaboom")))
+                {
+                    recorded.TrySetResult();
+                }
+            },
         };
         ActivitySource.AddActivityListener(listener);
         var session = app.Open();
@@ -173,8 +178,8 @@ public sealed class ActionPipelineTests(SampleApp app)
 
         await session.ActionAsync("ebutton-boom");
 
-        Assert.Contains(traced, activity => activity.Status == ActivityStatusCode.Error
-            && activity.Events.Any(e => e.Tags.Any(tag => tag.Value is "Kaboom")));
+        // The server stops a request's activity after the response is out, so the client can get there first.
+        await recorded.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 
     [Fact]
