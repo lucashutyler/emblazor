@@ -73,9 +73,9 @@
     [Fact]
     public void A_style_attribute_is_kept_next_to_the_sidebar_width()
     {
-        var shell = Render(@<EAppShell style="min-height: 100%"><p>Content</p></EAppShell>);
+        var shell = Render(@<EAppShell SidebarWidth="18rem" style="min-height: 100%"><p>Content</p></EAppShell>);
 
-        Assert.Equal("--e-app-shell-sidebar-width: 16rem; min-height: 100%", shell.Find("[data-e=app-shell]").GetAttribute("style"));
+        Assert.Equal("--e-app-shell-sidebar-width: 18rem; min-height: 100%", shell.Find("[data-e=app-shell]").GetAttribute("style"));
     }
 
     [Fact]

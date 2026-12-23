@@ -1,0 +1,63 @@
+@page "/probe/rtl"
+
+<PageTitle>من اليمين إلى اليسار</PageTitle>
+
+<div dir="rtl" lang="ar" style="display: grid; gap: 1rem; max-width: 40rem; padding: 1rem">
+    <h1>الإعدادات</h1>
+
+    <EBreadcrumbs>
+        <EBreadcrumb Href="/" Label="الرئيسية" />
+        <EBreadcrumb Label="الإعدادات" />
+    </EBreadcrumbs>
+
+    <ETabs>
+        <ETab Title="الملف الشخصي" Name="profile">معلوماتك الشخصية.</ETab>
+        <ETab Title="الفواتير" Name="billing">طرق الدفع.</ETab>
+        <ETab Title="الأمان" Name="security">كلمة المرور.</ETab>
+    </ETabs>
+
+    <EMenu Label="الإجراءات">
+        <EMenuItem Href="#copy">نسخ الرابط إلى الحافظة</EMenuItem>
+        <EMenuItem Href="#archive">أرشفة</EMenuItem>
+    </EMenu>
+
+    <ETextField @bind-Value="_name" Label="الاسم الكامل" Hint="كما يظهر في جواز السفر." Required="true" />
+    <ESelect @bind-Value="_city" Label="المدينة">
+        <EOption Value="@("cairo")">القاهرة</EOption>
+        <EOption Value="@("riyadh")">الرياض</EOption>
+    </ESelect>
+    <ESwitch @bind-Value="_notify" Label="تنبيهات البريد" />
+    <ECheckbox @bind-Value="_agree" Label="أوافق على الشروط" />
+
+    <ETreeView TItem="Folder" Items="_folders" ChildrenOf="f => f.Children" ItemText="f => f.Name" ItemKey="f => f.Name" />
+
+    <ENavMenu>
+        <ENavGroup Title="المشاريع">
+            <ENavLink Href="/probe/rtl">الموقع الجديد</ENavLink>
+        </ENavGroup>
+    </ENavMenu>
+
+    <EGrid TItem="Row" Items="_rows" ItemKey="r => r.Name" Name="rtl">
+        <EColumn Property="r => r.Name" Title="الاسم" Sortable />
+        <EColumn Property="r => r.Count" Title="العدد" Sortable />
+    </EGrid>
+
+    <EAlert Title="تنبيه" Dismissible="true">سيتم تحديث النظام الليلة.</EAlert>
+    <EChip Removable="true">عاجل</EChip>
+    <EPagination Page="2" PageSize="10" TotalItems="50" />
+</div>
+
+@code {
+    private string? _name = "ليلى";
+    private string? _city = "cairo";
+    private bool _notify = true;
+    private bool _agree;
+
+    private readonly Folder[] _folders = [new("المستندات", [new("العقود", []), new("التقارير", [])]), new("الصور", [])];
+
+    private readonly IQueryable<Row> _rows = new[] { new Row("ألف", 3), new Row("باء", 12) }.AsQueryable();
+
+    private sealed record Folder(string Name, Folder[] Children);
+
+    private sealed record Row(string Name, int Count);
+}

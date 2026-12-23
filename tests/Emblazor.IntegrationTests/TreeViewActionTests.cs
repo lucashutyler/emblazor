@@ -18,7 +18,7 @@ public sealed class TreeViewActionTests(SampleApp app)
     }
 
     private string[] NamesIn(Department department) =>
-        app.Services.GetRequiredService<PeopleStore>().Query().Where(p => p.Department == department).Select(p => p.Name).ToArray();
+        app.Data.People.Query().Where(p => p.Department == department).Select(p => p.Name).ToArray();
 
     [Fact]
     public async Task Expanding_a_node_returns_only_its_children_rendered_one_level_down()
@@ -29,22 +29,22 @@ public sealed class TreeViewActionTests(SampleApp app)
 
         Assert.Equal(HttpStatusCode.OK, result.Status);
         var region = WebUtility.HtmlDecode(result.Region!);
-        Assert.StartsWith("<ul role=\"group\"", region);
-        Assert.DoesNotContain("role=\"tree\"", region);
+        Assert.Matches("^<ul [^>]*data-e-group", region);
+        Assert.DoesNotContain("data-e=\"tree\"", region);
         Assert.DoesNotContain("dept:", region);
         Assert.DoesNotContain("<form", region);
-        Assert.All(Regex.Matches(region, "aria-level=\"(\\d+)\"").Select(m => m.Groups[1].Value), level => Assert.Equal("2", level));
+        Assert.All(Regex.Matches(region, "data-e-level=\"(\\d+)\"").Select(m => m.Groups[1].Value), level => Assert.Equal("2", level));
         var designers = NamesIn(Department.Design);
         Assert.NotEmpty(designers);
         Assert.All(designers, name => Assert.Contains(name, region));
-        Assert.Equal(designers.Length, Regex.Matches(region, "role=\"treeitem\"").Count);
+        Assert.Equal(designers.Length, Regex.Matches(region, "data-e-node").Count);
         Assert.Contains("name=\"e.selected\"", region);
     }
 
     [Fact]
     public async Task Expanding_never_loads_the_root_items()
     {
-        var probe = app.Services.GetRequiredService<EnumerationProbe>();
+        var probe = app.Data.Enumeration;
         var session = await OpenTreeAsync();
         var before = probe.Count;
 
@@ -120,8 +120,7 @@ public sealed class TreeViewActionTests(SampleApp app)
 
         var html = WebUtility.HtmlDecode(await session.GetAsync("/probe/tree?org.open=dept:Support"));
 
-        var support = Regex.Match(html, "<li role=\"treeitem\"[^>]*data-e-key=\"dept:Support\"[^>]*>\\s*<details[^>]*>").Value;
-        Assert.Contains("aria-expanded=\"true\"", support);
+        var support = Regex.Match(html, "<li [^>]*data-e-key=\"dept:Support\"[^>]*>\\s*(?:<input[^>]*>\\s*)?<details[^>]*>").Value;
         Assert.Contains(" open", support);
         Assert.All(NamesIn(Department.Support), name => Assert.Contains(name, html));
         Assert.Contains("?org.open=dept:Support&org.open=dept:Sales", Uri.UnescapeDataString(html));

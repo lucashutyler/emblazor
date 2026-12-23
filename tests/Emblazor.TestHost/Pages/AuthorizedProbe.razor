@@ -1,0 +1,20 @@
+@page "/probe/authorized"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "editor,admin")]
+@inject EmblazorToasts Toasts
+
+<PageTitle>Authorized probe</PageTitle>
+
+<EButton Name="publish" OnClick="Publish">Publish</EButton>
+@if (HttpContext.User.IsInRole("admin"))
+{
+    <EButton Name="purge" OnClick="Purge">Purge</EButton>
+}
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private void Publish() => Toasts.Success("handler ran: publish");
+
+    private void Purge() => Toasts.Success("handler ran: purge");
+}

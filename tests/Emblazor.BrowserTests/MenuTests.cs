@@ -49,7 +49,7 @@ public sealed class MenuTests(SampleServer server)
     [Fact]
     public async Task Typing_a_letter_jumps_to_the_next_item_that_starts_with_it()
     {
-        var page = await server.OpenAsync("/probe/overlays");
+        var page = await server.OpenPausedAsync("/probe/overlays");
         await Trigger(page).ClickAsync();
         await Assertions.Expect(Item(page, "Open probe")).ToBeFocusedAsync();
 
@@ -57,7 +57,7 @@ public sealed class MenuTests(SampleServer server)
         await Assertions.Expect(Item(page, "Duplicate")).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("d");
         await Assertions.Expect(Item(page, "Delete")).ToBeFocusedAsync();
-        await page.WaitForTimeoutAsync(700);
+        await page.Clock.RunForAsync(700);
         await page.Keyboard.TypeAsync("ex");
         await Assertions.Expect(Item(page, "Explode")).ToBeFocusedAsync();
     }

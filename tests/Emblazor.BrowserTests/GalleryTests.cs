@@ -1,3 +1,4 @@
+using Deque.AxeCore.Playwright;
 using Emblazor.Sample.Gallery;
 
 namespace Emblazor.BrowserTests;
@@ -30,8 +31,10 @@ public sealed class GalleryTests(SampleServer server)
 
         Assert.False(await button.Locator("[data-e-spinner]").IsVisibleAsync());
 
+        var answer = await page.HoldPostsAsync("**/components/button");
         await button.ClickAsync();
         await Assertions.Expect(button.Locator("[data-e-spinner]")).ToBeVisibleAsync();
+        answer.SetResult();
         await Assertions.Expect(button.Locator("[data-e-spinner]")).ToBeHiddenAsync();
     }
 
@@ -70,6 +73,36 @@ public sealed class GalleryTests(SampleServer server)
 
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(dialog).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task A_demos_source_is_in_tabs_that_copy_what_they_show()
+    {
+        var page = await server.OpenAsync("/components/button");
+        // Only Chromium takes these; the others let the copy through from the click, and pasting reads it back.
+        if (TestBrowser.IsChromium)
+        {
+            await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+        }
+
+        var source = page.Locator(".demo-section__code").First;
+        await source.Locator("summary").ClickAsync();
+
+        await source.GetByRole(AriaRole.Tab, new() { Name = "ButtonDemo.razor.cs" }).ClickAsync();
+        var shown = source.Locator("[data-e-tab-panel]:not([hidden]) code");
+        await Assertions.Expect(shown).ToContainTextAsync("partial class ButtonDemo");
+        await source.Locator("[data-e-tab-panel]:not([hidden]) [data-copy-code]").ClickAsync();
+
+        await Assertions.Expect(source.Locator("[data-e-tab-panel]:not([hidden]) [data-copy-code]")).ToHaveTextAsync("Copied");
+        var expected = await shown.TextContentAsync();
+        await page.EvaluateAsync("() => document.body.appendChild(document.createElement('textarea')).setAttribute('aria-label', 'Pasted')");
+        var pasted = page.GetByRole(AriaRole.Textbox, new() { Name = "Pasted" });
+        await pasted.PressAsync("ControlOrMeta+v");
+        Assert.Equal(expected, await pasted.InputValueAsync());
+        await pasted.EvaluateAsync("box => box.remove()");
+        var scan = await page.RunAxe();
+        Assert.Empty(scan.Violations);
+        Assert.Empty(server.ErrorsOn(page));
     }
 
     [Theory]

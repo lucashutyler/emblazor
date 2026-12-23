@@ -4,14 +4,16 @@
 @EmblazorAssetsFragment
 <span @attributes="AdditionalAttributes" class="@RootClass(Theme.Spinner.Root, Classes?.Root)" role="status">
     <span class="@Css.Join(Slot(Theme.Spinner.Indicator, Classes?.Indicator), Slot(Theme.Spinner.Size(Size), Classes?.Size(Size)))" aria-hidden="true"></span>
-    <span data-e-sr-only>@(Label ?? Strings.Loading)</span>
+    <span data-e-sr-only>@(AriaLabel ?? Strings.Loading)</span>
 </span>
 
 @code {
-    [Parameter] public SpinnerSize Size { get; set; } = SpinnerSize.Medium;
+    /// <summary>How large the spinner is.</summary>
+    [Parameter] public ESize Size { get; set; } = ESize.Medium;
 
     /// <summary>What's loading, for assistive technology. It isn't shown. Defaults to the Loading string.</summary>
-    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public SpinnerClasses? Classes { get; set; }
 }

@@ -15,7 +15,7 @@ public sealed class SpinnerTests : EmblazorTestContext
     [Fact]
     public void The_label_and_size_can_be_set()
     {
-        var spinner = Render<ESpinner>(p => p.Add(s => s.Label, "Saving").Add(s => s.Size, SpinnerSize.Large));
+        var spinner = Render<ESpinner>(p => p.Add(s => s.AriaLabel, "Saving").Add(s => s.Size, ESize.Large));
 
         Assert.Equal("Saving", spinner.Find("[data-e-sr-only]").TextContent);
         Assert.Equal(["e-spinner", "e-spinner--lg"], spinner.Find("[aria-hidden=true]").ClassList);
@@ -26,7 +26,7 @@ public sealed class SpinnerTests : EmblazorTestContext
     {
         using var context = new EmblazorTestContext(EmblazorThemes.Bootstrap);
 
-        var spinner = context.Render<ESpinner>(p => p.Add(s => s.Size, SpinnerSize.Small));
+        var spinner = context.Render<ESpinner>(p => p.Add(s => s.Size, ESize.Small));
 
         Assert.Equal(["spinner-border", "spinner-border-sm"], spinner.Find("[aria-hidden=true]").ClassList);
     }

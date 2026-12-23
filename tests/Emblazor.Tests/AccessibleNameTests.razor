@@ -1,0 +1,70 @@
+@inherits EmblazorTestContext
+
+@code {
+    private record Item(int Id, string Name);
+
+    private static readonly IQueryable<Item> Items = new Item[] { new(1, "Ada"), new(2, "Grace") }.AsQueryable();
+
+    [Fact]
+    public void Each_row_checkbox_is_named_after_its_row()
+    {
+        var grid = Render(@<EGrid Items="Items" ItemKey="i => i.Id" SelectionMode="ESelectionMode.Multiple">
+                               <EColumn Property="i => i.Name" />
+                           </EGrid>);
+
+        var names = grid.FindAll("tbody input[data-e-select]").Select(box =>
+        {
+            var ids = box.GetAttribute("aria-labelledby")!.Split(' ');
+            Assert.Equal(box.Id, ids[0]);
+            return $"{box.GetAttribute("aria-label")} {grid.Find("#" + ids[1]).TextContent.Trim()}";
+        });
+
+        Assert.Equal(["Select row Ada", "Select row Grace"], names);
+    }
+
+    [Fact]
+    public void A_grids_name_comes_from_its_label_or_caption_and_reaches_its_pager()
+    {
+        var labelled = Render(@<EGrid Name="a" Items="Items" PageSize="1" AriaLabel="People">
+                                   <EColumn Property="i => i.Name" />
+                               </EGrid>);
+        var captioned = Render(@<EGrid Name="b" Items="Items" PageSize="1" Caption="Staff">
+                                    <EColumn Property="i => i.Name" />
+                                </EGrid>);
+
+        Assert.Equal("People", labelled.Find("table").GetAttribute("aria-label"));
+        Assert.Equal("People pagination", labelled.Find("nav").GetAttribute("aria-label"));
+        Assert.False(captioned.Find("table").HasAttribute("aria-label"));
+        Assert.Equal("Staff pagination", captioned.Find("nav").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void A_tree_can_be_named()
+    {
+        var tree = Render(@<ETreeView Items="Items" AriaLabel="Teams" />);
+
+        Assert.Equal("Teams", tree.Find("ul").GetAttribute("aria-label"));
+    }
+
+    [Theory]
+    [InlineData(null, "H3")]
+    [InlineData(2, "H2")]
+    public void A_cards_heading_level_fits_the_page_around_it(int? level, string element)
+    {
+        var card = level is { } chosen
+            ? Render(@<ECard Title="Usage" Href="/usage" HeadingLevel="chosen" />)
+            : Render(@<ECard Title="Usage" Href="/usage" />);
+
+        var link = card.Find("a[data-e-card-link]");
+        Assert.Equal(element, link.ParentElement!.TagName);
+        Assert.Equal("Usage", link.TextContent);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    public void A_heading_level_outside_html_is_rejected(int level)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Render(@<ECard Title="Usage" HeadingLevel="level" />));
+    }
+}

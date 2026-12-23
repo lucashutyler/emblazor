@@ -22,6 +22,9 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     private string[] _openKeys = [];
     private (IReadOnlyList<TItem> Children, int Level)? _region;
 
+    /// <summary>Names the tree for assistive technology.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
     /// <summary>The root nodes. Never enumerated while the tree answers a server action.</summary>
     [Parameter] public IEnumerable<TItem>? Items { get; set; }
 
@@ -35,7 +38,7 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     [Parameter] public ETreeChildrenProvider<TItem>? ChildrenProvider { get; set; }
 
     /// <summary>Identifies a node, e.g. <c>n => n.Id</c>. Required for lazy loading and selection.</summary>
-    [Parameter] public Expression<Func<TItem, object>>? Key { get; set; }
+    [Parameter] public Expression<Func<TItem, object>>? ItemKey { get; set; }
 
     /// <summary>The node template. Defaults to <see cref="ItemText"/>.</summary>
     [Parameter] public RenderFragment<TItem>? ChildContent { get; set; }
@@ -47,7 +50,7 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     [Parameter] public Func<TItem, bool>? IsExpanded { get; set; }
 
     /// <summary>Adds a checkbox (Multiple) or radio button (Single) to every node. Selection is reported through <see cref="OnSelectionChanged"/>.</summary>
-    [Parameter] public TreeSelectionMode SelectionMode { get; set; }
+    [Parameter] public ESelectionMode SelectionMode { get; set; }
 
     /// <summary>Which nodes start selected.</summary>
     [Parameter] public Func<TItem, bool>? IsSelected { get; set; }
@@ -72,7 +75,7 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     /// <summary>The query key listing nodes opened without JavaScript, whose children the server loads up front.</summary>
     private string OpenKey => Name is null ? "open" : Name + ".open";
 
-    private bool HasSelection => SelectionMode != TreeSelectionMode.None;
+    private bool HasSelection => SelectionMode != ESelectionMode.None;
 
     private bool HasActions => ChildrenProvider is not null || (HasSelection && OnSelectionChanged.HasDelegate);
 
@@ -87,14 +90,14 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
             throw new InvalidOperationException("ETreeView needs a ChildrenProvider to load the children of nodes that HasChildren marks but ChildrenOf doesn't return.");
         }
 
-        if (Key is not null && _key is null)
+        if (ItemKey is not null && _key is null)
         {
-            _key = MemberPath<TItem, object>.Parse(Key);
+            _key = MemberPath<TItem, object>.Parse(ItemKey);
         }
 
         if (_key is null && (ChildrenProvider is not null || HasSelection))
         {
-            throw new InvalidOperationException("ETreeView needs a Key (e.g. Key=\"n => n.Id\") for lazy loading and selection.");
+            throw new InvalidOperationException("ETreeView needs an ItemKey (e.g. ItemKey=\"n => n.Id\") for lazy loading and selection.");
         }
     }
 
@@ -171,26 +174,26 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     {
         "expand" => HandleExpandAsync(action),
         "select" => HandleSelectAsync(action),
-        _ => Reject("Unknown tree action."),
+        _ => Reject(Strings.UnknownAction),
     };
 
     private async Task HandleExpandAsync(EmblazorAction action)
     {
         if (ChildrenProvider is null)
         {
-            await Reject("This tree doesn't load children.");
+            await Reject(Strings.UnknownAction);
             return;
         }
 
         if (!TryParseKey(action.Key, out var key))
         {
-            await Reject("The node key isn't valid.");
+            await Reject(Strings.InvalidNodeKey);
             return;
         }
 
         if (!int.TryParse(action.Single("e.level"), NumberStyles.None, CultureInfo.InvariantCulture, out var level) || level is < 1 or >= MaxLevel)
         {
-            await Reject("The node level isn't valid.");
+            await Reject(Strings.InvalidNodeKey);
             return;
         }
 
@@ -203,14 +206,14 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     {
         if (!HasSelection || !OnSelectionChanged.HasDelegate)
         {
-            await Reject("This tree doesn't report selection.");
+            await Reject(Strings.SelectionNotAccepted);
             return;
         }
 
         var posted = action.All("e.selected");
-        if (SelectionMode == TreeSelectionMode.Single && posted.Count > 1)
+        if (SelectionMode == ESelectionMode.Single && posted.Count > 1)
         {
-            await Reject("Only one node can be selected.");
+            await Reject(Strings.SingleSelectionOnly);
             return;
         }
 
@@ -219,7 +222,7 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
         {
             if (!TryParseKey(text, out var key))
             {
-                await Reject("A selected node key isn't valid.");
+                await Reject(Strings.InvalidSelection);
                 return;
             }
 

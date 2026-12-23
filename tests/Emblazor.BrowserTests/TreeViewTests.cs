@@ -70,9 +70,43 @@ public sealed class TreeViewTests(SampleServer server)
         await page.Keyboard.PressAsync(" ");
 
         await Assertions.Expect(sales).ToHaveAttributeAsync("aria-selected", "true");
-        await Assertions.Expect(sales.Locator("summary input[data-e-select]")).ToBeCheckedAsync();
+        await Assertions.Expect(sales.Locator(":scope > input[data-e-select]")).ToBeCheckedAsync();
         await Assertions.Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("Selected: dept:Sales");
         Assert.Equal("dept:Sales", await FocusedKey(page));
         Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Fact]
+    public async Task Clicking_a_selectable_branchs_text_selects_it_and_leaves_it_closed()
+    {
+        var page = await server.OpenAsync("/probe/tree");
+        var sales = Item(page, "dept:Sales");
+
+        await sales.Locator(":scope > details > summary [data-e-label]").ClickAsync();
+
+        await Assertions.Expect(sales.Locator(":scope > input[data-e-select]")).ToBeCheckedAsync();
+        await Assertions.Expect(sales).ToHaveAttributeAsync("aria-expanded", "false");
+        Assert.Empty(server.ErrorsOn(page));
+    }
+
+    [Theory]
+    [InlineData("default")]
+    [InlineData("bootstrap")]
+    [InlineData("tailwind")]
+    [InlineData("shadcn")]
+    public async Task The_checkbox_sits_in_its_row_in_front_of_the_label(string theme)
+    {
+        await using var context = await server.NewContextAsync(new());
+        var page = await context.NewPageAsync();
+        await page.GotoReadyAsync($"/gallery/preferences?theme={theme}&mode=light&returnUrl=%2Fprobe%2Ftree");
+        var sales = page.Locator("[data-e=tree][data-e-selection] [data-e-key='dept:Sales']").First;
+        var text = sales.Locator(":scope > details > summary [data-e-label]");
+
+        var box = (await sales.Locator(":scope > input[data-e-select]").BoundingBoxAsync())!;
+        var row = (await sales.Locator(":scope > details > summary").BoundingBoxAsync())!;
+        var label = (await text.BoundingBoxAsync())!;
+
+        Assert.InRange(box.Y + box.Height / 2 - (row.Y + row.Height / 2), -2, 2);
+        Assert.InRange(label.X - (box.X + box.Width), 4, 12);
     }
 }

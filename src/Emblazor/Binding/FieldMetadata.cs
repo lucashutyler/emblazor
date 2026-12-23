@@ -15,12 +15,14 @@ internal sealed class FieldMetadata
     private static readonly ConcurrentDictionary<PropertyInfo, FieldMetadata> Cache = new();
 
     private readonly ValidationAttribute[] _validators;
+    private readonly DisplayAttribute? _display;
+    private readonly DisplayNameAttribute? _displayName;
 
     private FieldMetadata(PropertyInfo property)
     {
         Property = property;
-        DisplayName = property.GetCustomAttribute<DisplayAttribute>()?.GetName()
-            ?? property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName;
+        _display = property.GetCustomAttribute<DisplayAttribute>();
+        _displayName = property.GetCustomAttribute<DisplayNameAttribute>();
         _validators = property.GetCustomAttributes<ValidationAttribute>(inherit: true).ToArray();
         IsRequired = _validators.OfType<RequiredAttribute>().Any();
         Constraints = BuildConstraints(property, _validators);
@@ -30,7 +32,8 @@ internal sealed class FieldMetadata
     public PropertyInfo Property { get; }
 
     /// <summary>From [Display(Name)] or [DisplayName]; null when the property has neither.</summary>
-    public string? DisplayName { get; }
+    /// <remarks>Read on every call: a localized attribute answers in the current request's UI culture.</remarks>
+    public string? DisplayName => _display?.GetName() ?? _displayName?.DisplayName;
 
     public string Label => DisplayName ?? EnumText.Words(Property.Name);
 
@@ -50,17 +53,18 @@ internal sealed class FieldMetadata
         owner.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance) is { } property ? For(property) : null;
 
     /// <summary>
-    /// Validates one value without its owning object, for edits that arrive one field at a time. Attributes
-    /// that need the whole object (such as [Compare]) are left to object-level validation.
+    /// Validates one value. <paramref name="instance"/> is the object that holds the property, where there is one;
+    /// without it, [Compare] is left to object-level validation, and so is a rule that turns out to read the
+    /// object, which <paramref name="needsInstance"/> reports.
     /// </summary>
-    public IReadOnlyList<string> Validate(object? value)
+    public IReadOnlyList<string> Validate(object? value, object? instance = null, IServiceProvider? services = null, Action? needsInstance = null)
     {
         if (_validators.Length == 0)
         {
             return [];
         }
 
-        var context = new ValidationContext(new object())
+        var context = new ValidationContext(instance ?? new object(), services, items: null)
         {
             MemberName = Property.Name,
             DisplayName = Label,
@@ -69,14 +73,21 @@ internal sealed class FieldMetadata
         var errors = new List<string>();
         foreach (var validator in _validators)
         {
-            if (validator is CompareAttribute)
+            if (instance is null && validator is CompareAttribute)
             {
                 continue;
             }
 
-            if (validator.GetValidationResult(value, context) is { ErrorMessage: { } message })
+            try
             {
-                errors.Add(message);
+                if (validator.GetValidationResult(value, context) is { ErrorMessage: { } message })
+                {
+                    errors.Add(message);
+                }
+            }
+            catch (Exception ex) when (instance is null && ex is InvalidCastException or NullReferenceException)
+            {
+                needsInstance?.Invoke();
             }
         }
 

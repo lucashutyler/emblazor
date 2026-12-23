@@ -37,13 +37,19 @@
     --g-accent: var(--bs-primary);
     --g-accent-fg: #fff;
     --g-accent-soft: var(--bs-primary-bg-subtle);
+    --g-accent-text: var(--bs-primary-text-emphasis);
     --g-radius: var(--bs-border-radius-lg);
+}
+
+/* Bootstrap's pink code text is too faint on the gallery's tinted code background. */
+[data-gallery-theme="bootstrap"] :not(pre) > code {
+    color: var(--bs-primary-text-emphasis);
 }
 
 [data-gallery-theme="tailwind"] {
     --g-bg: #fff;
     --g-fg: #18181b;
-    --g-muted-fg: #71717a;
+    --g-muted-fg: #63636b;
     --g-border: #e4e4e7;
     --g-subtle: #f4f4f5;
     --g-surface: #fff;
@@ -60,7 +66,8 @@ html.dark[data-gallery-theme="tailwind"] {
     --g-border: #27272a;
     --g-subtle: #18181b;
     --g-surface: #0f0f12;
-    --g-accent: #3b82f6;
+    --g-accent: #60a5fa;
+    --g-accent-fg: #09090b;
     --g-accent-soft: #172554;
 }
 
@@ -72,7 +79,8 @@ html.dark[data-gallery-theme="tailwind"] {
         --g-border: #27272a;
         --g-subtle: #18181b;
         --g-surface: #0f0f12;
-        --g-accent: #3b82f6;
+        --g-accent: #60a5fa;
+    --g-accent-fg: #09090b;
         --g-accent-soft: #172554;
     }
 }
@@ -425,7 +433,7 @@ html.dark[data-gallery-theme="tailwind"] {
 
 .demo-page__eyebrow {
     margin: 0 0 0.25rem;
-    color: var(--g-accent);
+    color: var(--g-accent-text, var(--g-accent));
     font-size: 0.8125rem;
     font-weight: 600;
 }
@@ -504,6 +512,34 @@ html.dark[data-gallery-theme="tailwind"] {
 
 .demo-section__code > summary:hover {
     color: var(--g-fg);
+}
+
+.demo-section__code [data-e-tab-list] {
+    padding: 0 1rem;
+}
+
+.demo-code {
+    position: relative;
+}
+
+.demo-code__copy {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--g-border);
+    border-radius: 0.375rem;
+    background: var(--g-surface);
+    color: var(--g-fg);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+@media (scripting: none) {
+    .demo-code__copy {
+        display: none;
+    }
 }
 
 .demo-section__code pre {
@@ -589,7 +625,7 @@ html.dark[data-gallery-theme="tailwind"] {
 }
 
 .demo-api__table td:first-child code {
-    color: var(--g-accent);
+    color: var(--g-accent-text, var(--g-accent));
     font-weight: 600;
 }
 
@@ -886,7 +922,8 @@ html.dark[data-gallery-theme="tailwind"] {
 /* ── Demo-specific classes (passed through component Class/Classes parameters) ── */
 
 .demo-row-away {
-    opacity: 0.6;
+    color: var(--g-muted-fg);
+    font-style: italic;
 }
 
 .demo-muted {

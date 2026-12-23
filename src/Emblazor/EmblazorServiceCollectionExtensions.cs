@@ -23,6 +23,7 @@ public static class EmblazorServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<EmblazorRequest>();
+        services.TryAddScoped(sp => new EmblazorPageRequest(sp.GetRequiredService<EmblazorRequest>()));
         services.TryAddScoped(sp => new EmblazorToasts(sp.GetRequiredService<IHttpContextAccessor>(), sp.GetRequiredService<EmblazorRequest>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, EmblazorStartupFilter>());
         return services;

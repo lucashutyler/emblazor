@@ -24,39 +24,39 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.25rem;
-    padding-right: 3rem;
+    padding-inline-end: 3rem;
 }
 
 .e-bs-dialog > .modal-content > .btn-close {
     position: absolute;
     top: 1rem;
-    right: 1rem;
+    inset-inline-end: 1rem;
 }
 
 .btn-close > [data-e-glyph] {
     display: none;
 }
 
-.toast[data-level] .btn-close {
+.toast[data-e-toast] .btn-close {
     filter: var(--bs-btn-close-white-filter);
 }
 
-.toast[data-level="warning"] .btn-close {
+.toast[data-e-toast][data-level="warning"] .btn-close {
     filter: none;
 }
 
-.form-control[aria-invalid="true"],
-.form-select[aria-invalid="true"] {
+:is([data-e-field], [data-e="grid"]) .form-control[aria-invalid="true"],
+:is([data-e-field], [data-e="grid"]) .form-select[aria-invalid="true"] {
     border-color: var(--bs-form-invalid-border-color);
 }
 
-.form-control[aria-invalid="true"]:focus,
-.form-select[aria-invalid="true"]:focus {
+:is([data-e-field], [data-e="grid"]) .form-control[aria-invalid="true"]:focus,
+:is([data-e-field], [data-e="grid"]) .form-select[aria-invalid="true"]:focus {
     border-color: var(--bs-form-invalid-border-color);
     box-shadow: 0 0 0 0.25rem rgba(var(--bs-danger-rgb), 0.25);
 }
 
-.form-check-input[aria-invalid="true"] {
+:is([data-e-field], [data-e="grid"]) .form-check-input[aria-invalid="true"] {
     border-color: var(--bs-form-invalid-border-color);
 }
 
@@ -105,8 +105,21 @@
     --bs-table-bg-state: var(--bs-success-bg-subtle);
 }
 
-.e-bs-grid [data-e-row-action][data-variant="danger"] {
-    color: var(--bs-danger);
+.e-bs-grid a[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.e-bs-btn-ghost {
+    --bs-btn-color: var(--bs-emphasis-color);
+    --bs-btn-hover-color: var(--bs-emphasis-color);
+    --bs-btn-active-color: var(--bs-emphasis-color);
+}
+
+.e-bs-grid .btn[data-variant="danger"] {
+    --bs-btn-color: var(--bs-danger);
+    --bs-btn-hover-color: var(--bs-danger-text-emphasis);
+    --bs-btn-active-color: var(--bs-danger-text-emphasis);
 }
 
 .e-bs-grid [data-e-resize]::after {
@@ -118,12 +131,19 @@
     background: var(--bs-border-color);
 }
 
-.e-bs-grid [data-e-resize]:hover::after {
+.e-bs-grid [data-e-resize]:hover::after,
+.e-bs-grid [data-e-resize]:focus-visible::after {
     background: var(--bs-primary);
 }
 
 .e-bs-grid .dropdown-menu:popover-open {
     display: block;
+}
+
+.e-bs-radio-group__list[data-orientation="horizontal"] {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
 }
 
 .e-bs-pagination .page-link[aria-current="page"] {
@@ -161,37 +181,37 @@
     color: var(--bs-body-bg);
 }
 
-progress.progress {
+progress.e-bs-meter {
     appearance: none;
     display: block;
 }
 
-progress.progress::-webkit-progress-bar {
+progress.e-bs-meter::-webkit-progress-bar {
     background: transparent;
 }
 
-progress.progress::-webkit-progress-value {
+progress.e-bs-meter::-webkit-progress-value {
     background-color: var(--bs-progress-bar-bg);
     transition: var(--bs-progress-bar-transition);
 }
 
-progress.progress::-moz-progress-bar {
+progress.e-bs-meter::-moz-progress-bar {
     background-color: var(--bs-progress-bar-bg);
 }
 
-progress.progress:indeterminate {
+progress.e-bs-meter:indeterminate {
     background-color: var(--bs-progress-bar-bg);
     background-image: linear-gradient(45deg, rgba(var(--bs-white-rgb), 0.15) 25%, transparent 25%, transparent 50%, rgba(var(--bs-white-rgb), 0.15) 50%, rgba(var(--bs-white-rgb), 0.15) 75%, transparent 75%, transparent);
     background-size: var(--bs-progress-height) var(--bs-progress-height);
     animation: progress-bar-stripes 1s linear infinite;
 }
 
-progress.progress:indeterminate::-moz-progress-bar {
+progress.e-bs-meter:indeterminate::-moz-progress-bar {
     background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    progress.progress:indeterminate {
+    progress.e-bs-meter:indeterminate {
         animation: none;
     }
 }
@@ -220,27 +240,34 @@ progress.progress:indeterminate::-moz-progress-bar {
     grid-row: 1 / span 2;
 }
 
-.card[data-interactive] {
+.e-bs-card[data-interactive] {
     transition: box-shadow 0.15s ease-in-out;
 }
 
-.card[data-interactive]:hover {
+.e-bs-card[data-interactive]:hover {
     box-shadow: var(--bs-box-shadow-sm);
 }
 
-.card[data-interactive]:has(.stretched-link:focus-visible) {
+.e-bs-card[data-interactive]:has(.stretched-link:focus-visible) {
     box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 }
 
-.card[data-interactive] .stretched-link:focus-visible {
+.e-bs-card[data-interactive] .stretched-link:focus-visible {
     outline: 0;
 }
 
 [data-e-chip] > .btn-close {
-    width: 0.75em;
-    height: 0.75em;
-    padding: 0.125em;
-    background-size: 0.625em;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    background-size: 0.625rem;
+}
+
+.e-bs-nav .nav-link[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .e-bs-app-shell__sidebar:modal {
@@ -298,7 +325,7 @@ progress.progress:indeterminate::-moz-progress-bar {
     rotate: 0deg;
 }
 
-.e-bs-tabs .nav-link[aria-selected="true"] {
+.e-bs-tabs .nav-link[data-selected] {
     color: var(--bs-nav-tabs-link-active-color);
     background-color: var(--bs-nav-tabs-link-active-bg);
     border-color: var(--bs-nav-tabs-link-active-border-color);
@@ -332,13 +359,13 @@ progress.progress:indeterminate::-moz-progress-bar {
 }
 
 .e-bs-accordion > .accordion-item:first-of-type > .accordion-button {
-    border-top-left-radius: var(--bs-accordion-inner-border-radius);
-    border-top-right-radius: var(--bs-accordion-inner-border-radius);
+    border-start-start-radius: var(--bs-accordion-inner-border-radius);
+    border-start-end-radius: var(--bs-accordion-inner-border-radius);
 }
 
 .e-bs-accordion > .accordion-item:last-of-type:not([open]) > .accordion-button {
-    border-bottom-left-radius: var(--bs-accordion-inner-border-radius);
-    border-bottom-right-radius: var(--bs-accordion-inner-border-radius);
+    border-end-start-radius: var(--bs-accordion-inner-border-radius);
+    border-end-end-radius: var(--bs-accordion-inner-border-radius);
 }
 
 .e-bs-breadcrumbs .breadcrumb-item > [aria-current="page"] {
@@ -442,6 +469,20 @@ progress.progress:indeterminate::-moz-progress-bar {
 .e-bs-tree [data-e-row][data-focus-visible] {
     outline: 2px solid var(--bs-primary);
     outline-offset: -2px;
+}
+
+.e-bs-tree li {
+    position: relative;
+}
+
+.e-bs-tree li > [data-e-select] {
+    position: absolute;
+    top: 0.5rem;
+    inset-inline-start: 2rem;
+}
+
+.e-bs-tree li > [data-e-select] ~ * [data-e-label] {
+    margin-inline-start: 1.5rem;
 }
 
 .e-bs-tree__toggle {
@@ -838,4 +879,57 @@ a.e-bs-stepper__link:hover {
 .e-bs-sheet-tab[aria-current="page"] {
     background: var(--bs-primary);
     color: var(--bs-white);
+}
+
+/* Bootstrap draws focus with box-shadow, which forced colors drops. */
+@media (forced-colors: active) {
+    [data-e] :focus-visible,
+    [data-e]:focus-visible,
+    [data-e-field] :focus-visible,
+    [data-e-card] :focus-visible,
+    [data-e-toast] :focus-visible,
+    [data-e-confirm] :focus-visible,
+    .btn:has(> [data-e-spinner]):focus-visible,
+    .e-bs-pagination :focus-visible,
+    .e-bs-accordion :focus-visible,
+    .e-bs-breadcrumbs :focus-visible {
+        outline: 2px solid Highlight !important;
+        outline-offset: 2px;
+    }
+}
+
+.e-bs-nav__chevron:dir(rtl) {
+    rotate: 90deg;
+}
+
+.e-bs-tree__toggle:dir(rtl) {
+    scale: -1 1;
+}
+
+
+/*
+ * Contrast. Bootstrap's gray outline buttons, its dark-mode danger text and links on tinted surfaces
+ * fall short of 4.5:1.
+ */
+.btn.e-bs-btn-outline,
+.btn.e-bs-editor-button,
+.btn.e-bs-editor-color {
+    --bs-btn-color: var(--bs-secondary-color);
+}
+
+[data-bs-theme="dark"] [data-e="menu"] .dropdown-item[data-variant="danger"] {
+    color: var(--bs-danger-text-emphasis);
+}
+
+[data-bs-theme="dark"] .e-bs-grid .btn[data-variant="danger"] {
+    --bs-btn-color: var(--bs-danger-text-emphasis);
+}
+
+[data-e="alert"] a:not(.btn) {
+    color: inherit;
+    font-weight: 600;
+}
+
+[data-e-card-footer] a:not(.btn) {
+    color: var(--bs-link-hover-color);
 }

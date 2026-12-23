@@ -14,6 +14,12 @@ const TYPEAHEAD_RESET = 600;
 export function init(root) {
     const trigger = root.querySelector('[data-e-menu-trigger]');
     const menu = root.querySelector('[data-e-menu-content]');
+    // The menu roles promise arrow keys and typeahead, so they appear only once this module provides them.
+    trigger.setAttribute('aria-haspopup', 'menu');
+    menu.setAttribute('role', 'menu');
+    for (const item of menu.querySelectorAll('[data-e-menu-item]')) {
+        item.setAttribute('role', 'menuitem');
+    }
     const rove = roving(menu, ITEM);
     const unfollow = follow(menu, trigger, { placement: 'bottom-start' });
     let typed = '';
@@ -88,6 +94,12 @@ export function init(root) {
         } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
             // Space chooses the focused item, unless it continues a typeahead search.
             if (event.key === ' ' && Date.now() - typedAt > TYPEAHEAD_RESET) {
+                // Buttons do that themselves; links only answer to Enter.
+                const item = event.target.closest(ITEM);
+                if (item instanceof HTMLAnchorElement) {
+                    event.preventDefault();
+                    item.click();
+                }
                 return;
             }
             event.preventDefault();

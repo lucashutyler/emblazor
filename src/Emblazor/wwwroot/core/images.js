@@ -10,6 +10,6 @@ export function imagesIn(files) {
 
 /** Uploads an image for a document. Resolves to `{ image }`, or to `{ error }`, which may be empty. */
 export async function uploadImage(form, documentId, file) {
-    const result = await sendAction(form, { 'e.action': 'image', 'e.doc': documentId }, { quiet: true, files: [['e.image', file]], timeout: TIMEOUT, followRedirect: false, recoverToken: true });
+    const result = await sendAction(form, { 'e.action': 'image', 'e.doc': documentId }, { quiet: true, files: [['e.image', file]], timeout: TIMEOUT, followRedirect: false });
     return result.ok && result.data?.source ? { image: { source: result.data.source, alt: file.name.replace(/\.\w+$/, '') } } : { error: result.error };
 }

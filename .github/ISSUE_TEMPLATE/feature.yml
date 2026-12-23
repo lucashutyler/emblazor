@@ -1,0 +1,23 @@
+name: Feature
+description: A new capability, parameter or component
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: The problem on your page, before any particular solution.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: How it might look
+      description: The markup and handlers you'd like to write. No endpoints, JavaScript or render modes.
+      render: razor
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+    validations:
+      required: true

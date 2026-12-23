@@ -1,6 +1,7 @@
+using Emblazor.TestHost;
 using System.Net;
 using System.Text.RegularExpressions;
-using Emblazor.Sample.Components.Pages;
+using Emblazor.TestHost.Pages;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,7 +32,7 @@ public sealed partial class InputActionTests(SampleApp app)
         ("Input.Floor", "2"),
     ];
 
-    private PeopleStore People => app.Services.GetRequiredService<PeopleStore>();
+    private PeopleStore People => app.Data.People;
 
     private static (string, string)[] ValidPostWith(params (string Name, string Value)[] changes)
     {
@@ -148,6 +149,7 @@ public sealed partial class InputActionTests(SampleApp app)
         var seats = InputTag(html, "Input.Seats");
         Assert.Contains("value=\"lots\"", seats);
         Assert.Contains("aria-invalid=\"true\"", seats);
+        Assert.Matches("""<div[^>]*data-e-field[^>]*data-invalid""", html);
         Assert.Matches("""<option value="S" selected>Small</option>""", html);
         Assert.Matches("""<input type="radio"[^>]*name="Input.Plan" value="Enterprise" checked""", html);
     }
@@ -250,6 +252,39 @@ public sealed partial class InputActionTests(SampleApp app)
 
         Assert.Contains("remote is True.", checkedResult.Body);
         Assert.Contains("remote is False.", uncheckedResult.Body);
+    }
+
+    [Theory]
+    [InlineData("edatetimefield-reviewed", "reviewed", "2026-03-04T16:30", "Reviewed 2026-03-04T16:30.")]
+    [InlineData("etimefield-shift", "shift", "07:45", "Shift 07:45.")]
+    public async Task A_standalone_date_time_or_time_field_passes_the_typed_value_to_OnChange(string form, string field, string value, string message)
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/inputs");
+
+        var saved = await session.ActionAsync(form, (field, value));
+        var invalid = await session.ActionAsync(form, (field, "25:99"));
+
+        Assert.True(saved.Ok, saved.Body);
+        Assert.Contains(message, saved.Body);
+        Assert.Equal(["Enter a valid value."], invalid.ErrorsFor(field));
+    }
+
+    [Theory]
+    [InlineData("etextfield-motto", "motto", "Onward", "Motto Onward.")]
+    [InlineData("enumericfield-Person-Salary", "Person.Salary", "72000", "Saved Person.Salary: 72000.")]
+    [InlineData("edatefield-hired", "hired", "2025-05-06", "Saved hired:")]
+    [InlineData("eselect-department", "department", "Design", "Saved department: Design.")]
+    [InlineData("eradiogroup-team", "team", "Sales", "Saved team: Sales.")]
+    public async Task Without_javascript_a_standalone_field_saves_and_redirects_back(string form, string field, string value, string message)
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/inputs");
+
+        var response = await session.PlainPostAsync(form, (field, value));
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Contains(message, await session.GetAsync("/probe/inputs"));
     }
 
     private static bool IsChecked(string html, string name) => InputTag(html, name).Contains(" checked", StringComparison.Ordinal);

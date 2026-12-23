@@ -6,8 +6,8 @@
 <PageTitle>Onboarding · Tailwind</PageTitle>
 
 <EBreadcrumbs>
-    <EBreadcrumb Href="/" Text="Team" />
-    <EBreadcrumb Text="Onboarding" />
+    <EBreadcrumb Href="/" Label="Team" />
+    <EBreadcrumb Label="Onboarding" />
 </EBreadcrumbs>
 
 <div class="mt-2 mb-6">
@@ -18,7 +18,7 @@
 <ETabs AriaLabel="Onboarding">
     <ETab Title="New starter" Name="starter">
         <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <EAlert Level="AlertLevel.Info" Title="Starting on a Monday?" Dismissible Class="mb-6">
+            <EAlert Level="EMessageLevel.Info" Title="Starting on a Monday?" Dismissible Class="mb-6">
                 IT sets laptops up on Fridays, so pick a start date at least three days out.
             </EAlert>
             <EForm Model="Starter" Name="starter" OnValidSubmit="Add">
@@ -32,7 +32,7 @@
                     <div><ESelect @bind-Value="Starter.Department" /></div>
                     <div><EDateField @bind-Value="Starter.StartDate" Hint="Any day in 2026 or 2027." /></div>
                     <div><ENumericField @bind-Value="Starter.Salary" Step="1000" Hint="Yearly, in dollars." /></div>
-                    <div class="sm:col-span-2"><ERadioGroup @bind-Value="Starter.WorkMode" Orientation="Orientation.Horizontal" /></div>
+                    <div class="sm:col-span-2"><ERadioGroup @bind-Value="Starter.WorkMode" Orientation="EOrientation.Horizontal" /></div>
                     <div class="sm:col-span-2"><EFileUpload @bind-Value="Starter.Contract" Accept=".pdf" MaxFileSize="5 * 1024 * 1024" Hint="PDF, up to 5 MB. You can add it later." /></div>
                     <div><ECheckbox @bind-Value="Starter.Laptop" /></div>
                     <div><ESwitch @bind-Value="Starter.WelcomeEmail" /></div>
@@ -45,7 +45,7 @@
     </ETab>
     <ETab Title="Headcount" Name="headcount">
         <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <EChart Items="Headcount" Type="ChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
+            <EChart Items="Headcount" Type="EChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
                 <EChartSeries Title="Active" Value="d => d.Active" />
                 <EChartSeries Title="Away" Value="d => d.Away" />
             </EChart>

@@ -2,7 +2,7 @@
 @inherits EmblazorComponentBase
 @implements IDisposable
 
-@RootOrRegion(Id, RenderRoot)
+@RootOrRegion(Id, WithIds(Id, RenderRoot))
 
 @code {
     private void RenderRoot(RenderTreeBuilder __builder)

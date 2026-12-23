@@ -1,0 +1,13 @@
+<EGrid TItem="AnalyzedPerson" ItemsProvider="LoadPeople" ItemKey="p => p.Id">
+    <EColumn Property="p => p.Name" />
+</EGrid>
+<EButton OnClick="ShowArchived">Show archived</EButton>
+
+@code {
+    private bool archived;
+
+    private void ShowArchived() => archived = true;
+
+    private ValueTask<EGridItemsResult<AnalyzedPerson>> LoadPeople(EGridItemsRequest<AnalyzedPerson> request) =>
+        ValueTask.FromResult(new EGridItemsResult<AnalyzedPerson>([new() { Name = archived.ToString() }], 1));
+}

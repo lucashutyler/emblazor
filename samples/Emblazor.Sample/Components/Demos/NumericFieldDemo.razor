@@ -1,6 +1,5 @@
 @page "/components/number-field"
 @attribute [Demo("Number field", DemoCategory.Forms, Description = "A number input for any numeric type, with steps, bounds and adornments. It binds and validates inside an EForm, or saves itself on change.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="In a form" Description="With @@bind-Value the name, label and [Range] bounds come from the property. Whole numbers step by 1, decimals by any amount." Snippet="form">
@@ -30,6 +29,7 @@
         @* snippet:states *@
         <div class="demo-stack">
             <ENumericField TValue="double?" Label="Disabled" Value="3.5" Disabled />
+            <ENumericField TValue="int" Label="Read-only" Value="42" ReadOnly />
             <ENumericField TValue="long?" Label="Required" Required="true" Placeholder="Enter a number" />
             <ENumericField TValue="int" Label="Extra classes and attributes" Class="demo-narrow"
                            Classes="@(new NumericFieldClasses { Input = "demo-mono" })" inputmode="numeric" />
@@ -39,24 +39,3 @@
 
     <DemoApi For="typeof(ENumericField<int>)" />
 </DemoPage>
-
-@code {
-    private OrderInput Order { get; } = new();
-
-    private void Place(FormSubmission submission) =>
-        Toasts.Success($"Ordered {Order.Quantity} at {Order.UnitPrice:C}{(Order.Weight is { } kg ? $", {kg} kg" : "")}.");
-
-    private void SaveThreshold(ValueChange<int> change) => Toasts.Success($"Alerts start at {change.Value}%.");
-
-    public sealed class OrderInput
-    {
-        [Range(1, 99), Display(Name = "Quantity")]
-        public int Quantity { get; set; } = 1;
-
-        [Required, Range(typeof(decimal), "0.01", "10000"), Display(Name = "Unit price")]
-        public decimal? UnitPrice { get; set; }
-
-        [Display(Name = "Weight")]
-        public double? Weight { get; set; }
-    }
-}

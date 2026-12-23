@@ -12,13 +12,14 @@ public sealed record AlertClasses
     public string? Content { get; init; }
     public string? Title { get; init; }
     public string? Description { get; init; }
-    public string? Dismiss { get; init; }
+    public string? Close { get; init; }
 
-    internal string? Level(AlertLevel level) => level switch
+    /// <summary>The slot for one level.</summary>
+    public string? Level(EMessageLevel level) => level switch
     {
-        AlertLevel.Success => Success,
-        AlertLevel.Warning => Warning,
-        AlertLevel.Error => Error,
+        EMessageLevel.Success => Success,
+        EMessageLevel.Warning => Warning,
+        EMessageLevel.Error => Error,
         _ => Info,
     };
 
@@ -33,7 +34,7 @@ public sealed record AlertClasses
         Content = "e-alert__content",
         Title = "e-alert__title",
         Description = "e-alert__description",
-        Dismiss = "e-alert__dismiss",
+        Close = "e-alert__dismiss",
     };
 
     internal static readonly AlertClasses Bootstrap = new()
@@ -47,7 +48,7 @@ public sealed record AlertClasses
         Content = "flex-grow-1",
         Title = "alert-heading fw-semibold mb-1",
         Description = "",
-        Dismiss = "btn-close flex-shrink-0",
+        Close = "btn-close flex-shrink-0",
     };
 
     internal static readonly AlertClasses Tailwind = new()
@@ -61,7 +62,7 @@ public sealed record AlertClasses
         Content = "grid flex-1 gap-1",
         Title = "font-medium leading-5 tracking-tight",
         Description = "opacity-90 [&_p]:leading-relaxed [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4",
-        Dismiss = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-60 hover:opacity-100",
+        Close = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-60 hover:opacity-100",
     };
 
     internal static readonly AlertClasses Shadcn = new()
@@ -70,12 +71,12 @@ public sealed record AlertClasses
         Info = "",
         Success = "",
         Warning = "",
-        Error = "text-destructive [&_[data-e-alert-description]]:text-destructive/90",
+        Error = "group/alert text-destructive",
         Icon = "mt-0.5 size-4 shrink-0 [&>svg]:size-4",
         Content = "grid flex-1 gap-0.5",
         Title = "min-h-4 font-medium tracking-tight",
-        Description = "text-sm text-muted-foreground [&_p]:leading-relaxed [&_p+p]:mt-1 [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4",
-        Dismiss = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 transition-opacity outline-none hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        Description = "text-sm text-muted-foreground [&_p]:leading-relaxed [&_p+p]:mt-1 [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 group-data-[level=error]/alert:text-destructive/90",
+        Close = "-m-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 transition-opacity focus-visible:outline-hidden hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
     };
 }
 

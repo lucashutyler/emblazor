@@ -1,7 +1,7 @@
 import { actionForm } from '../core/action.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
-import { slot, strings } from '../core/dom.js';
-import { ask, chooseFile, openMenu } from '../core/editor-ui.js';
+import { onClipboard, slot, strings } from '../core/dom.js';
+import { ask, chooseFile, openMenu, toolbarKeys } from '../core/editor-ui.js';
 import { IMAGE_TYPES, imagesIn, uploadImage } from '../core/images.js';
 import { LiveDocument, randomId } from '../core/live-document.js';
 import { BLOCK_STYLES, newBlock, styleName } from '../core/text/block-model.js';
@@ -693,10 +693,19 @@ class Presentation {
 
     #addFiles(files, at = null) {
         const images = imagesIn(files);
-        if (images.length > 0 && this.#canAddImages()) {
-            void this.#upload(images, at);
+        if (images.length > 0) {
+            if (this.#canAddImages()) {
+                void this.#upload(images, at);
+            }
+            return true;
         }
-        return images.length > 0;
+        const deck = files.find(file => /\.json$/i.test(file.name));
+        if (deck) {
+            void this.#import(deck);
+        } else {
+            this.shell.tell(fill(this.text.fileNotRead, files[0].name));
+        }
+        return deck !== undefined;
     }
 
     async #upload(files, at) {
@@ -728,9 +737,9 @@ class Presentation {
 
     // ── Clipboard, dropping and files ──
 
-    #copy(event, cut) {
+    #copy(event, target, cut) {
         const { selected } = this.stage;
-        const ofSlide = this.list.element.contains(event.target);
+        const ofSlide = this.list.element.contains(target);
         if (!ofSlide && selected.length === 0) {
             return;
         }
@@ -825,20 +834,21 @@ class Presentation {
             }
         });
         on(this.toolbar, 'change', event => event.target.matches('[data-e-command]') && this.#run(event.target.dataset.eCommand, event.target.value));
+        toolbarKeys(this.toolbar, signal);
         on(this.notes, 'input', () => {
             const slide = this.stage.slideId;
             if (this.#slide && !this.#edit([{ op: 'setSlide', slide, notes: this.notes.value }], { join: `notes ${slide}` })) {
                 this.notes.value = this.#slide.notes ?? '';
             }
         });
-        on(this.root, 'copy', event => isText(event.target) || this.#copy(event, false));
-        on(this.root, 'cut', event => isText(event.target) || this.#copy(event, true));
-        on(this.root, 'paste', event => {
-            if (!isText(event.target)) {
+        onClipboard(this.root, 'copy', (event, target) => isText(target) || this.#copy(event, target, false), signal);
+        onClipboard(this.root, 'cut', (event, target) => isText(target) || this.#copy(event, target, true), signal);
+        onClipboard(this.root, 'paste', (event, target) => {
+            if (!isText(target)) {
                 event.preventDefault();
                 this.#take(read(event.clipboardData));
             }
-        });
+        }, signal);
         on(this.stage.element, 'dragover', event => this.live.isEditable && event.preventDefault());
         on(this.stage.element, 'drop', event => {
             if (!event.defaultPrevented) {

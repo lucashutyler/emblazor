@@ -4,16 +4,17 @@
 @inject NavigationManager Navigation
 
 @{ var theme = Theme.NavMenu; var instance = Menu?.Classes; }
-<li class="@Slot(theme.Item, instance?.Item)">
-    <a @attributes="AdditionalAttributes" class="@RootClass(theme.Link, instance?.Link)" href="@Href" aria-current="@(_isActive ? "page" : null)">
+<li class="@Css.Join(theme.Item, instance?.Item, Classes?.Item)">
+    <a @attributes="AdditionalAttributes" class="@RootClass(theme.Link, Css.Join(instance?.Link, Classes?.Link))" href="@(Disabled ? null : Href)" aria-current="@(_isActive ? "page" : null)"
+       role="@(Disabled ? "link" : null)" aria-disabled="@(Disabled ? "true" : null)">
         @if (Icon is not null)
         {
-            <span class="@Slot(theme.Icon, instance?.Icon)" aria-hidden="true">@Icon</span>
+            <span class="@Css.Join(theme.Icon, instance?.Icon, Classes?.Icon)" aria-hidden="true">@Icon</span>
         }
-        <span class="@Slot(theme.Text, instance?.Text)">@ChildContent</span>
+        <span class="@Css.Join(theme.Label, instance?.Label, Classes?.Label)">@ChildContent</span>
         @if (Badge is not null)
         {
-            <span class="@Slot(theme.Badge, instance?.Badge)">@Badge</span>
+            <span class="@Css.Join(theme.Badge, instance?.Badge, Classes?.Badge)">@Badge</span>
         }
     </a>
 </li>
@@ -21,10 +22,14 @@
 @code {
     private bool _isActive;
 
+    /// <summary>Extra classes for this one, added to the theme's and the parent's.</summary>
+    [Parameter] public NavMenuClasses? Classes { get; set; }
+
     [CascadingParameter] private ENavMenu? Menu { get; set; }
 
     [CascadingParameter] private ENavGroup? Group { get; set; }
 
+    /// <summary>Where the link goes.</summary>
     [Parameter, EditorRequired] public string Href { get; set; } = "";
 
     /// <summary>
@@ -32,6 +37,9 @@
     /// also matches pages below it; <c>All</c> matches only that page. Query strings and fragments are ignored.
     /// </summary>
     [Parameter] public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
+
+    /// <summary>Shows the link but doesn't let anyone follow it.</summary>
+    [Parameter] public bool Disabled { get; set; }
 
     /// <summary>The link text.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

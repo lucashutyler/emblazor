@@ -2,21 +2,21 @@
 @inherits EmblazorComponentBase
 
 @{ var theme = Theme.NavMenu; var instance = Menu?.Classes; }
-<li class="@Slot(theme.Item, instance?.Item)">
-    <details @attributes="AdditionalAttributes" class="@RootClass(theme.Group, instance?.Group)" open="@(Open || _containsCurrentPage)"
+<li class="@Css.Join(theme.Item, instance?.Item, Classes?.Item)">
+    <details @attributes="AdditionalAttributes" class="@RootClass(theme.Group, Css.Join(instance?.Group, Classes?.Group))" open="@(Open || _containsCurrentPage)"
              data-active="@_containsCurrentPage" data-e-nav-group>
-        <summary class="@Slot(theme.GroupSummary, instance?.GroupSummary)">
+        <summary class="@Css.Join(theme.GroupTrigger, instance?.GroupTrigger, Classes?.GroupTrigger)">
             @if (Icon is not null)
             {
-                <span class="@Slot(theme.Icon, instance?.Icon)" aria-hidden="true">@Icon</span>
+                <span class="@Css.Join(theme.Icon, instance?.Icon, Classes?.Icon)" aria-hidden="true">@Icon</span>
             }
-            <span class="@Slot(theme.Text, instance?.Text)">@Title</span>
-            <svg class="@Slot(theme.GroupChevron, instance?.GroupChevron)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            <span class="@Css.Join(theme.Label, instance?.Label, Classes?.Label)">@Title</span>
+            <svg class="@Css.Join(theme.GroupChevron, instance?.GroupChevron, Classes?.GroupChevron)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m6 9 6 6 6-6" />
             </svg>
         </summary>
-        <ul class="@Slot(theme.GroupList, instance?.GroupList)">
+        <ul class="@Css.Join(theme.GroupList, instance?.GroupList, Classes?.GroupList)">
             <CascadingValue Value="this" IsFixed="true">
                 @ChildContent
             </CascadingValue>
@@ -27,10 +27,14 @@
 @code {
     private bool _containsCurrentPage;
 
+    /// <summary>Extra classes for this one, added to the theme's and the parent's.</summary>
+    [Parameter] public NavMenuClasses? Classes { get; set; }
+
     [CascadingParameter] private ENavMenu? Menu { get; set; }
 
     [CascadingParameter] private ENavGroup? Parent { get; set; }
 
+    /// <summary>The group's heading.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     /// <summary>An icon before the title. It's hidden from assistive technology.</summary>

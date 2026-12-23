@@ -10,14 +10,15 @@ public sealed record ToastClasses
     public string? Error { get; init; }
     public string? Content { get; init; }
     public string? Title { get; init; }
-    public string? Message { get; init; }
+    public string? Description { get; init; }
     public string? Close { get; init; }
 
-    internal string? Level(ToastLevel level) => level switch
+    /// <summary>The slot for one level.</summary>
+    public string? Level(EMessageLevel level) => level switch
     {
-        ToastLevel.Success => Success,
-        ToastLevel.Warning => Warning,
-        ToastLevel.Error => Error,
+        EMessageLevel.Success => Success,
+        EMessageLevel.Warning => Warning,
+        EMessageLevel.Error => Error,
         _ => Info,
     };
 
@@ -31,7 +32,7 @@ public sealed record ToastClasses
         Error = "e-toast--error",
         Content = "e-toast__content",
         Title = "e-toast__title",
-        Message = "e-toast__message",
+        Description = "e-toast__message",
         Close = "e-toast__close",
     };
 
@@ -45,7 +46,7 @@ public sealed record ToastClasses
         Error = "text-bg-danger",
         Content = "d-flex",
         Title = "fw-semibold d-block",
-        Message = "toast-body",
+        Description = "toast-body",
         Close = "btn-close btn-close-white me-2 m-auto",
     };
 
@@ -59,7 +60,7 @@ public sealed record ToastClasses
         Error = "border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100",
         Content = "flex items-start gap-3 p-4",
         Title = "block text-sm font-semibold",
-        Message = "flex-1 text-sm",
+        Description = "flex-1 text-sm",
         Close = "inline-flex size-6 shrink-0 items-center justify-center rounded-md opacity-60 hover:opacity-100 cursor-pointer",
     };
 
@@ -73,7 +74,7 @@ public sealed record ToastClasses
         Error = "border-destructive/50 text-destructive dark:border-destructive",
         Content = "flex items-start gap-3 p-4",
         Title = "block text-sm font-semibold",
-        Message = "flex-1 text-sm",
+        Description = "flex-1 text-sm",
         Close = "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-foreground/50 hover:text-foreground cursor-pointer",
     };
 }

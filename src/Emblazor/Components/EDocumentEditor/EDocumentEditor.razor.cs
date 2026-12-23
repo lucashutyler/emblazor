@@ -38,7 +38,7 @@ public partial class EDocumentEditor : WholeDocumentToolBase<TextDocument>
         Text = BlockClasses.For(Theme.Document, Classes),
         Input = Theme.TextField.Input,
         Button = Slot(Theme.Editor.NoticeButton, Classes?.Editor?.NoticeButton),
-        Menu = Theme.Menu.Content,
+        Menu = Theme.Menu.Popup,
         MenuItem = Theme.Menu.Item,
         MenuDivider = Theme.Menu.Divider,
     };

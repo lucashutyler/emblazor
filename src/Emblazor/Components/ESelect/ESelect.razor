@@ -6,20 +6,20 @@
 
 @EmblazorAssetsFragment
 @StandaloneActionForm
-<div class="@FieldRootClass(Theme.Select.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
+<div class="@FieldRootClass(Theme.Select.Root ?? Theme.Field.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
      data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
     @if (EffectiveLabel is not null)
     {
-        <label for="@InputId" class="@Slot(Theme.Select.Label, Classes?.Label)">
+        <label for="@InputId" class="@Slot(Theme.Select.Label ?? Theme.Field.Label, Classes?.Label)">
             @EffectiveLabel@if (IsRequired)
             {
-                <span class="@Slot(Theme.Select.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                <span class="@Slot(Theme.Select.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
             }
         </label>
     }
     <select @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" disabled="@Disabled"
             aria-invalid="@(HasErrors ? "true" : null)" aria-describedby="@DescribedBy"
-            class="@Css.Join(Slot(Theme.Select.Select, Classes?.Select), InputExtraClass)">
+            class="@Css.Join(Slot(Theme.Select.Input ?? Theme.Field.Select, Classes?.Input), InputExtraClass)">
         @if (HasEmptyOption)
         {
             <option value="" selected="@string.IsNullOrEmpty(CurrentInputValue)">@Placeholder</option>
@@ -40,9 +40,9 @@
     </select>
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(Theme.Select.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(Theme.Select.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(Theme.Select.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    <p id="@ErrorId" class="@Slot(Theme.Select.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
     @if (HasStandaloneAction)
     {
         <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>

@@ -16,6 +16,7 @@
     /// <summary>Names the navigation landmark. Defaults to the localized "Breadcrumb".</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public BreadcrumbsClasses? Classes { get; set; }
 
     internal void AddCrumb(EBreadcrumb crumb) => _crumbs.Add(crumb);
@@ -25,12 +26,12 @@
     private void RenderTrail(RenderTreeBuilder __builder)
     {
         var theme = Theme.Breadcrumbs;
-        <nav @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" aria-label="@(AriaLabel ?? Strings.Breadcrumbs)" data-e-breadcrumbs>
+        <nav @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" aria-label="@(AriaLabel ?? Passed("aria-label") ?? Strings.Breadcrumbs)" data-e-breadcrumbs>
             <ol class="@Slot(theme.List, Classes?.List)">
                 @foreach (var crumb in _crumbs)
                 {
                     var current = crumb == _crumbs[^1] ? "page" : null;
-                    var content = crumb.ChildContent ?? (b => b.AddContent(0, crumb.Text));
+                    var content = crumb.ChildContent ?? (b => b.AddContent(0, crumb.Label));
                     <li class="@Slot(theme.Item, Classes?.Item)">
                         @if (crumb.Href is not null)
                         {
@@ -38,7 +39,7 @@
                         }
                         else
                         {
-                            <span class="@Slot(theme.Text, Classes?.Text)" aria-current="@current">@content</span>
+                            <span class="@Slot(theme.Label, Classes?.Label)" aria-current="@current">@content</span>
                         }
                     </li>
                 }

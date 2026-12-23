@@ -58,7 +58,7 @@ public sealed class GridTests(SampleServer server)
         var page = await server.OpenAsync("/probe/grid");
         var cell = Cell(page, 5, "Salary");
 
-        await cell.ClickAsync();
+        await cell.DblClickAsync();
         await cell.Locator("input").FillAsync("123456");
         await cell.Locator("input").PressAsync("Enter");
 
@@ -76,7 +76,7 @@ public sealed class GridTests(SampleServer server)
         var cell = Cell(page, 6, "Name");
         var original = await cell.TextContentAsync();
 
-        await cell.ClickAsync();
+        await cell.DblClickAsync();
         await cell.Locator("input").FillAsync("a bad name");
         await cell.Locator("input").PressAsync("Enter");
 
@@ -93,7 +93,7 @@ public sealed class GridTests(SampleServer server)
         var cell = Cell(page, 7, "Active");
         var wasActive = await cell.GetAttributeAsync("data-e-value") == "true";
 
-        await cell.ClickAsync();
+        await cell.DblClickAsync();
         await cell.Locator("input[type=checkbox]").ClickAsync();
 
         await Assertions.Expect(cell).ToContainTextAsync(wasActive ? "Away" : "Active");

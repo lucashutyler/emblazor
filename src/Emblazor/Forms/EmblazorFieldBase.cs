@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Emblazor.Actions;
 using Emblazor.Binding;
@@ -26,8 +27,10 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
     /// <summary>The field's value. Use <c>@bind-Value</c> inside a form so the field can find its property.</summary>
     [Parameter] public TValue? Value { get; set; }
 
+    /// <summary>Set by <c>@bind-Value</c>.</summary>
     [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
 
+    /// <summary>Set by <c>@bind-Value</c>. It names the field, for its label and validation.</summary>
     [Parameter] public Expression<Func<TValue>>? ValueExpression { get; set; }
 
     /// <summary>The input's name. Defaults to the bound expression, e.g. <c>Input.Email</c>.</summary>
@@ -36,11 +39,16 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
     /// <summary>Defaults to the property's [Display(Name)] or [DisplayName], else its name split into words.</summary>
     [Parameter] public string? Label { get; set; }
 
+    /// <summary>Help text shown under the field.</summary>
     [Parameter] public string? Hint { get; set; }
 
-    /// <summary>Overrides whether the field is required; by default [Required] decides.</summary>
+    /// <summary>
+    /// Overrides whether the field is required; by default [Required] decides. <c>Required="true"</c> is also
+    /// checked on the server, as [Required] is. <c>false</c> doesn't lift the server's [Required] check.
+    /// </summary>
     [Parameter] public bool? Required { get; set; }
 
+    /// <summary>Disables the field, which also keeps it from saving.</summary>
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>
@@ -66,6 +74,9 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     private protected FieldMetadata? Metadata { get; private set; }
 
+    /// <summary>Whether the field shows a value nobody can change here, for the fields that offer it.</summary>
+    private protected virtual bool IsReadOnly => false;
+
     private protected abstract string ComponentName { get; }
 
     protected bool InForm => FormContext is not null;
@@ -84,7 +95,7 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     protected string? StandaloneFormId => HasStandaloneAction ? ActionForm.IdFor(StandaloneFormName) : null;
 
-    protected string? DescribedBy => Css.Join(Hint is null ? null : HintId, ErrorId);
+    protected string? DescribedBy => Css.Join(Passed("aria-describedby"), Hint is null ? null : HintId, ErrorId);
 
     /// <summary>The text to put in the input: what the user last typed if it failed to convert, otherwise the value.</summary>
     protected string? CurrentInputValue
@@ -170,15 +181,16 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
         return false;
     }
 
-    protected override void OnInitialized()
-    {
-        InputId = NewId(ComponentName.ToLowerInvariant());
-        HintId = InputId + "-hint";
-        ErrorId = InputId + "-error";
-    }
+    private string _generatedId = "";
+
+    protected override void OnInitialized() => _generatedId = NewId(ComponentName.ToLowerInvariant());
 
     protected override void OnParametersSet()
     {
+        InputId = Passed("id") ?? _generatedId;
+        HintId = InputId + "-hint";
+        ErrorId = InputId + "-error";
+
         FieldIdentifier? identifier = ValueExpression is null ? null : FieldIdentifier.Create(ValueExpression);
         Metadata = identifier is { } id ? FieldMetadata.For(id.Model.GetType(), id.FieldName) : null;
         InputName = Name ?? (ValueExpression is null ? null : AccessorText.Format(ValueExpression));
@@ -205,33 +217,76 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
                 FormContext.Unregister(_registration);
             }
 
-            _registration = new FormField(InputName, identifier.Value, BindToModel);
+            _registration = new FormField(InputName, identifier.Value, BindToModelAsync);
             FormContext.Register(_registration);
         }
 
-        _registration.Disabled = Disabled;
+        if (!Disabled && !IsReadOnly && !ValueChanged.HasDelegate && PublicSetterOf(identifier.Value) is null)
+        {
+            throw new InvalidOperationException($"A {ComponentName} inside an EForm can't set '{identifier.Value.FieldName}', which has no public setter. Use @bind-Value, or add ValueChanged.");
+        }
+
+        _registration.Disabled = Disabled || IsReadOnly;
     }
+
+    /// <summary>Looks up whatever parsing the posted value needs to wait for, such as the object a key stands for.</summary>
+    private protected virtual Task PrepareParseAsync(StringValues posted) => Task.CompletedTask;
 
     /// <summary>Converts this field's part of a posted form. File fields read <see cref="IFormCollection.Files"/>.</summary>
     private protected virtual bool TryParsePosted(IFormCollection form, out TValue? value, out string? error) =>
         TryParse(form[InputName!], out value, out error);
 
-    private bool BindToModel(IFormCollection form, out string? error)
+    private string? ParameterError(TValue? value)
     {
-        if (!TryParsePosted(form, out var value, out error))
+        if (IsMissing(value))
         {
-            return false;
+            return Required == true ? Strings.Required : null;
         }
 
-        var id = _registration!.Identifier;
-        var property = id.Model.GetType().GetProperty(id.FieldName);
-        if (property?.SetMethod is { IsPublic: true })
-        {
-            property.SetValue(id.Model, value);
-        }
-
-        return true;
+        return OutOfBounds(value!);
     }
+
+    /// <summary>Whether <c>Required="true"</c> rejects the value, matching what the native input rejects.</summary>
+    private protected virtual bool IsMissing(TValue? value) => value switch
+    {
+        null => true,
+        string text => text.Length == 0,
+        _ => false,
+    };
+
+    /// <summary>Why the component's own bounds reject a value, which the browser checks too but a crafted post skips.</summary>
+    private protected virtual string? OutOfBounds(TValue value) => null;
+
+    private async Task<string?> BindToModelAsync(IFormCollection form)
+    {
+        await PrepareParseAsync(form[InputName!]);
+        if (!TryParsePosted(form, out var value, out var error))
+        {
+            return error ?? Strings.InvalidValue;
+        }
+
+        // The property's own attributes are left to validation, which reports them with their own messages.
+        if (ParameterError(value) is { } rejected && Metadata?.Validate(value) is not { Count: > 0 })
+        {
+            return rejected;
+        }
+
+        // @bind-Value's setter reaches fields and non-public properties, which reflection from here shouldn't.
+        if (ValueChanged.HasDelegate)
+        {
+            await ValueChanged.InvokeAsync(value);
+        }
+        else
+        {
+            var id = _registration!.Identifier;
+            PublicSetterOf(id)!.SetValue(id.Model, value);
+        }
+
+        return null;
+    }
+
+    private static PropertyInfo? PublicSetterOf(FieldIdentifier field) =>
+        field.Model.GetType().GetProperty(field.FieldName) is { SetMethod.IsPublic: true } property ? property : null;
 
     /// <summary>The hidden form a standalone auto-saving field posts through; render it next to the input.</summary>
     protected RenderFragment? StandaloneActionForm => HasStandaloneAction
@@ -240,11 +295,24 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     private async Task HandleChangeAsync(EmblazorAction action)
     {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return;
+        }
+
+        if (IsReadOnly)
+        {
+            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Strings.FieldReadOnly));
+            return;
+        }
+
         var posted = action.Form[InputName!];
         _hasStandaloneAttempt = true;
         _standaloneAttempt = posted.Count > 0 ? posted[0] : null;
 
         IReadOnlyList<string> errors;
+        await PrepareParseAsync(posted);
         if (!TryParse(posted, out var value, out var conversionError))
         {
             errors = [conversionError ?? Strings.InvalidValue];
@@ -252,6 +320,11 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
         else
         {
             errors = Metadata?.Validate(value) ?? [];
+            if (errors.Count == 0 && ParameterError(value) is { } rejected)
+            {
+                errors = [rejected];
+            }
+
             if (errors.Count == 0)
             {
                 var change = new ValueChange<TValue>(InputName!, value);

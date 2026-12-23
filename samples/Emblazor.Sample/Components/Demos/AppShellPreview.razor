@@ -18,8 +18,8 @@
     <Header>
         <a class="preview-brand" href="/components/app-shell/preview">@DemoIcons.Flame Acme</a>
         <div class="preview-actions">
-            <EButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Href="/components/app-shell/preview/help">Help</EButton>
-            <EButton Size="ButtonSize.Small" Href="/components/app-shell/preview/projects/new">New project</EButton>
+            <EButton Variant="ButtonVariant.Ghost" Size="ESize.Small" Href="/components/app-shell/preview/help">Help</EButton>
+            <EButton Size="ESize.Small" Href="/components/app-shell/preview/projects/new">New project</EButton>
         </div>
     </Header>
     <Sidebar>
@@ -36,11 +36,11 @@
         </ENavMenu>
     </Sidebar>
     <ChildContent>
-        <EBreadcrumbs>
-            <EBreadcrumb Href="/components/app-shell/preview" Text="Acme" />
+        <EBreadcrumbs AriaLabel="Preview breadcrumb">
+            <EBreadcrumb Href="/components/app-shell/preview" Label="Acme" />
             @foreach (var (href, text) in Trail)
             {
-                <EBreadcrumb Href="@href" Text="@text" />
+                <EBreadcrumb Href="@href" Label="@text" />
             }
         </EBreadcrumbs>
         <h1 class="preview-title">@CurrentTitle</h1>
@@ -55,16 +55,3 @@
     <Footer>© 2026 Acme, Inc.</Footer>
 </EAppShell>
 @* /snippet *@
-
-@code {
-    [Parameter] public string? Section { get; set; }
-
-    private string[] Segments => (Section ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries);
-
-    private string CurrentTitle => Segments.Length == 0 ? "Dashboard" : Titled(Segments[^1]);
-
-    private IEnumerable<(string Href, string Text)> Trail =>
-        Segments.Select((segment, i) => ("/components/app-shell/preview/" + string.Join('/', Segments[..(i + 1)]), Titled(segment)));
-
-    private static string Titled(string segment) => char.ToUpperInvariant(segment[0]) + segment[1..];
-}

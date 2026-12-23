@@ -6,11 +6,11 @@
 @ActionFormFragment(FormName, HandleActionAsync, nameof(EPresentation), Name is not null)
 @if (Document is not null)
 {
-    var editor = Theme.Editor;
+    var editor = EditorTheme;
     var own = Classes?.Editor;
     var theme = Theme.Deck;
     var slides = Document.Slides;
-    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(Label ?? Text.Presentation)" data-e="presentation" data-e-id="@FormName"
+    <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(AriaLabel ?? Passed("aria-label") ?? Text.Presentation)" data-e="presentation" data-e-id="@FormName"
              data-e-action-form="@ActionForm.IdFor(FormName)" data-e-document="@DocumentId" data-e-readonly="@(!CanSave)" data-e-images="@CanUploadImages"
              data-e-text="@ToJson(Text)" data-e-classes="@ToJson(ClientClasses())">
         <div hidden data-permanent="@FormName" data-e-slot="app">
@@ -96,6 +96,8 @@
 }
 
 @code {
+    private EditorClasses EditorTheme => Theme.Editor.With(Theme.Deck.Editor);
+
     private RenderFragment Element(SlideElement element) =>
         @<div style="@PlaceOf(element.Box)" data-e-element="@element.Id" data-kind="@element.Kind.ToString().ToLowerInvariant()">
             @if (element.Kind == ElementKind.Image)
@@ -120,11 +122,11 @@
     }
 
     private RenderFragment Command(string name, string glyph, string label, bool toggle = false) =>
-        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
+        @<button type="button" class="@Slot(EditorTheme.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-command="@name" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
 
     private RenderFragment MenuButton(string label, string menu) =>
-        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-haspopup="menu" data-e-menu-button="@menu">@label <span aria-hidden="true" data-e-glyph>▾</span></button>;
+        @<button type="button" class="@Slot(EditorTheme.Button, Classes?.Editor?.Button)" aria-haspopup="menu" data-e-menu-button="@menu">@label <span aria-hidden="true" data-e-glyph>▾</span></button>;
 
     private RenderFragment Color(string name, string glyph, string label, string value) =>
-        @<label class="@Slot(Theme.Editor.Color, Classes?.Editor?.Color)" title="@label"><span data-e-sr-only>@label</span><span aria-hidden="true" data-e-glyph>@glyph</span><input type="color" value="@value" data-e-command="@name" /></label>;
+        @<label class="@Slot(EditorTheme.Color, Classes?.Editor?.Color)" title="@label"><span data-e-sr-only>@label</span><span aria-hidden="true" data-e-glyph>@glyph</span><input type="color" value="@value" data-e-command="@name" /></label>;
 }

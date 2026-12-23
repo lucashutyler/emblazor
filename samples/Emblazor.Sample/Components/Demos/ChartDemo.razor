@@ -1,11 +1,10 @@
 @page "/components/chart"
 @attribute [Demo("Chart", DemoCategory.Data, Description = "Bar, line, area, pie and donut charts drawn as SVG on the server. Screen readers get a data table; with JavaScript, marks show tooltips on hover and focus.")]
-@inject PeopleStore People
 
 <DemoPage>
     <DemoSection Title="Bar chart" Description="Two or more series make grouped bars and a legend. Hover or tab to a bar for its value, use the arrow keys to move between bars, and click a legend entry to hide its series." Snippet="bar">
         @* snippet:bar *@
-        <EChart Items="_departments" Type="ChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
+        <EChart Items="_departments" Type="EChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
             <EChartSeries Title="Active" Value="d => d.Active" />
             <EChartSeries Title="Inactive" Value="d => d.Inactive" />
         </EChart>
@@ -14,7 +13,7 @@
 
     <DemoSection Title="Formatting" Description="ValueFormat formats tooltips and the data table, and AxisFormat the axis. A single series needs no legend: the title names it." Snippet="format">
         @* snippet:format *@
-        <EChart Items="_departments" Type="ChartType.Bar" Label="d => d.Name" Title="Average salary by department" LabelTitle="Department"
+        <EChart Items="_departments" Type="EChartType.Bar" Label="d => d.Name" Title="Average salary by department" LabelTitle="Department"
                 ValueFormat="C0" AxisFormat="$#,##0,K" Height="240">
             <EChartSeries Title="Average salary" Value="d => d.AverageSalary" />
         </EChart>
@@ -23,7 +22,7 @@
 
     <DemoSection Title="Line chart" Description="Hovering anywhere over a year shows every series at that year. Long axes thin or rotate their labels so they never overlap." Snippet="line">
         @* snippet:line *@
-        <EChart Items="_years" Type="ChartType.Line" Label="y => y.Year" Title="Hires per year" LabelTitle="Year"
+        <EChart Items="_years" Type="EChartType.Line" Label="y => y.Year" Title="Hires per year" LabelTitle="Year"
                 Description="Engineering hiring compared with every other department combined.">
             <EChartSeries Title="Engineering" Value="y => y.Engineering" />
             <EChartSeries Title="Everyone else" Value="y => y.Others" />
@@ -33,7 +32,7 @@
 
     <DemoSection Title="Area chart" Description="Color pins a series to a color, here the theme's third chart color, so it stays the same wherever the series appears." Snippet="area">
         @* snippet:area *@
-        <EChart Items="_years" Type="ChartType.Area" Label="y => y.Year" Title="Total headcount" LabelTitle="Year" Height="220">
+        <EChart Items="_years" Type="EChartType.Area" Label="y => y.Year" Title="Total headcount" LabelTitle="Year" Height="220">
             <EChartSeries Title="Headcount" Value="y => y.Total" Color="var(--e-chart-3)" />
         </EChart>
         @* /snippet *@
@@ -42,11 +41,11 @@
     <DemoSection Title="Pie and donut" Description="Pie and donut charts plot the first series, with a legend of categories, and the donut shows the total in the middle. Charts side by side with the same categories can share a legend: ShowLegend hides the pie's." Snippet="pie">
         @* snippet:pie *@
         <div class="demo-row">
-            <EChart Items="_departments" Type="ChartType.Pie" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department" Height="240"
+            <EChart Items="_departments" Type="EChartType.Pie" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department" Height="240"
                     ShowLegend="false">
                 <EChartSeries Title="People" Value="d => d.Headcount" />
             </EChart>
-            <EChart Items="_departments" Type="ChartType.Donut" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department" Height="240">
+            <EChart Items="_departments" Type="EChartType.Donut" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department" Height="240">
                 <EChartSeries Title="People" Value="d => d.Headcount" />
             </EChart>
         </div>
@@ -55,7 +54,7 @@
 
     <DemoSection Title="No data" Description="With no items, the chart says so instead of drawing empty axes." Snippet="empty">
         @* snippet:empty *@
-        <EChart Items="Array.Empty<DepartmentStats>()" Type="ChartType.Bar" Label="d => d.Name" Title="Open positions by department">
+        <EChart Items="Array.Empty<DepartmentStats>()" Type="EChartType.Bar" Label="d => d.Name" Title="Open positions by department">
             <EChartSeries Title="Open positions" Value="d => d.Active" />
         </EChart>
         @* /snippet *@
@@ -64,40 +63,3 @@
     <DemoApi For="typeof(EChart<object>)" />
     <DemoApi For="typeof(EChartSeries<object, int>)" />
 </DemoPage>
-
-@code {
-    private IReadOnlyList<DepartmentStats> _departments = [];
-    private IReadOnlyList<YearStats> _years = [];
-
-    protected override void OnInitialized()
-    {
-        var people = People.Query().ToList();
-        _departments = Enum.GetValues<Department>().Select(department =>
-        {
-            var members = people.Where(p => p.Department == department).ToList();
-            var averageSalary = members.Count == 0 ? 0 : Math.Round(members.Average(p => p.Salary));
-            return new DepartmentStats(OrgNode.DisplayName(department), members.Count(p => p.Active), members.Count(p => !p.Active), averageSalary);
-        }).ToList();
-
-        if (people.Count == 0)
-        {
-            return;
-        }
-
-        var first = people.Min(p => p.HiredOn.Year);
-        var last = people.Max(p => p.HiredOn.Year);
-        _years = Enumerable.Range(first, last - first + 1).Select(year =>
-        {
-            var hired = people.Where(p => p.HiredOn.Year == year).ToList();
-            var engineering = hired.Count(p => p.Department == Department.Engineering);
-            return new YearStats(year.ToString(), engineering, hired.Count - engineering, people.Count(p => p.HiredOn.Year <= year));
-        }).ToList();
-    }
-
-    private sealed record DepartmentStats(string Name, int Active, int Inactive, decimal AverageSalary)
-    {
-        public int Headcount => Active + Inactive;
-    }
-
-    private sealed record YearStats(string Year, int Engineering, int Others, int Total);
-}

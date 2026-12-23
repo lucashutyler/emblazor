@@ -1,3 +1,4 @@
+using Emblazor.TestHost;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,8 +20,9 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
         document ??= Guid.NewGuid().ToString("N");
         var page = await server.OpenAsync("/probe");
         var opened = new DocumentPage(server, page, document);
-        await page.GotoAsync($"/probe/document?doc={document}&editor={editor}&blocks={blocks}");
+        await page.GotoReadyAsync($"/probe/document?doc={document}&editor={editor}&blocks={blocks}");
         await Assertions.Expect(opened.Surface).ToBeVisibleAsync();
+        await Assertions.Expect(opened.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 15000 });
         return opened;
     }
 
@@ -47,7 +49,7 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
                 getSelection().setBaseAndExtent(...place(text, offset), ...place(toText ?? text, toOffset ?? offset));
             }
             """, new object?[] { text, offset, toText, toOffset });
-        await page.WaitForTimeoutAsync(30);
+        await page.SettleAsync();
     }
 
     public Task PasteAsync(string text, string html = "") => page.EvaluateAsync("""
@@ -67,7 +69,7 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
 
     public Task SavedAsync() => Assertions.Expect(Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 10000 });
 
-    public TextDocument Stored() => TextDocument.Load(server.Services.GetRequiredService<DocumentStore>().Read($"text/{document}", SampleDocuments.SmallDocument));
+    public TextDocument Stored() => TextDocument.Load(server.Data.Documents.Read($"text/{document}", TestDocuments.SmallDocument));
 
     /// <summary>What is stored, a block per line with its kind, once everything is saved.</summary>
     public async Task<string[]> SavedBlocksAsync()
@@ -84,7 +86,7 @@ public sealed class DocumentPage(SampleServer server, IPage page, string documen
 
     public async Task NoErrorsAsync()
     {
-        await page.WaitForTimeoutAsync(50);
+        await page.SettleAsync();
         Assert.Empty(server.ErrorsOn(page));
     }
 }

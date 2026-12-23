@@ -1,0 +1,22 @@
+@page "/probe/wrapped"
+@inject PeopleStore People
+
+<PageTitle>Wrapped children probe</PageTitle>
+
+<EGrid TItem="Person" Name="wrapped" Items="People.Query().Take(8)" ItemKey="p => p.Id" OnRowAction="_ => { }">
+    <EColumn Property="p => p.Id" />
+    <Passthrough>
+        <Passthrough>
+            <EColumn Property="p => p.Name" Sortable />
+            <ERowAction Name="archive" />
+        </Passthrough>
+    </Passthrough>
+    <EColumn Property="p => p.Department" />
+    <ERowAction Name="delete" />
+</EGrid>
+
+<EMenu Name="wrapped" Label="Wrapped menu">
+    <Passthrough>
+        <EMenuItem Name="archive" OnClick="() => { }">Archive</EMenuItem>
+    </Passthrough>
+</EMenu>

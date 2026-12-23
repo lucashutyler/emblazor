@@ -1,24 +1,24 @@
 @inject Workspace Workspace
 @inject EmblazorToasts Toasts
 
-<EGrid TItem="WorkItem" Name="tasks" Items="Tasks" Key="t => t.Id" PageSize="10" OnRowUpdated="Save" OnRowAction="Run" Exportable="ProjectId is null">
-    <EColumn Field="t => t.Title" Header="Task" Editable Sortable Filterable />
+<EGrid TItem="WorkItem" Name="tasks" Items="Tasks" ItemKey="t => t.Id" PageSize="10" OnRowUpdated="Save" OnRowAction="Run" Exportable="ProjectId is null">
+    <EColumn Property="t => t.Title" Title="Task" Editable Sortable Filterable />
     @if (ProjectId is null)
     {
-        <EColumn Field="t => t.ProjectId" Header="Project" Align="ColumnAlign.Start">
+        <EColumn Property="t => t.ProjectId" Title="Project" Align="ColumnAlign.Start">
             <a href="@($"/projects/{context.ProjectId}")">@ProjectName(context.ProjectId)</a>
         </EColumn>
     }
-    <EColumn Field="t => t.Status" Editable Sortable Filterable>
+    <EColumn Property="t => t.Status" Editable Sortable Filterable>
         <StatusBadge Status="context.Status" />
     </EColumn>
-    <EColumn Field="t => t.Priority" Editable Sortable Filterable />
-    <EColumn Field="t => t.Due" Editable Sortable InitialSort="SortDirection.Ascending">
+    <EColumn Property="t => t.Priority" Editable Sortable Filterable />
+    <EColumn Property="t => t.Due" Editable Sortable InitialSort="ESortDirection.Ascending">
         <DueDate Task="context" />
     </EColumn>
-    <EColumn Field="t => t.PersonId" Header="Assigned to" Align="ColumnAlign.Start">@(Workspace.FindPerson(context.PersonId)?.Name ?? "Nobody")</EColumn>
-    <ERowAction Name="open" Text="Open" Href="/tasks/{0}" />
-    <ERowAction Name="delete" Text="Delete" Danger Confirm="Delete this task?" />
+    <EColumn Property="t => t.PersonId" Title="Assigned to" Align="ColumnAlign.Start">@(Workspace.FindPerson(context.PersonId)?.Name ?? "Nobody")</EColumn>
+    <ERowAction Name="open" Label="Open" Href="/tasks/{0}" />
+    <ERowAction Name="delete" Label="Delete" Danger Confirm="Delete this task?" />
 </EGrid>
 
 @code {

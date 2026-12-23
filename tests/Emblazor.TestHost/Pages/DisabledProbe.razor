@@ -1,0 +1,43 @@
+@page "/probe/disabled"
+@using Microsoft.AspNetCore.Components.Forms
+@inject EmblazorToasts Toasts
+
+<PageTitle>Disabled controls probe</PageTitle>
+
+<EButton Disabled OnClick="Ran">Delete</EButton>
+<ESwitch Name="active" Disabled OnChange="SavedSwitch" />
+<ETextField Name="title" Disabled OnChange="SavedText" />
+<EFileUpload TValue="IFormFile" Name="photo" Disabled OnUpload="Uploaded" />
+<EAutocomplete TValue="string" Name="city" Disabled OnSearch="Search" />
+<EMenu Name="row" Label="More" Disabled>
+    <EMenuItem Name="archive" OnClick="Ran">Archive</EMenuItem>
+</EMenu>
+<EChip Name="tag" Disabled OnRemove="Ran">Tag</EChip>
+<ETextField Name="code" ReadOnly Value="@("A1")" OnChange="SavedText" />
+<EForm Name="locked" Model="_locked" OnValidSubmit="Submitted">
+    <ETextField @bind-Value="_locked.Code" ReadOnly />
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+@code {
+    private readonly Locked _locked = new();
+
+    private void Submitted() => Toasts.Success($"code is {_locked.Code}");
+
+    private void Ran() => Toasts.Success("handler ran");
+
+    private void SavedSwitch(ValueChange<bool> change) => Ran();
+
+    private void SavedText(ValueChange<string?> change) => Ran();
+
+    private void Uploaded(FileUpload upload) => Ran();
+
+    private void Search(AutocompleteSearch search) => Ran();
+}
+
+@code {
+    private sealed class Locked
+    {
+        public string Code { get; set; } = "A1";
+    }
+}

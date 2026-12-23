@@ -1,0 +1,94 @@
+@using Microsoft.AspNetCore.Http
+@inherits EmblazorTestContext
+
+@code {
+    [Theory]
+    [InlineData("input")]
+    [InlineData("select")]
+    public void A_fields_id_is_the_consumers_and_its_label_and_messages_follow_it(string control)
+    {
+        var field = control == "input"
+            ? Render(@<ETextField Name="a" Label="A" Hint="H" id="mine" aria-describedby="help" />)
+            : Render(@<ESelect TValue="DayOfWeek" Name="a" Label="A" Hint="H" id="mine" aria-describedby="help" />);
+
+        var input = field.Find(control);
+        Assert.Equal("mine", input.Id);
+        Assert.Equal("mine", field.Find("label").GetAttribute("for"));
+        Assert.Equal("help mine-hint mine-error", input.GetAttribute("aria-describedby"));
+        Assert.Single(field.FindAll("#mine-hint"));
+    }
+
+    [Fact]
+    public void Checkboxes_switches_and_uploads_keep_them_too()
+    {
+        var fields = Render(@<div>
+            <ECheckbox TValue="bool" Name="a" Label="A" id="box" aria-describedby="help" />
+            <ESwitch Name="b" Label="B" id="toggle" aria-describedby="help" />
+            <EFileUpload TValue="IFormFile" Name="c" Label="C" id="upload" aria-describedby="help" />
+        </div>);
+
+        Assert.All(new[] { "box", "toggle", "upload" }, id =>
+        {
+            Assert.Equal($"help {id}-error", fields.Find("#" + id).GetAttribute("aria-describedby"));
+            Assert.Single(fields.FindAll($"label[for={id}]"));
+        });
+    }
+
+    [Fact]
+    public void A_radio_group_keeps_them_on_its_fieldset()
+    {
+        var group = Render(@<ERadioGroup TValue="DayOfWeek" Name="day" id="mine" aria-describedby="help" />);
+
+        var fieldset = group.Find("fieldset");
+        Assert.Equal("mine", fieldset.Id);
+        Assert.StartsWith("help ", fieldset.GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void A_form_keeps_the_consumers_id()
+    {
+        var model = new object();
+        var form = Render(@<EForm Model="model" id="mine" />);
+
+        Assert.Equal("mine", form.Find("form").Id);
+    }
+
+    [Fact]
+    public void A_dialog_keeps_the_id_it_is_opened_by_and_puts_the_consumers_on_its_panel()
+    {
+        var dialog = Render(@<EDialog Name="x" Title="T" Description="D" id="mine" aria-describedby="help" />);
+
+        var element = dialog.Find("dialog");
+        Assert.Equal(EDialog.IdFor("x"), element.Id);
+        Assert.Equal(element.Id, element.QuerySelector("#mine")!.ParentElement!.Id);
+        Assert.StartsWith("help ", element.GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void A_form_a_step_submits_refuses_an_id()
+    {
+        var model = new object();
+
+        var error = Assert.Throws<InvalidOperationException>(() => Render(
+            @<EStepper>
+                <EStep Title="One" Form="account"><EForm Name="account" Model="model" id="mine" /></EStep>
+            </EStepper>));
+
+        Assert.Contains("Remove id=\"mine\"", error.Message);
+    }
+
+    [Fact]
+    public void A_navigation_landmark_keeps_an_aria_label_passed_as_an_attribute()
+    {
+        var menu = Render(@<ENavMenu aria-label="Main" />);
+
+        Assert.Equal("Main", menu.Find("nav").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void A_child_that_renders_no_element_refuses_an_unmatched_attribute()
+    {
+        Assert.Throws<InvalidOperationException>(() => Render(
+            @<ETabs><ETab Title="One" Name="one" data-testid="x">Content</ETab></ETabs>));
+    }
+}

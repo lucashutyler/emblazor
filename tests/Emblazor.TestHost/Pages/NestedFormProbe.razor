@@ -1,0 +1,30 @@
+@page "/probe/nested-form"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Nested form probe</PageTitle>
+
+<EForm Model="Order" Name="order" OnValidSubmit="Submit">
+    <ETextField @bind-Value="Order.Title" />
+    <ETextField @bind-Value="Order.Address.City" />
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+@code {
+    private OrderInput Order { get; } = new();
+
+    private void Submit() => Toasts.Success($"Ordered {Order.Title} to {Order.Address.City}");
+
+    public sealed class OrderInput
+    {
+        [Required]
+        public string? Title { get; set; }
+
+        public AddressInput Address { get; set; } = new();
+    }
+
+    public sealed class AddressInput
+    {
+        [Required]
+        public string? City { get; set; }
+    }
+}

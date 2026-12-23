@@ -8,8 +8,6 @@ namespace Emblazor;
 /// </summary>
 internal static class FileRules
 {
-    private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB"];
-
     /// <summary>The files posted under <paramref name="name"/>, without the empty part a file input posts when nothing was chosen.</summary>
     public static IReadOnlyList<IFormFile> Posted(IFormCollection form, string name) =>
         form.Files.GetFiles(name).Where(f => !string.IsNullOrEmpty(f.FileName)).ToArray();
@@ -30,7 +28,7 @@ internal static class FileRules
             }
             else if (maxFileSize is { } max && file.Length > max)
             {
-                errors.Add(string.Format(CultureInfo.CurrentCulture, strings.FileTooLarge, file.FileName, FormatSize(max)));
+                errors.Add(string.Format(CultureInfo.CurrentCulture, strings.FileTooLarge, file.FileName, FormatSize(max, strings)));
             }
         }
 
@@ -64,16 +62,17 @@ internal static class FileRules
         return contentType.Equals(token, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static string FormatSize(long bytes)
+    public static string FormatSize(long bytes, EmblazorStrings strings)
     {
+        string[] units = [strings.Bytes, strings.Kilobytes, strings.Megabytes, strings.Gigabytes, strings.Terabytes];
         double size = bytes;
         var unit = 0;
-        while (size >= 1024 && unit < Units.Length - 1)
+        while (size >= 1024 && unit < units.Length - 1)
         {
             size /= 1024;
             unit++;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, unit == 0 ? "{0:0} {1}" : "{0:0.#} {1}", size, Units[unit]);
+        return string.Format(CultureInfo.CurrentCulture, units[unit], size.ToString(unit == 0 ? "0" : "0.#", CultureInfo.CurrentCulture));
     }
 }

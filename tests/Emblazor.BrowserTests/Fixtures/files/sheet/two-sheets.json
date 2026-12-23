@@ -1,0 +1,126 @@
+{
+ "format": "emblazor-workbook",
+ "version": 1,
+ "sheets": [
+  {
+   "id": "budget",
+   "name": "Budget",
+   "columns": [
+    {
+     "id": "a",
+     "width": 180
+    },
+    {
+     "id": "b"
+    },
+    {
+     "id": "c",
+     "width": 90
+    }
+   ],
+   "frozenRows": 1,
+   "frozenColumns": 1,
+   "rows": [
+    {
+     "id": "r1",
+     "height": 40,
+     "cells": {
+      "a": {
+       "v": "Item",
+       "s": {
+        "bold": true,
+        "fill": "#d9e1f2",
+        "align": "center"
+       }
+      },
+      "b": "Cost",
+      "c": "Share"
+     }
+    },
+    {
+     "id": "r2",
+     "cells": {
+      "a": "Rent, \"main\"\noffice",
+      "b": {
+       "v": 1200.5,
+       "s": {
+        "number": "currency",
+        "decimals": 2
+       }
+      },
+      "c": {
+       "v": 0.025787568606811,
+       "f": "={budget!b.r2}/{budget!b.r4}",
+       "s": {
+        "number": "percent"
+       }
+      }
+     }
+    },
+    {
+     "id": "r3",
+     "cells": {
+      "a": "Opened",
+      "b": {
+       "v": 45351,
+       "s": {
+        "number": "date"
+       }
+      },
+      "c": {
+       "v": true
+      }
+     }
+    },
+    {
+     "id": "r4",
+     "cells": {
+      "a": "Total",
+      "b": {
+       "v": 46551.5,
+       "f": "=SUM({budget!b.r2}:{budget!b.r3})+{rates!x.q1}",
+       "s": {
+        "italic": true,
+        "underline": true,
+        "color": "#c00000"
+       }
+      }
+     }
+    },
+    {
+     "id": "r5",
+     "cells": {}
+    },
+    {
+     "id": "r6",
+     "cells": {
+      "a": "=not a formula",
+      "c": {
+       "e": "#DIV/0!",
+       "f": "=1/0"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "rates",
+   "name": "Rates",
+   "columns": [
+    {
+     "id": "x"
+    }
+   ],
+   "frozenRows": 0,
+   "frozenColumns": 0,
+   "rows": [
+    {
+     "id": "q1",
+     "cells": {
+      "x": 400
+     }
+    }
+   ]
+  }
+ ]
+}

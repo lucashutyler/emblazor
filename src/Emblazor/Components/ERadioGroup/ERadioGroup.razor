@@ -6,19 +6,19 @@
 
 @EmblazorAssetsFragment
 @StandaloneActionForm
-<fieldset @attributes="AdditionalAttributes" class="@RootClass(Theme.RadioGroup.Root, Classes?.Root)" role="radiogroup" disabled="@Disabled"
+<fieldset @attributes="AdditionalAttributes" class="@RootClass(Theme.RadioGroup.Root ?? Theme.Field.Root, Classes?.Root)" role="radiogroup" disabled="@Disabled"
           aria-describedby="@DescribedBy" aria-required="@(IsRequired ? "true" : null)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
           data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
     @if (EffectiveLabel is not null)
     {
-        <legend class="@Slot(Theme.RadioGroup.Legend, Classes?.Legend)">
+        <legend class="@Slot(Theme.RadioGroup.Label ?? Theme.Field.Label, Classes?.Label)">
             @EffectiveLabel@if (IsRequired)
             {
-                <span class="@Slot(Theme.RadioGroup.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                <span class="@Slot(Theme.RadioGroup.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
             }
         </legend>
     }
-    <div class="@OptionsClass" data-orientation="@Orientation.ToString().ToLowerInvariant()">
+    <div class="@Slot(Theme.RadioGroup.List, Classes?.List)" data-orientation="@Orientation.ToString().ToLowerInvariant()">
         @if (ChildContent is not null)
         {
             <CascadingValue TValue="IOptionHost" Value="this" IsFixed="true">
@@ -35,9 +35,9 @@
     </div>
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(Theme.RadioGroup.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(Theme.RadioGroup.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(Theme.RadioGroup.Error, Classes?.Error)" data-e-error-for="@GroupName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    <p id="@ErrorId" class="@Slot(Theme.RadioGroup.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@GroupName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
     @if (HasStandaloneAction)
     {
         <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
@@ -54,7 +54,7 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Lays the options out in a column or a row. Arrow keys move between them either way.</summary>
-    [Parameter] public Orientation Orientation { get; set; } = Orientation.Vertical;
+    [Parameter] public EOrientation Orientation { get; set; } = EOrientation.Vertical;
 
     /// <summary>Extra classes per slot, added to the theme's.</summary>
     [Parameter] public RadioGroupClasses? Classes { get; set; }
@@ -63,10 +63,6 @@
 
     /// <summary>Radios only form a group when they share a name, so an unnamed group falls back to its id.</summary>
     private string GroupName => InputName ?? InputId;
-
-    private string? OptionsClass => Orientation == Orientation.Horizontal
-        ? Slot(Theme.RadioGroup.Options, Classes?.Options, Theme.RadioGroup.Horizontal, Classes?.Horizontal)
-        : Slot(Theme.RadioGroup.Options, Classes?.Options);
 
     private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
 

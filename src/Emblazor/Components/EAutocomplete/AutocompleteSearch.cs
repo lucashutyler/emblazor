@@ -1,5 +1,3 @@
-using Emblazor.Binding;
-
 namespace Emblazor;
 
 /// <summary>
@@ -11,11 +9,13 @@ public sealed class AutocompleteSearch
 {
     private readonly List<AutocompleteOption> _options = [];
     private readonly Type _valueType;
+    private readonly Func<object, string?> _keyOf;
 
-    internal AutocompleteSearch(string query, Type valueType)
+    internal AutocompleteSearch(string query, Type valueType, Func<object, string?> keyOf)
     {
         Query = query;
         _valueType = valueType;
+        _keyOf = keyOf;
     }
 
     /// <summary>What the user typed, trimmed.</summary>
@@ -34,7 +34,7 @@ public sealed class AutocompleteSearch
             throw new ArgumentException($"This autocomplete's options are {expected.Name} values, not {value.GetType().Name}.", nameof(value));
         }
 
-        _options.Add(new AutocompleteOption(ValueConverter.ToInputValue(value) ?? "", text));
+        _options.Add(new AutocompleteOption(_keyOf(value) ?? "", text));
     }
 }
 

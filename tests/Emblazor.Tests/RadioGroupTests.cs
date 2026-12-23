@@ -42,12 +42,12 @@ public sealed class RadioGroupTests : EmblazorTestContext
     }
 
     [Fact]
-    public void A_horizontal_group_says_so_in_data_and_gets_the_horizontal_slot()
+    public void A_horizontal_group_says_so_in_data_only()
     {
-        var options = Render<ERadioGroup<DayOfWeek>>(p => p.Add(g => g.Orientation, Orientation.Horizontal)).Find("[data-orientation]");
+        var options = Render<ERadioGroup<DayOfWeek>>(p => p.Add(g => g.Orientation, EOrientation.Horizontal)).Find("[data-orientation]");
 
         Assert.Equal("horizontal", options.GetAttribute("data-orientation"));
-        Assert.Contains("e-radio-group__options--horizontal", options.ClassList);
+        Assert.Equal(["e-radio-group__options"], options.ClassList);
     }
 
     [Fact]

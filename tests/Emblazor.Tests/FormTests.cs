@@ -11,7 +11,6 @@ public sealed class FormTests : EmblazorTestContext
 
         Assert.Equal("post", form.GetAttribute("method"));
         Assert.Equal("eform-signup-form", form.GetAttribute("id"));
-        Assert.Equal("eform-signup", form.GetAttribute("data-e-form") ?? "eform-signup");
         Assert.Equal("form", form.GetAttribute("data-e"));
     }
 
@@ -47,5 +46,24 @@ public sealed class FormTests : EmblazorTestContext
         var hint = rendered.Find("p:not([data-e-error-for])");
         Assert.Contains(hint.Id, describedBy);
         Assert.True(rendered.Find("[data-e-error-for='Model.Email']").HasAttribute("hidden"));
+    }
+
+    [Fact]
+    public void A_field_the_form_could_not_set_fails_at_render_time()
+    {
+        var model = new Computed();
+
+        var error = Assert.Throws<InvalidOperationException>(() => Render<EForm>(form => form
+            .Add(f => f.Model, model)
+            .AddChildContent<ETextField>(field => field
+                .Add(f => f.Value, model.Summary)
+                .Add(f => f.ValueExpression, () => model.Summary))));
+
+        Assert.Contains("can't set 'Summary'", error.Message);
+    }
+
+    private sealed class Computed
+    {
+        public string Summary => "read only";
     }
 }

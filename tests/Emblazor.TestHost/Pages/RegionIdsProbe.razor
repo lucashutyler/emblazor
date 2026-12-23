@@ -1,0 +1,30 @@
+@page "/probe/region-ids"
+@inject PeopleStore People
+
+<PageTitle>Region ids probe</PageTitle>
+
+<EChip Removable>Above</EChip>
+
+<ERegion Name="extra">
+    <EChip Removable>Inside</EChip>
+</ERegion>
+
+<EGrid TItem="Person" Name="ids" Items="People.Query().Take(3)" ItemKey="p => p.Id" OnRowUpdated="Save">
+    <EColumn Property="p => p.Name" Editable>
+        <EChip Removable>@context.Name</EChip>
+    </EColumn>
+</EGrid>
+
+<ETreeView TItem="string" Name="ids" Items="@(new[] { "root" })" ItemKey="s => s.Length" HasChildren='s => s == "root"' ChildrenProvider="Children">
+    <EChip Removable>@context</EChip>
+</ETreeView>
+
+@code {
+    private void Save(RowUpdate<Person> update)
+    {
+        var person = People.Find((int)update.Key)!;
+        update.ApplyTo(person);
+    }
+
+    private static ValueTask<IEnumerable<string>> Children(ETreeChildrenRequest request) => ValueTask.FromResult<IEnumerable<string>>(["a leaf"]);
+}

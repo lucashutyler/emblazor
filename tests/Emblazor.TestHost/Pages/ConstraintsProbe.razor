@@ -1,0 +1,42 @@
+@page "/probe/constraints"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Constraints probe</PageTitle>
+
+<EForm Model="Input" Name="limits" OnValidSubmit="Submit">
+    <ETextField @bind-Value="Input.Code" Required="true" />
+    <ENumericField @bind-Value="Input.Seats" Min="2" Max="20" Step="2" />
+    <ENumericField @bind-Value="Input.Price" Step="0.5" />
+    <EDateField @bind-Value="Input.Start" Min="new DateOnly(2030, 1, 1)" Max="new DateOnly(2030, 12, 31)" />
+    <ETimeField @bind-Value="Input.Shift" Min="new TimeOnly(22, 0)" Max="new TimeOnly(6, 0)" />
+    <ESwitch @bind-Value="Input.Agreed" Required="true" />
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+<ENumericField TValue="int" Name="copies" Value="1" Max="5" OnChange="SavedCopies" />
+<ETextField Name="nickname" Required="true" OnChange="SavedNickname" />
+
+@code {
+    private LimitsInput Input { get; } = new();
+
+    private void Submit() => Toasts.Success("handler ran");
+
+    private void SavedCopies(ValueChange<int> change) => Toasts.Success($"saved {change.Value}");
+
+    private void SavedNickname(ValueChange<string?> change) => Toasts.Success($"saved {change.Value}");
+
+    public sealed class LimitsInput
+    {
+        public string? Code { get; set; }
+
+        public int Seats { get; set; } = 2;
+
+        public decimal Price { get; set; } = 1.2m;
+
+        public DateOnly Start { get; set; } = new(2030, 6, 1);
+
+        public TimeOnly Shift { get; set; } = new(23, 0);
+
+        public bool Agreed { get; set; }
+    }
+}

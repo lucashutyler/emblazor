@@ -54,44 +54,4 @@ public static class SampleDocuments
         .Add(DocumentBlock.ListItem("Move email over, and run both for two weeks", BlockList.Check))
         .Add(DocumentBlock.ListItem("Move chat and phone", BlockList.Check))
         .ToArray();
-
-    public static byte[] SmallDocument() => new TextDocument()
-        .Add(DocumentBlock.Heading(1, "Title"))
-        .Add(DocumentBlock.Paragraph("First paragraph."))
-        .Add(DocumentBlock.Paragraph("Second paragraph."))
-        .Add(DocumentBlock.ListItem("Item one"))
-        .Add(DocumentBlock.ListItem("Item two"))
-        .ToArray();
-
-    /// <summary>Longer than what is embedded in the page, for tests and measurements.</summary>
-    public static byte[] LongDocument(int blocks)
-    {
-        var document = new TextDocument();
-        for (var i = 0; i < blocks; i++)
-        {
-            document.Add(i % 20 == 0
-                ? DocumentBlock.Heading(2, $"Section {(i / 20) + 1}") with { Id = $"b{i + 1}" }
-                : DocumentBlock.Paragraph($"Paragraph {i + 1}. The quick brown fox jumps over the lazy dog, and the rest of the sentence is here to make the line wrap the way a real one does.") with { Id = $"b{i + 1}" });
-        }
-
-        return document.ToArray();
-    }
-
-    public static byte[] SmallSheet()
-    {
-        var workbook = new Workbook();
-        workbook.AddSheet("First", Enumerable.Range(1, 20).Select(i => new object?[] { $"Item {i}", i, $"=B{i}*2" }), columns: 8);
-        workbook.AddSheet("Second", [["Only row"]], columns: 8);
-        return workbook.ToArray();
-    }
-
-    /// <summary>A sum in every row, and one over all of them, for tests and measurements.</summary>
-    public static byte[] LongSheet(int rows)
-    {
-        var workbook = new Workbook();
-        workbook.AddSheet("Long", Enumerable.Range(1, rows).Select(i => i == 1
-            ? new object?[] { "Item 1", 1, 2, 3, "=SUM(B1:D1)", $"=SUM(E1:E{rows})" }
-            : [$"Item {i}", i, 2, 3, $"=SUM(B{i}:D{i})"]), columns: 8);
-        return workbook.ToArray();
-    }
 }

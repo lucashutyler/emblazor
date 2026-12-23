@@ -19,7 +19,8 @@ public sealed class EStep : ComponentBase, IDisposable
 
     /// <summary>
     /// The Name of an <c>EForm</c> in this step. Next (or Finish, on the last step) then submits that form, and its
-    /// <c>OnValidSubmit</c> moves on, usually by navigating to the next step.
+    /// <c>OnValidSubmit</c> moves on, usually by navigating to the next step. With <see cref="EStepper.Data"/>, the
+    /// stepper does that itself.
     /// </summary>
     [Parameter] public string? Form { get; set; }
 

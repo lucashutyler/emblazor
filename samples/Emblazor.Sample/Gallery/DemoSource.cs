@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace Emblazor.Sample.Gallery;
 
 /// <summary>
-/// The Razor source of demo pages, embedded at build time. A page marks the markup worth showing with
-/// <c>@* snippet:name *@ ... @* /snippet *@</c>.
+/// The source of demo pages, embedded at build time. A page marks the markup worth showing with
+/// <c>@* snippet:name *@ ... @* /snippet *@</c>, and its code-behind is shown whole.
 /// </summary>
 public static partial class DemoSource
 {
@@ -13,7 +13,7 @@ public static partial class DemoSource
 
     public static string? Snippet(Type page, string name)
     {
-        var source = File(page);
+        var source = File($"{page.Name}.razor");
         if (source is null)
         {
             return null;
@@ -23,7 +23,9 @@ public static partial class DemoSource
         return match.Success ? Dedent(match.Groups["body"].Value) : null;
     }
 
-    public static string? File(Type page) => Files.GetOrAdd(page.Name, static name =>
+    public static string? CodeBehind(Type page) => File($"{page.Name}.razor.cs")?.Replace("\r\n", "\n").TrimEnd();
+
+    private static string? File(string fileName) => Files.GetOrAdd(fileName, static name =>
     {
         using var stream = typeof(DemoSource).Assembly.GetManifestResourceStream($"demo:{name}");
         if (stream is null)

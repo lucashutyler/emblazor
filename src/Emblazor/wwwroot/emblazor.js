@@ -16,7 +16,11 @@ if (document.readyState === 'loading') {
 }
 
 function createRuntime(baseUrl) {
+    // Components whose enhancement rests on the Popover API: without it they're left as the HTML the server sent.
+    const needsPopover = new Set(['menu', 'tooltip', 'autocomplete', 'spreadsheet', 'document-editor', 'presentation']);
+    const hasPopover = typeof HTMLElement.prototype.showPopover === 'function';
     const controllers = new WeakMap();
+    const identities = new WeakMap();
     const live = new Set();
     const modules = new Map();
     const pending = new Set();
@@ -36,7 +40,7 @@ function createRuntime(baseUrl) {
     }
 
     function initElement(element) {
-        if (controllers.has(element)) {
+        if (controllers.has(element) || (!hasPopover && needsPopover.has(element.dataset.e))) {
             return;
         }
         controllers.set(element, null);
@@ -52,11 +56,48 @@ function createRuntime(baseUrl) {
                 controllers.delete(element);
                 return;
             }
-            controllers.set(element, module.init(element) ?? {});
-            live.add(element);
+            attach(element, module);
         } catch (error) {
             controllers.delete(element);
             console.error(`Emblazor: couldn't initialize a "${element.dataset.e}" component.`, error);
+        }
+    }
+
+    function attach(element, module) {
+        controllers.set(element, module.init(element) ?? {});
+        identities.set(element, identityOf(element));
+        live.add(element);
+    }
+
+    function detach(element) {
+        controllers.get(element)?.dispose?.();
+        controllers.delete(element);
+        live.delete(element);
+    }
+
+    // A controller can hold on to what it was started for, so an element that now stands for something else
+    // (enhanced navigation and morphing reuse elements) has to start over.
+    function identityOf(element) {
+        return `${element.dataset.e}|${element.dataset.eId}|${location.pathname}`;
+    }
+
+    /**
+     * Brings a component that stayed on the page in line with markup the server rendered again. The new markup
+     * has lost what the runtime added, so a component either puts that back in `update()` or is started afresh.
+     */
+    function reapply(element) {
+        const controller = controllers.get(element);
+        const identity = identities.get(element);
+        const changed = identity !== identityOf(element);
+        if (identity.startsWith(`${element.dataset.e}|`)) {
+            controller.update?.();
+        }
+        if (controller.update && !changed) {
+            return;
+        }
+        detach(element);
+        if (element.dataset.e !== undefined) {
+            initElement(element);
         }
     }
 
@@ -72,25 +113,17 @@ function createRuntime(baseUrl) {
     function sweep() {
         for (const element of live) {
             if (!element.isConnected) {
-                controllers.get(element)?.dispose?.();
-                controllers.delete(element);
-                live.delete(element);
+                detach(element);
             }
-        }
-    }
-
-    function refresh() {
-        for (const element of live) {
-            controllers.get(element)?.update?.();
         }
     }
 
     /** After a region is morphed into `root`: components it removed stop, kept ones update and new ones start. */
     function settle(root) {
         sweep();
-        for (const element of live) {
+        for (const element of [...live]) {
             if (root.contains(element)) {
-                controllers.get(element)?.update?.();
+                reapply(element);
             }
         }
         scan(root);
@@ -112,10 +145,8 @@ function createRuntime(baseUrl) {
     }
 
     function onEnhancedLoad() {
-        sweep();
-        refresh();
-        scan();
         adoptStylesheets();
+        settle(document.documentElement);
         initToasts();
     }
 

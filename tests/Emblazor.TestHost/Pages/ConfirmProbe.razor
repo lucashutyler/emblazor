@@ -1,0 +1,16 @@
+@page "/probe/confirm"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Confirm probe</PageTitle>
+
+<EButton Name="wipe" Variant="ButtonVariant.Danger" Confirm="Wipe everything?" ConfirmTitle="Wipe" OnClick="Wipe">Wipe</EButton>
+
+<EMenu Name="more" Label="More">
+    <EMenuItem Name="archive" Confirm="Archive it?" OnClick="Archive">Archive</EMenuItem>
+</EMenu>
+
+@code {
+    private void Wipe() => Toasts.Success("Wiped.");
+
+    private void Archive() => Toasts.Success("Archived.");
+}

@@ -36,5 +36,5 @@ public sealed class FileRulesTests
     [InlineData(1536, "1.5 KB")]
     [InlineData(5 * 1024 * 1024, "5 MB")]
     public void Sizes_are_shown_in_binary_units(long bytes, string expected) =>
-        Assert.Equal(expected, FileRules.FormatSize(bytes));
+        Assert.Equal(expected, FileRules.FormatSize(bytes, new()));
 }

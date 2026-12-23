@@ -1,12 +1,16 @@
+using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Reflection;
 
 namespace Emblazor.Binding;
 
 /// <summary>
 /// Converts posted strings to a declared field type and back. Posted values are untrusted, so anything that
 /// doesn't convert cleanly is rejected. Inputs post invariant formats (ISO dates, '.' decimals), so parsing
-/// is culture-invariant; display formatting uses the current culture.
+/// is culture-invariant; display formatting uses the current culture. Other types convert through
+/// <see cref="IParsable{TSelf}"/> or else a <see cref="TypeConverter"/>, and must read back what they write.
 /// </summary>
 internal static class ValueConverter
 {
@@ -37,7 +41,7 @@ internal static class ValueConverter
         var invariant = CultureInfo.InvariantCulture;
         if (type.IsEnum)
         {
-            if (Enum.TryParse(type, input, ignoreCase: true, out var parsed) && Enum.IsDefined(type, parsed))
+            if (Enum.TryParse(type, input, ignoreCase: true, out var parsed) && IsDefined(type, (Enum)parsed))
             {
                 value = parsed;
                 return true;
@@ -103,7 +107,76 @@ internal static class ValueConverter
             return Assign(Guid.TryParse(input, out var guid), guid, out value);
         }
 
-        return false;
+        return ParserFor(type) is { } parse && parse(input, out value);
+    }
+
+    /// <summary>Whether some posted string can become a value of this type.</summary>
+    public static bool CanConvert(Type targetType)
+    {
+        var type = Nullable.GetUnderlyingType(targetType) ?? targetType;
+        return type.IsEnum || Type.GetTypeCode(type) != TypeCode.Object
+            || type == typeof(DateOnly) || type == typeof(TimeOnly) || type == typeof(DateTimeOffset) || type == typeof(TimeSpan) || type == typeof(Guid)
+            || ParserFor(type) is not null;
+    }
+
+    private delegate bool Parser(string input, out object? value);
+
+    // Keyed by the types components declare, never by anything in a request, so it stays bounded.
+    private static readonly ConcurrentDictionary<Type, Parser?> Parsers = new();
+
+    private static Parser? ParserFor(Type type) => Parsers.GetOrAdd(type, static type =>
+    {
+        if (IsParsable(type))
+        {
+            return ParsableMethod.MakeGenericMethod(type).CreateDelegate<Parser>();
+        }
+
+        var converter = TypeDescriptor.GetConverter(type);
+        return converter.CanConvertFrom(typeof(string)) ? FromConverter(converter) : null;
+    });
+
+    private static bool IsParsable(Type type) =>
+        type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IParsable<>) && i.GenericTypeArguments[0] == type);
+
+    private static readonly MethodInfo ParsableMethod =
+        typeof(ValueConverter).GetMethod(nameof(TryParseParsable), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private static bool TryParseParsable<T>(string input, out object? value)
+        where T : IParsable<T>
+    {
+        var success = T.TryParse(input, CultureInfo.InvariantCulture, out var parsed);
+        value = success ? parsed : null;
+        return success;
+    }
+
+    private static Parser FromConverter(TypeConverter converter) => (string input, out object? value) =>
+    {
+        try
+        {
+            value = converter.ConvertFromInvariantString(input);
+            return value is not null;
+        }
+        catch (Exception)
+        {
+            // Converters report bad input with whatever they like, some with a bare Exception.
+            value = null;
+            return false;
+        }
+    };
+
+    private static bool IsDefined(Type type, Enum value)
+    {
+        if (!type.IsDefined(typeof(FlagsAttribute), inherit: false))
+        {
+            return Enum.IsDefined(type, value);
+        }
+
+        var allowed = Enum.GetValues(type).Cast<Enum>().Aggregate(0UL, (bits, member) => bits | Bits(member));
+        return (Bits(value) & ~allowed) == 0;
+
+        static ulong Bits(Enum member) => Convert.GetTypeCode(member) == TypeCode.UInt64
+            ? Convert.ToUInt64(member, CultureInfo.InvariantCulture)
+            : unchecked((ulong)Convert.ToInt64(member, CultureInfo.InvariantCulture));
     }
 
     public static bool TryConvert<T>(string? input, [MaybeNullWhen(false)] out T value)
@@ -132,8 +205,21 @@ internal static class ValueConverter
         DateTimeOffset dto => dto.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture),
         Enum e => e.ToString(),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-        _ => value.ToString(),
+        _ => ConverterText(value),
     };
+
+    // A type that converts only through its TypeConverter may have a ToString that the converter can't read.
+    private static string? ConverterText(object value)
+    {
+        var type = value.GetType();
+        if (IsParsable(type))
+        {
+            return value.ToString();
+        }
+
+        var converter = TypeDescriptor.GetConverter(type);
+        return converter.CanConvertFrom(typeof(string)) ? converter.ConvertToInvariantString(value) : value.ToString();
+    }
 
     /// <summary>The value as it's shown to people, honoring an optional format string and the current culture.</summary>
     public static string ToDisplay(object? value, string? format, EmblazorStrings strings) => value switch

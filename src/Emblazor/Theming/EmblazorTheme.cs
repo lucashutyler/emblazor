@@ -11,8 +11,8 @@ public sealed partial record EmblazorTheme
     public required string Name { get; init; }
 
     /// <summary>
-    /// An optional stylesheet that maps Emblazor's <c>data-</c> state attributes onto the framework's own
-    /// look (for example Bootstrap's invalid-field styling). Loaded automatically with the components.
+    /// Stylesheets the theme needs, loaded automatically with the first component that uses it: the Default theme's
+    /// look, or an adapter that maps Emblazor's <c>data-</c> state attributes onto a framework's own.
     /// </summary>
-    public string? Stylesheet { get; init; }
+    public IReadOnlyList<string> Stylesheets { get; init; } = [];
 }

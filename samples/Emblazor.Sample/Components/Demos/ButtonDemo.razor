@@ -1,6 +1,5 @@
 @page "/components/button"
 @attribute [Demo("Button", DemoCategory.Actions, Description = "Buttons and links that run server actions, confirm first, open dialogs, and still work without JavaScript.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Variants" Snippet="variants">
@@ -19,9 +18,9 @@
     <DemoSection Title="Sizes" Snippet="sizes">
         @* snippet:sizes *@
         <div class="demo-row">
-            <EButton Size="ButtonSize.Small">Small</EButton>
-            <EButton Size="ButtonSize.Medium">Medium</EButton>
-            <EButton Size="ButtonSize.Large">Large</EButton>
+            <EButton Size="ESize.Small">Small</EButton>
+            <EButton Size="ESize.Medium">Medium</EButton>
+            <EButton Size="ESize.Large">Large</EButton>
             <EButton Disabled>Disabled</EButton>
             <EButton Href="/components/grid" Variant="ButtonVariant.Outline">A link</EButton>
         </div>
@@ -41,15 +40,3 @@
 
     <DemoApi For="typeof(EButton)" />
 </DemoPage>
-
-@code {
-    private async Task Greet()
-    {
-        await Task.Delay(400);
-        Toasts.Success("Hello from the server.");
-    }
-
-    private void Purge() => Toasts.Warning("Cache purged.", "Done");
-
-    private void Fail() => throw new InvalidOperationException("Something broke on purpose.");
-}

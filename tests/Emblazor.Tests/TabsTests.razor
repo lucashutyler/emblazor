@@ -11,22 +11,17 @@
                            </ETabs>);
 
     [Fact]
-    public void Renders_a_labelled_tablist_whose_tabs_control_their_panels()
+    public void Renders_a_labelled_group_of_links_that_point_at_their_panels()
     {
         var tabs = RenderAccountTabs();
 
-        var list = tabs.Find("[role=tablist]");
-        Assert.Equal("Account", list.GetAttribute("aria-label"));
-        var tabElements = tabs.FindAll("[role=tab]");
-        var panels = tabs.FindAll("[role=tabpanel]");
-        Assert.Equal(["Profile", "Billing", "Danger zone"], tabElements.Select(t => t.TextContent));
-        Assert.Equal(3, panels.Count);
-        for (var i = 0; i < panels.Count; i++)
-        {
-            Assert.Equal(panels[i].Id, tabElements[i].GetAttribute("aria-controls"));
-            Assert.Equal(tabElements[i].Id, panels[i].GetAttribute("aria-labelledby"));
-            Assert.Equal("0", panels[i].GetAttribute("tabindex"));
-        }
+        Assert.Equal("Account", tabs.Find("[data-e-tab-list][role=group]").GetAttribute("aria-label"));
+        var links = tabs.FindAll("[data-e-tab]");
+        var panels = tabs.FindAll("[data-e-tab-panel]");
+        Assert.Equal(["Profile", "Billing", "Danger zone"], links.Select(t => t.TextContent));
+        Assert.Equal(panels.Select(p => p.Id), links.Select(l => l.GetAttribute("aria-controls")));
+        Assert.Equal(links.Select(l => l.Id), panels.Select(p => p.GetAttribute("data-e-tab-panel")));
+        Assert.Empty(tabs.FindAll("[role=tab], [role=tablist], [role=tabpanel], [aria-selected], [tabindex]"));
     }
 
     [Fact]
@@ -36,8 +31,9 @@
 
         var tabs = RenderAccountTabs();
 
-        Assert.Equal(["true", "false", "false"], tabs.FindAll("[role=tab]").Select(t => t.GetAttribute("aria-selected")!));
-        Assert.Equal([false, true, true], tabs.FindAll("[role=tabpanel]").Select(p => p.HasAttribute("hidden")));
+        Assert.Equal([true, false, false], tabs.FindAll("[data-e-tab]").Select(t => t.HasAttribute("data-selected")));
+        Assert.Equal(["page", null, null], tabs.FindAll("[data-e-tab]").Select(t => t.GetAttribute("aria-current")));
+        Assert.Equal([false, true, true], tabs.FindAll("[data-e-tab-panel]").Select(p => p.HasAttribute("hidden")));
     }
 
     [Fact]
@@ -47,7 +43,7 @@
 
         var tabs = RenderAccountTabs();
 
-        Assert.Equal("true", tabs.Find("#etabs-tab-billing").GetAttribute("aria-selected"));
+        Assert.True(tabs.Find("#etabs-tab-billing").HasAttribute("data-selected"));
         Assert.False(tabs.Find("#etabs-panel-billing").HasAttribute("hidden"));
         Assert.True(tabs.Find("#etabs-panel-profile").HasAttribute("hidden"));
     }
@@ -62,7 +58,7 @@
 
         var tabs = RenderAccountTabs();
 
-        Assert.Equal("true", tabs.Find("#etabs-tab-profile").GetAttribute("aria-selected"));
+        Assert.True(tabs.Find("#etabs-tab-profile").HasAttribute("data-selected"));
         Assert.True(tabs.Find("#etabs-panel-danger").HasAttribute("hidden"));
     }
 
@@ -85,7 +81,8 @@
         var danger = tabs.Find("#etabs-tab-danger");
         Assert.Null(danger.GetAttribute("href"));
         Assert.Equal("true", danger.GetAttribute("aria-disabled"));
-        Assert.Equal("false", danger.GetAttribute("aria-selected"));
+        Assert.Equal("link", danger.GetAttribute("role"));
+        Assert.False(danger.HasAttribute("data-selected"));
     }
 
     [Fact]
@@ -96,7 +93,7 @@
         var tabs = RenderAccountTabs("settings");
 
         var billing = tabs.Find("#etabs-settings-tab-billing");
-        Assert.Equal("true", billing.GetAttribute("aria-selected"));
+        Assert.True(billing.HasAttribute("data-selected"));
         Assert.Equal("etabs-settings-panel-billing", billing.GetAttribute("aria-controls"));
         Assert.Equal("settings.tab", tabs.Find("[data-e=tabs]").GetAttribute("data-e-query-key"));
         Assert.Equal("profile", tabs.Find("[data-e=tabs]").GetAttribute("data-e-default-tab"));

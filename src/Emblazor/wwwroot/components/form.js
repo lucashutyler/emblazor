@@ -1,5 +1,7 @@
 import { pending, sendAction } from '../core/action.js';
+import { strings } from '../core/dom.js';
 import { setFieldError } from '../core/fields.js';
+import { validationText } from '../core/format.js';
 
 export function init(form) {
     // Native validation still runs (checkValidity below); its messages are shown in the themed error slots.
@@ -47,7 +49,7 @@ export function init(form) {
         let first = null;
         for (const control of controls()) {
             const valid = control.checkValidity();
-            setFieldError(form, control, valid ? [] : [control.validationMessage]);
+            setFieldError(form, control, valid ? [] : [validationText(control, strings())]);
             first ??= valid ? null : control;
         }
         first?.focus();
@@ -94,7 +96,7 @@ export function init(form) {
         if (!attempted || !control.name || !control.willValidate) {
             return;
         }
-        setFieldError(form, control, control.checkValidity() ? [] : [control.validationMessage]);
+        setFieldError(form, control, control.checkValidity() ? [] : [validationText(control, strings())]);
     };
 
     form.addEventListener('submit', onSubmit);

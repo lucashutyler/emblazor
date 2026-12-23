@@ -7,21 +7,23 @@
 **[Try the live gallery →](https://lucashutyler.github.io/emblazor/)** in the [Default](https://lucashutyler.github.io/emblazor/), [Bootstrap](https://lucashutyler.github.io/emblazor/bootstrap/),
 [Tailwind](https://lucashutyler.github.io/emblazor/tailwind/) or [shadcn](https://lucashutyler.github.io/emblazor/shadcn/) theme, light or dark.
 
-[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](docs/images/themes.png)](https://lucashutyler.github.io/emblazor/)
+[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](https://raw.githubusercontent.com/lucashutyler/emblazor/main/docs/images/themes.png)](https://lucashutyler.github.io/emblazor/)
 
 The live gallery is a static copy on GitHub Pages. Everything that runs in the browser works there, and edits stick
 until you reload, but nothing is saved, and searching and submitting need a server.
-[Run the gallery locally](#run-the-gallery-locally) to try everything.
+To try everything, and to edit the demos and see what changes,
+[open it in a Codespace](https://codespaces.new/lucashutyler/emblazor?quickstart=1) (needs a GitHub account and uses
+your Codespaces allowance) or [run it locally](https://github.com/lucashutyler/emblazor#run-the-gallery-locally).
 
 Install the package, put a component on a static SSR page, and it works:
 
 ```razor
 @page "/people"
 
-<EGrid TItem="Person" Items="people" Key="p => p.Id" OnRowUpdated="SaveAsync">
-    <EColumn Header="Name" Field="p => p.Name" Editable="true" Sortable="true" Filterable="true" />
-    <EColumn Header="Status" Field="p => p.Status" Editable="true" />
-    <EColumn Header="Hired" Field="p => p.Hired" Format="yyyy-MM-dd" Sortable="true" />
+<EGrid TItem="Person" Items="people" ItemKey="p => p.Id" OnRowUpdated="SaveAsync">
+    <EColumn Title="Name" Property="p => p.Name" Editable="true" Sortable="true" Filterable="true" />
+    <EColumn Title="Status" Property="p => p.Status" Editable="true" />
+    <EColumn Title="Hired" Property="p => p.Hired" Format="yyyy-MM-dd" Sortable="true" />
 </EGrid>
 
 @code {
@@ -38,6 +40,8 @@ Install the package, put a component on a static SSR page, and it works:
 
 No `@rendermode`. No circuit. No API controller. No JavaScript to write.
 
+`ApplyTo` also checks the rules that need the whole object ([Compare], rules on the class and `IValidatableObject`). When one fails, the cell shows the message, the item is left as it was and `ApplyTo` returns false. `OriginalValues` holds what the edited cells showed before, for noticing that someone else changed the row.
+
 ## What's in the box
 
 | | |
@@ -49,7 +53,8 @@ No `@rendermode`. No circuit. No API controller. No JavaScript to write.
 | **Layout and navigation** | [App shell](https://lucashutyler.github.io/emblazor/components/app-shell) · [Nav menu](https://lucashutyler.github.io/emblazor/components/nav-menu) · [Tabs](https://lucashutyler.github.io/emblazor/components/tabs) · [Accordion](https://lucashutyler.github.io/emblazor/components/accordion) · [Card](https://lucashutyler.github.io/emblazor/components/card) · [Breadcrumbs](https://lucashutyler.github.io/emblazor/components/breadcrumbs) · [Pagination and region](https://lucashutyler.github.io/emblazor/components/pagination) · [Stepper](https://lucashutyler.github.io/emblazor/components/stepper) |
 
 Every component renders accessible HTML that works before JavaScript loads, and ships with four themes (Default,
-Bootstrap, Tailwind and shadcn), each in light and dark.
+Bootstrap, Tailwind and shadcn), each in light and dark. [Accessibility](https://github.com/lucashutyler/emblazor/blob/main/docs/accessibility.md) lists what each does
+for keyboard and screen-reader users.
 
 ## Why
 
@@ -82,7 +87,9 @@ builder.Services.AddEmblazor();
 @using Emblazor
 ```
 
-That's it. Scripts and styles load automatically the first time an Emblazor component renders on a page.
+That's it. Scripts and styles load automatically the first time an Emblazor component renders on a page. The
+[documentation](https://github.com/lucashutyler/emblazor/blob/main/docs/README.md) has a longer getting-started
+guide and a reference for every component.
 
 A form looks like any Blazor form. Validation attributes become native browser validation, the server validates
 again, and your handler can add its own errors:
@@ -110,6 +117,9 @@ again, and your handler can add its own errors:
     }
 }
 ```
+
+`toasts` is an injected [`EmblazorToasts`](https://github.com/lucashutyler/emblazor/blob/main/docs/toasts.md), which
+shows a notification from any handler.
 
 > **Generic components and method-group handlers.** Razor can't infer a generic component's type through a
 > method group such as `OnRowUpdated="SaveAsync"`, so set it explicitly: `<EGrid TItem="Person" ...>`.
@@ -145,12 +155,14 @@ few seconds, still over ordinary posts to the page. You store one value, and the
 - **A lost connection** is shown at once, and editing pauses until it's back, so little can be lost.
 - **Make `Revision` a concurrency token,** so that two saves at the same moment can't overwrite each other.
 - **Large spreadsheets** implement `IWorkbookStore` over your database, so only the rows near the view are read. The
-  sample's [`LedgerStore`](samples/Emblazor.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
-- **Files.** The spreadsheet opens and exports CSV, the document Markdown. Excel, Word and PowerPoint files can't be
+  sample's [`LedgerStore`](https://github.com/lucashutyler/emblazor/blob/main/samples/Emblazor.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
+- **Files** can be chosen or dropped. The spreadsheet opens CSV and exports CSV and its own format, the document opens
+  Markdown, HTML and plain text and exports Markdown, and the presentation exports and reopens its own format. Columns
+  and text beyond what a sheet can hold are left out, and the person is told. Excel, Word and PowerPoint files can't be
   opened, but what's copied from those programs can be pasted.
 
-The [performance budgets](docs/performance.md) say how large documents can be, and
-[ADR 0012](docs/decisions/0012-advanced-tools.md) and [ADR 0013](docs/decisions/0013-live-save-protocol.md) how it works.
+The [performance budgets](https://github.com/lucashutyler/emblazor/blob/main/docs/performance.md) say how large documents can be, and
+[ADR 0012](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0012-advanced-tools.md) and [ADR 0013](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0013-live-save-protocol.md) how it works.
 
 ### The one rule consumers need to know
 
@@ -165,7 +177,9 @@ private async Task SaveAsync(RowUpdate<Person> update)
     await db.SaveChangesAsync();
 }
 
-// ❌ Doesn't work: selectedPerson was set during a previous render, which no longer exists
+// ❌ Doesn't work: selectedPerson was set by an earlier request, whose component no longer exists
+private void Select(RowAction<Person> action) => selectedPerson = db.People.Find(action.Key)!;
+
 private async Task SaveAsync(RowUpdate<Person> update)
 {
     update.ApplyTo(selectedPerson);
@@ -173,7 +187,66 @@ private async Task SaveAsync(RowUpdate<Person> update)
 }
 ```
 
-A bundled Roslyn analyzer (EMB0001) warns when a handler reads state that isn't rebuilt per request, like `selectedPerson` above.
+Bundled Roslyn analyzers report the mistakes that would otherwise only show when someone uses the component:
+
+| Rule | Warns when | Doesn't see |
+|---|---|---|
+| [**EMB0001**](https://github.com/lucashutyler/emblazor/blob/main/docs/analyzers/EMB0001.md) | A handler or data provider reads state that its request doesn't rebuild, like `selectedPerson` above: a field or property that another handler assigns, a collection that another handler adds to or removes from, or a counter the handler increments. It follows the methods and properties the handler calls, including inherited ones. | State touched directly by a lambda in markup (`OnClick="@(() => count++)"`), base classes from other projects, and state reached through another object (`model.Tags.Add(...)`). Anything `OnInitialized` or `OnParametersSet` sets counts as rebuilt. |
+| [**EMB0002**](https://github.com/lucashutyler/emblazor/blob/main/docs/analyzers/EMB0002.md) | A component with `@rendermode` hands Emblazor a handler or data provider. Server actions need static SSR. | A render mode set by a parent, or for the whole app in `App.razor`. |
+
+If EMB0001 is wrong about a value, suppress it with `#pragma warning disable EMB0001` and say why the value is there on every request. Mistakes that already fail when the page first renders, with a message saying what to fix (a grid without `ItemKey`, two unnamed buttons), have no analyzer.
+
+The page's HTML is thrown away on an action request, so its own queries for that HTML can be skipped:
+
+```razor
+@inject EmblazorPageRequest PageRequest
+
+@code {
+    private IReadOnlyList<Order> recent = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!PageRequest.IsAction)
+        {
+            recent = await db.Orders.OrderByDescending(o => o.PlacedOn).Take(10).ToListAsync();
+        }
+    }
+}
+```
+
+Skip only what's displayed. The components that have handlers must still render, so don't let skipped data decide whether they do, and keep loading whatever a handler or an `EForm`'s `Model` needs. Components such as `EGrid` already don't enumerate their data on an action request.
+
+### Authorization
+
+An action is a POST to the page, so the page's authorization applies to it with nothing extra to set up.
+
+```razor
+@page "/orders"
+@attribute [Authorize(Roles = "editor")]
+```
+
+Someone who isn't signed in, or lacks the role, can't run any handler on that page, with or without JavaScript. With cookie authentication the browser is sent to the sign-in or access-denied page, as it would be on a visit; a scheme that answers 401 or 403 shows the action as failed. Emblazor adds no authorization system of its own.
+
+Three things remain yours:
+
+- **Which records.** `[Authorize]` says who may use the page, not which rows they may change. Posted keys and values are untrusted, so check in the handler that this user may act on `update.Key`.
+- **Who sees which controls.** A handler is only reachable while its component renders for the current user. A button inside `@if (isAdmin)` or `<AuthorizeView Roles="admin">` can't be posted to by anyone else, and a `Disabled` control refuses its action. Hiding a control with CSS does neither.
+- **Lapsed sign-ins.** The handler runs on a fresh request, so it sees the user as they are now, not as they were when the page loaded.
+
+### Server actions inside grid and tree templates don't work yet
+
+An action request doesn't render a grid's rows or a tree's items, so a button or switch in them couldn't be found again when it posted. A component with a server handler (`EButton OnClick`, `ESwitch OnChange`, `EMenuItem OnClick`, `EChip OnRemove`, an `EForm`, and the like) inside an `EGrid` column, toolbar, empty or error content, or an `ETreeView` item template, therefore fails when the page renders, with an error saying so. In a grid, use an `ERowAction` for per-row actions. Links, client-only components and fields without `OnChange` work anywhere.
+
+### Languages
+
+Built-in text is English until you replace it. For one other language, set `options.Strings`. For an app in several, set `options.StringsFor`, which gets each request's UI culture, as chosen by ASP.NET Core's request localization:
+
+```csharp
+builder.Services.AddEmblazor(options => options.StringsFor = culture =>
+    culture.TwoLetterISOLanguageName == "de" ? German : new EmblazorStrings());
+```
+
+Numbers and dates are shown in `CultureInfo.CurrentCulture`, and `[Display]` names follow each request. See [the decision record](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0041-localization.md) for plurals and what the browser still says in its own language.
 
 ### Requirements
 
@@ -195,7 +268,7 @@ builder.Services.AddEmblazor(options => options.Theme = EmblazorThemes.Bootstrap
 
 ```razor
 @* Per-instance tweaks: classes are added to the theme's, not replacing them *@
-<EGrid TItem="Person" Items="people" Key="p => p.Id" Class="mb-4"
+<EGrid TItem="Person" Items="people" ItemKey="p => p.Id" Class="mb-4"
        Classes="@(new GridClasses { Row = "hover:bg-muted/50", Cell = "py-1" })">
     ...
 </EGrid>
@@ -212,7 +285,7 @@ How the pieces fit:
 
 ### Integration notes per framework
 
-- **Default:** zero setup. `emblazor.css` loads automatically.
+- **Default:** zero setup. `emblazor.css` and `themes/default.css` load automatically.
 - **Bootstrap:** bring Bootstrap the way you already do. The theme uses Bootstrap's own classes (`table`, `form-control`, `btn`, `is-invalid`) and variables.
 - **Tailwind:** Tailwind generates CSS only for classes it finds in *your* source, and it can't see class names inside a NuGet DLL. Emblazor ships a manifest of every class its themes use and copies it to `obj/emblazor-tailwind.txt` when your project builds. Add one line to your Tailwind CSS entry, and every class the theme uses is included:
 
@@ -222,11 +295,11 @@ How the pieces fit:
   ```
 - **shadcn-style:** shadcn/ui is a React copy-paste library, not a Blazor package, so Emblazor doesn't wrap it. The Shadcn theme reproduces its *look*: Tailwind utilities plus shadcn's CSS-variable tokens (`--background`, `--primary`, `--muted`, `--ring`, ...). If your app already defines those tokens, Emblazor components match them automatically.
 
-Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing Emblazor components with the framework's own markup on the same page. The [theming guide](docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
+Each integration has a full sample app in `samples/`, showing setup, theming and dark mode, and mixing Emblazor components with the framework's own markup on the same page. The [theming guide](https://github.com/lucashutyler/emblazor/blob/main/docs/theming.md) covers setup per framework, overriding slots, and writing your own theme.
 
 ## Start from a working app
 
-[`SampleProject`](SampleProject) is a small, complete app to learn from or copy: projects, tasks and people, with a
+[`SampleProject`](https://github.com/lucashutyler/emblazor/tree/main/SampleProject) is a small, complete app to learn from or copy: projects, tasks and people, with a
 brief and a budget people can edit together. It's built from an empty project with Emblazor's components, its own
 colors and no JavaScript, and it keeps its data in a folder, so there's nothing to install.
 
@@ -266,6 +339,16 @@ The result is a SPA-like feel without SignalR or WebAssembly, and your code stay
 
 Because every interaction is a standalone request, there's no circuit to lose, persist or drain.
 
+## Browser support
+
+Chrome and Edge 114, Firefox 125 and Safari 17.4, or later.
+
+In a browser without the [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API), menus, tooltips,
+autocompletes and the spreadsheet, document editor and presentation aren't enhanced: they stay as the HTML the server
+rendered, so a menu lists its items in the page and an autocomplete is a select or a text input. The spreadsheet,
+document editor and presentation need JavaScript to do anything. Invoker commands (`commandfor`) are filled in where
+they're missing, and `<details name>` only loses its one-open-at-a-time behavior.
+
 ## Design principles
 
 1. **The component is the whole API.** Consumers never map endpoints, write JavaScript or add script tags.
@@ -275,105 +358,16 @@ Because every interaction is a standalone request, there's no circuit to lose, p
 5. **Feels like Blazor.** Parameters, `EventCallback`s, `RenderFragment`s and generic components follow the conventions Blazor developers already know.
 6. **Bring your own CSS framework.** Components don't hardcode any framework's classes. They ship with a built-in default theme and work equally well with Bootstrap, Tailwind or shadcn-style design systems.
 
-## Roadmap
+## Status and plans
 
-Checked items are done. The order is the planned order within each milestone.
-
-### Milestone 0 — Foundation
-
-- [x] Solution structure, CI build, NuGet packaging (single package; analyzer bundled)
-- [x] `AddEmblazor()` service registration
-- [x] Automatic per-request script and style emission (deduplicated)
-- [x] Action pipeline: named form handler, antiforgery, binding, `EventCallback` invocation
-- [x] Action response middleware (auto-registered): discard page HTML, return JSON result
-- [x] Data components skip enumeration during action requests
-- [x] Client runtime: action POST, JSON result application, error restore
-- [x] Region HTML responses for server-templated content (opt-in per column/component), applied by DOM morphing
-- [x] Enhanced navigation compatibility (`enhancedload` re-initialization, `data-permanent` handling)
-- [x] Styling slot system: per-component classes records, `Class` / `Classes` parameters, `data-` state attributes
-- [x] Theme registration (`options.Theme`) and the Default theme with `--e-*` tokens, light and dark
-- [x] Sample app covering every component
-- [x] Analyzer: handler reads state not rebuilt per request (EMB0001)
-- [x] Static preview (`options.StaticPreview`) for pages exported to a static host: edits stay in the browser, server-only actions say so
-
-### Milestone 1 — Data grid (the flagship)
-
-- [x] `EGrid` / `EColumn`: render, server-side sort and paging through query string
-- [x] Client-side sort and filter for loaded rows
-- [x] Templated columns (`RenderFragment<TItem>`) with `SortBy` value
-- [x] Inline cell editing → `OnRowUpdated`
-- [x] Validation errors returned and shown per cell
-- [x] Row selection → `OnSelectionChanged`
-- [x] Row actions (edit, delete, custom) → `OnRowAction`
-- [x] Server paging for large datasets (`IQueryable`, EF Core friendly)
-- [x] Column resize, reorder and visibility (client-side, persisted in `localStorage`)
-- [x] CSV export
-- [x] Empty, loading and error states
-
-### Milestone 2 — Styling integration prototypes
-
-Prove the slot and theme design against real frameworks before building out the component catalog. Each prototype is a sample app using `EGrid`, `ETextField`, `EButton` and `EDialog` (minimal versions built for the prototype) alongside the framework's own markup.
-
-- [x] `samples/Emblazor.Sample.Bootstrap`: Bootstrap theme, Bootstrap variables, color modes
-- [x] `samples/Emblazor.Sample.Tailwind`: Tailwind theme, `@source` class manifest, `data-[state=...]` variants
-- [x] `samples/Emblazor.Sample.Shadcn`: Shadcn theme, shadcn token set, dark mode via the `.dark` class
-- [x] Generated Tailwind class manifest, with a test that fails when a theme uses a class that isn't in it
-- [x] Integration guide per framework (setup, overriding slots, writing a custom theme)
-- [ ] Review: adjust slot names and the classes API from what the prototypes revealed, before Milestone 3
-
-### Milestone 3 — Forms and inputs
-
-- [x] `EForm` with DataAnnotations validation, server round trip and field-level errors
-- [x] `ETextField` (text, email, password, multiline)
-- [x] `ENumericField`
-- [x] `EDateField` / `EDateTimeField` (native inputs, enhanced)
-- [x] `ESelect`
-- [x] `EAutocomplete` with server search → `OnSearch` returning options
-- [x] `ECheckbox` / `ESwitch`
-- [x] `ERadioGroup`
-- [x] `EFileUpload` (multipart, progress)
-- [x] `EButton` with pending state during actions
-
-### Milestone 4 — Overlays and feedback
-
-- [x] `EDialog` (native `<dialog>`), including confirm dialogs
-- [x] `EMenu` / dropdown (Popover API)
-- [x] `ETooltip`
-- [x] `EToast` (server-issued from any handler, shown after the response)
-- [x] `EAlert`
-- [x] `EProgress` / `ESpinner`
-
-### Milestone 5 — Layout and navigation
-
-- [x] `EAppShell` (app bar, drawer, content)
-- [x] `ENavMenu` with active-route highlighting
-- [x] `ETabs` (client-side panels; optional query string sync)
-- [x] `EAccordion` (built on `<details>`)
-- [x] `EBreadcrumbs`
-- [x] `ECard`
-- [x] `EPagination` (standalone), with `Target` updating an `ERegion` in place
-- [x] `EChip` / `EBadge`
-
-### Milestone 6 — Documents
-
-- [x] Live saves: change sets over the action pipeline, check-outs, a heartbeat, recovery after a lost connection
-- [x] `ESpreadsheet` (formulas, range loading for millions of rows, CSV)
-- [x] `EDocumentEditor` (rich text, lists, tables, images, Markdown)
-- [x] `EPresentation` (text, shapes, images, tables, notes, full-screen show)
-- [x] Performance budgets and a clipboard and file corpus, run in CI
-- [ ] Excel files
-
-### Milestone 7 — Later
-
-- [x] `ETreeView`
-- [x] `EChart` (SVG, server-rendered with client tooltips)
-- [x] `EStepper` / wizard with step state in the request
-- [ ] Keyboard navigation and screen-reader audit across all components
-- [ ] Localization of built-in strings
+Emblazor is pre-release: the components listed under [What's in the box](https://github.com/lucashutyler/emblazor#whats-in-the-box) work today, and their API
+can still change. What's planned, in progress and done is tracked on the
+[project board](https://github.com/users/lucashutyler/projects/1), and each item is a GitHub
+[issue](https://github.com/lucashutyler/emblazor/issues).
 
 ## Contributing
 
-See [CLAUDE.md](CLAUDE.md) for architecture rules, coding conventions and testing expectations. They apply to human contributors too.
+See [CLAUDE.md](https://github.com/lucashutyler/emblazor/blob/main/CLAUDE.md) for architecture rules, coding conventions and testing expectations. They apply to human contributors too.
 
 ### Building and testing
 
@@ -382,13 +376,13 @@ dotnet build Emblazor.slnx -warnaserror
 dotnet test --project tests/Emblazor.Tests
 node --test "tests/Emblazor.ScriptTests/*.test.mjs"
 dotnet test --project tests/Emblazor.IntegrationTests
-pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium
+pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium firefox webkit
 dotnet test --project tests/Emblazor.BrowserTests
 ```
 
 The test projects use Microsoft.Testing.Platform, hence `--project`. With a .NET 11 SDK installed, everything also
-builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](docs/decisions).
+builds and tests for `net11.0`. Design decisions are recorded in [docs/decisions](https://github.com/lucashutyler/emblazor/tree/main/docs/decisions).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/lucashutyler/emblazor/blob/main/LICENSE)

@@ -1,0 +1,67 @@
+@inherits EmblazorTestContext
+
+@code {
+    private static readonly IQueryable<string> Names = new[] { "Ada", "Grace" }.AsQueryable();
+
+    public static TheoryData<string> ActionComponents => ["EButton", "ESwitch", "EChip", "EMenu", "EForm"];
+
+    [Theory]
+    [MemberData(nameof(ActionComponents))]
+    public void An_action_component_in_a_grid_column_fails_and_says_why(string component)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(
+            @<EGrid TItem="string" Items="Names">
+                <ETemplateColumn Name="Actions">@Action(component)</ETemplateColumn>
+            </EGrid>));
+
+        Assert.StartsWith($"{component} can't run a server action inside an EGrid", error.Message);
+        Assert.Contains("ERowAction", error.Message);
+    }
+
+    [Fact]
+    public void An_action_component_in_a_grid_toolbar_fails_too()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(
+            @<EGrid TItem="string" Items="Names">
+                <Toolbar>@Action("EButton")</Toolbar>
+                <ChildContent><ETemplateColumn Name="Name">@context</ETemplateColumn></ChildContent>
+            </EGrid>));
+
+        Assert.Contains("inside an EGrid", error.Message);
+    }
+
+    [Fact]
+    public void An_action_component_in_a_tree_item_template_fails_and_says_why()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(
+            @<ETreeView TItem="string" Items="Names">@Action("EButton")</ETreeView>));
+
+        Assert.StartsWith("EButton can't run a server action inside an ETreeView", error.Message);
+    }
+
+    [Fact]
+    public void Components_without_server_handlers_still_work_in_templates()
+    {
+        var rendered = Render(
+            @<EGrid TItem="string" Items="Names">
+                <ETemplateColumn Name="Extras">
+                    <EButton>Plain</EButton>
+                    <EChip Removable>@context</EChip>
+                    <EGrid TItem="string" Name="@context" Items="Names">
+                        <ETemplateColumn Name="Name" Context="inner">@inner</ETemplateColumn>
+                    </EGrid>
+                </ETemplateColumn>
+            </EGrid>);
+
+        Assert.Equal(2, rendered.FindAll("[data-e-chip]").Count);
+    }
+
+    private RenderFragment Action(string component) => component switch
+    {
+        "EButton" => @<EButton OnClick="@(() => { })">Go</EButton>,
+        "ESwitch" => @<ESwitch Name="active" Value="false" OnChange="@((ValueChange<bool> _) => { })" />,
+        "EChip" => @<EChip OnRemove="@(() => { })">Tag</EChip>,
+        "EMenu" => @<EMenu Label="More"><EMenuItem Name="go" OnClick="@(() => { })">Go</EMenuItem></EMenu>,
+        _ => @<EForm Model="Names"></EForm>,
+    };
+}

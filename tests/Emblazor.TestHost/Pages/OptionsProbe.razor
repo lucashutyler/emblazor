@@ -1,0 +1,29 @@
+@page "/probe/options"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Static options probe</PageTitle>
+
+<EForm Model="Input" Name="trip" OnValidSubmit="Submit">
+    <EAutocomplete @bind-Value="Input.City" Options="Cities" />
+    <EAutocomplete @bind-Value="Input.Tag" Options="Cities" AllowCustomValue />
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+<EAutocomplete TValue="string" Name="home" Options="Cities" OnChange="Saved" />
+
+@code {
+    private static readonly string[] Cities = ["Oslo", "Bergen"];
+
+    private TripInput Input { get; } = new();
+
+    private void Submit() => Toasts.Success($"city={Input.City} tag={Input.Tag}");
+
+    private void Saved(ValueChange<string> change) => Toasts.Success($"saved {change.Value}");
+
+    public sealed class TripInput
+    {
+        public string? City { get; set; } = "Molde";
+
+        public string? Tag { get; set; }
+    }
+}

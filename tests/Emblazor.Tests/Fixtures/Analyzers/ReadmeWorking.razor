@@ -1,0 +1,17 @@
+@* The README's "Works" handler: everything comes from the request. *@
+<EGrid TItem="AnalyzedPerson" Items="people" ItemKey="p => p.Id" OnRowUpdated="SaveAsync">
+    <EColumn Property="p => p.Name" Editable="true" />
+</EGrid>
+
+@code {
+    private readonly IQueryable<AnalyzedPerson> people = new[] { new AnalyzedPerson() }.AsQueryable();
+    private readonly AnalyzedPeople db = new();
+
+    private async Task SaveAsync(RowUpdate<AnalyzedPerson> update)
+    {
+        var person = db.Find(update.Key);
+        update.ApplyTo(person!);
+        db.Save();
+        await Task.CompletedTask;
+    }
+}

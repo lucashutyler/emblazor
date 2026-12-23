@@ -3,28 +3,28 @@
 
 @EmblazorAssetsFragment
 @StandaloneActionForm
-<div class="@FieldRootClass(Theme.TextField.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
+<div class="@FieldRootClass(Theme.TextField.Root ?? Theme.Field.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
      data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
     @if (EffectiveLabel is not null)
     {
-        <label for="@InputId" class="@Slot(Theme.TextField.Label, Classes?.Label)">
+        <label for="@InputId" class="@Slot(Theme.TextField.Label ?? Theme.Field.Label, Classes?.Label)">
             @EffectiveLabel@if (IsRequired)
             {
-                <span class="@Slot(Theme.TextField.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                <span class="@Slot(Theme.TextField.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
             }
         </label>
     }
     @if (Prefix is not null || Suffix is not null)
     {
-        <div class="@Slot(Theme.TextField.Group, Classes?.Group)">
+        <div class="@Slot(Theme.TextField.Group ?? Theme.Field.Group, Classes?.Group)">
             @if (Prefix is not null)
             {
-                <span class="@Slot(Theme.TextField.Adornment, Classes?.Adornment)">@Prefix</span>
+                <span class="@Slot(Theme.TextField.Adornment ?? Theme.Field.Adornment, Classes?.Adornment)">@Prefix</span>
             }
             @Control
             @if (Suffix is not null)
             {
-                <span class="@Slot(Theme.TextField.Adornment, Classes?.Adornment)">@Suffix</span>
+                <span class="@Slot(Theme.TextField.Adornment ?? Theme.Field.Adornment, Classes?.Adornment)">@Suffix</span>
             }
         </div>
     }
@@ -34,9 +34,9 @@
     }
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(Theme.TextField.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(Theme.TextField.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(Theme.TextField.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    <p id="@ErrorId" class="@Slot(Theme.TextField.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
     @if (HasStandaloneAction)
     {
         <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
@@ -44,22 +44,33 @@
 </div>
 
 @code {
+    /// <summary>The kind of text, which decides the input type and the keyboard shown.</summary>
     [Parameter] public TextFieldType Type { get; set; } = TextFieldType.Text;
 
     /// <summary>Renders a textarea.</summary>
     [Parameter] public bool Multiline { get; set; }
 
+    /// <summary>How many lines tall a multiline field is.</summary>
     [Parameter] public int Rows { get; set; } = 3;
 
+    /// <summary>Shown in the empty input.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
+    /// <summary>Shows a value people can focus and copy but not change. The server ignores a posted value too.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Content before the input, such as a currency sign.</summary>
     [Parameter] public RenderFragment? Prefix { get; set; }
 
+    /// <summary>Content after the input, such as a unit.</summary>
     [Parameter] public RenderFragment? Suffix { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public TextFieldClasses? Classes { get; set; }
 
     private protected override string ComponentName => "ETextField";
+
+    private protected override bool IsReadOnly => ReadOnly;
 
     private bool IsMultiline => Multiline || Metadata?.IsMultiline == true;
 
@@ -77,9 +88,9 @@
 
     private RenderFragment Control => IsMultiline
         ? @<textarea @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" rows="@Rows"
-                     placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
-                     aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Textarea, Classes?.Textarea), InputExtraClass)">@CurrentInputValue</textarea>
+                     placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" aria-invalid="@(HasErrors ? "true" : null)"
+                     aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Textarea ?? Theme.Field.Textarea, Classes?.Textarea), InputExtraClass)">@CurrentInputValue</textarea>
         : @<input @attributes="InputAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="@InputType"
-                  value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
-                  aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Input, Classes?.Input), InputExtraClass)" />;
+                  value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" aria-invalid="@(HasErrors ? "true" : null)"
+                  aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.TextField.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />;
 }

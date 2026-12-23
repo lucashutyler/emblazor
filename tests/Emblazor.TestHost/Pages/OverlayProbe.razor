@@ -1,0 +1,60 @@
+@page "/probe/overlays"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Overlay probe</PageTitle>
+
+<EMenu Name="file" Label="File">
+    <EMenuLabel>Document</EMenuLabel>
+    <EMenuItem Href="/probe">Open probe</EMenuItem>
+    <EMenuItem Name="archive" OnClick="Archive">Archive</EMenuItem>
+    <EMenuItem Name="duplicate" OnClick="Duplicate">Duplicate</EMenuItem>
+    <EMenuItem Name="lock" OnClick="Lock" Disabled>Lock</EMenuItem>
+    <EMenuDivider />
+    <EMenuItem Name="delete" OnClick="Delete" Danger Confirm="Delete the file?">Delete</EMenuItem>
+    <EMenuItem Name="explode" OnClick="Explode">Explode</EMenuItem>
+</EMenu>
+
+@foreach (var row in new[] { 1, 2, 3 })
+{
+    <EMenu Name="@($"row-{row}")" Label="@($"Row {row}")" Variant="ButtonVariant.Ghost" Size="ESize.Small">
+        <EMenuItem Name="archive" OnClick="() => ArchiveRow(row)">Archive</EMenuItem>
+    </EMenu>
+}
+
+<EMenu Name="release" Label="Release">
+    <EMenuItem Name="publish" OnClick="Duplicate" Confirm="Publish the file?">Publish</EMenuItem>
+</EMenu>
+<EMenu Label="Go to">
+    <EMenuItem Href="/probe/grid">Grid</EMenuItem>
+</EMenu>
+<EMenu Label="Help">
+    <EMenuItem Href="/probe/form">Forms</EMenuItem>
+</EMenu>
+
+<p>
+    <EChip Name="design" OnRemove="RemoveDesign">Design</EChip>
+    <EChip Name="broken" OnRemove="Explode">Broken</EChip>
+    <EChip Removable>Local</EChip>
+</p>
+
+<ETooltip Text="Copies the link">
+    <button type="button" id="copy">Copy</button>
+</ETooltip>
+
+<EAlert Level="EMessageLevel.Warning" Title="Heads up" Dismissible>The probe alert.</EAlert>
+
+@code {
+    private void Archive() => Toasts.Success("Archived the file");
+
+    private void Duplicate() => Toasts.Success("Duplicated the file");
+
+    private void Lock() => Toasts.Success("Locked the file");
+
+    private void Delete() => Toasts.Success("Deleted the file");
+
+    private void ArchiveRow(int row) => Toasts.Success($"Archived row {row}");
+
+    private void RemoveDesign() => Toasts.Info("Removed Design");
+
+    private static void Explode() => throw new InvalidOperationException("Kaboom");
+}

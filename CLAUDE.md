@@ -33,7 +33,8 @@ src/
       emblazor.js              Runtime entry: discovers and initializes components
       core/                    Action POST, response region extraction, DOM morphing
       components/              Per-component enhancement modules
-      emblazor.css             Theme tokens and base styles
+      emblazor.css             Structural rules, loaded under every theme
+      themes/                  default.css (the Default theme) and framework adapters
   Emblazor.Analyzers/          Roslyn analyzers, packed into the Emblazor package
 SampleProject/                 Starter app on the Default theme: small, complete, meant to be copied
 samples/
@@ -46,7 +47,16 @@ tests/
   Emblazor.IntegrationTests/   WebApplicationFactory: real POSTs through the action pipeline
   Emblazor.BrowserTests/       Playwright: client runtime behavior, performance budgets, clipboard corpus
   Emblazor.ScriptTests/        Node: the runtime's pure functions (formulas, parsers, models)
+  Emblazor.TestHost/           Probe pages and per-test data that turn the gallery into the tests' app
+tools/
+  Emblazor.BuildRules/         Analyzers for building this repo only, never packed
+  Emblazor.StaticSite/         Exports the running gallery as static pages for GitHub Pages
+  Emblazor.ThemeManifest/      Writes the Tailwind class manifest
+  PackageSmokeTest/            Installs the packed package into a fresh app
+  release/                     Scripts for the release workflow
 docs/
+  analyzers/                   One page per analyzer rule, which the rule's help link opens
+  components/                  Component reference, generated from the gallery by an integration test
   decisions/                   Short architecture decision records (ADRs)
 ```
 
@@ -93,7 +103,7 @@ Form names must be unique per page and **stable across requests**, because the P
 - Server events are `EventCallback` or `EventCallback<T>` named `On<Something>` (`OnRowUpdated`, `OnSearch`). Event argument types are records that carry everything the handler needs from the request (`RowUpdate<TItem>` exposes `Key`, the changed values, and `ApplyTo`).
 - Prefer `Expression<Func<TItem, T>>` for bindable fields so the library can get names, types and setters without strings.
 - Mark required parameters with `[EditorRequired]`.
-- Match Blazor and QuickGrid naming where an equivalent exists (`Items`, `ItemsProvider`, `Pagination`, `Sortable`).
+- Match Blazor and QuickGrid naming where an equivalent exists (`Items`, `ItemsProvider`, `ItemKey`, `Title`, `Property`, `Sortable`; ADR 0033 lists the exceptions).
 - Treat a public parameter as permanent once released. Discuss before adding one.
 
 ## Styling
@@ -102,7 +112,8 @@ Emblazor owns behavior and structure. The theme owns the look.
 
 - **Slots.** Every element a consumer might want to style is a named slot on the component's classes record (`GridClasses.Root`, `.Header`, `.Row`, `.Cell`, `.Editor`, ...). Render slot classes through a single helper that merges the theme's classes, the instance's `Classes` and `Class`. Instance classes are added, never replacing the theme's.
 - **State as data attributes.** Editing, invalid, selected, disabled, open, pending and similar states are `data-` attributes (`data-state="editing"`, `data-invalid`). Never express state by switching theme classes in component code. Themes can map state to classes only through their own selectors or variants.
-- **Structural CSS vs. visual CSS.** `emblazor.css` may contain only what behavior requires (positioning for popovers, the editing overlay, visually hidden helpers) plus the Default theme's tokens and styles. Structural rules must not set colors, fonts, radii or spacing that would fight a framework theme.
+- **Structural CSS vs. visual CSS.** `emblazor.css` may contain only what behavior requires (positioning for popovers, the editing overlay, visually hidden helpers); the Default theme's tokens and styles are in `themes/default.css` (ADR 0032). Structural rules must not set colors, fonts, radii or spacing that would fight a framework theme.
+- **Vocabulary.** Slot names, state attributes and theme hooks follow ADR 0031.
 - **Tokens.** The Default theme uses `--e-*` custom properties. Framework themes map those to the framework's own variables rather than defining new colors.
 - **Built-in themes:** Default, Bootstrap, Tailwind, Shadcn. A new slot must be filled in by every built-in theme in the same PR.
 - **Tailwind class manifest.** Tailwind can't see classes inside our assembly, so the package ships a generated manifest of every class used by the Tailwind and Shadcn themes, for consumers to reference with `@source`. Generate it from the theme definitions during build; never hand-edit it. A test fails if any theme class is missing from it.
@@ -147,22 +158,22 @@ Rules:
 
 ```bash
 dotnet build -warnaserror
-dotnet test tests/Emblazor.Tests
+dotnet test --project tests/Emblazor.Tests
 node --test "tests/Emblazor.ScriptTests/*.test.mjs"   # requires Node 22 or later
-dotnet test tests/Emblazor.IntegrationTests
-dotnet test tests/Emblazor.BrowserTests   # requires: pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install
+dotnet test --project tests/Emblazor.IntegrationTests
+dotnet test --project tests/Emblazor.BrowserTests   # requires: pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install
 ```
 
 ## Adding a component
 
-1. Check the README roadmap and invariants. If the component needs something the invariants forbid, stop and write an ADR first.
+1. Check the component's issue on the [project board](https://github.com/users/lucashutyler/projects/1) and the invariants. If the component needs something the invariants forbid, stop and write an ADR first.
 2. Build the HTML-only version first and test its markup with bUnit.
 3. Add server actions through the shared action pipeline. Don't create a one-off POST mechanism.
 4. Add the client enhancement module in `wwwroot/components/`.
 5. Define the component's classes record and fill every slot in all built-in themes. Expose state as `data-` attributes.
-6. Add a page to the Default sample that exercises every parameter and event, and the same component to the Bootstrap, Tailwind and Shadcn samples. Check that it looks right in each, in light and dark mode.
+6. Add a page to the Default sample that exercises every parameter and event. Its theme switcher shows the page in all four themes: check that it looks right in each, in light and dark mode. The Bootstrap, Tailwind and Shadcn samples show how to integrate a framework, not every component, so add to them only when the component needs something from the integration. Then rewrite `docs/components` by running the integration tests with `EMBLAZOR_UPDATE_DOCS=1`.
 7. Add integration tests for each action and browser tests for the client behavior.
-8. Tick the item in the README roadmap.
+8. List the component in the README under "What's in the box".
 
 ## Working style
 

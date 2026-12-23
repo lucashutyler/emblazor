@@ -133,7 +133,7 @@ public sealed class AppShellTests(SampleServer server)
     [Fact]
     public async Task Without_javascript_the_drawer_opens_and_closes_through_the_platform_alone()
     {
-        var context = await server.Browser!.NewContextAsync(new() { BaseURL = server.BaseAddress.ToString(), JavaScriptEnabled = false, ViewportSize = new() { Width = 390, Height = 800 } });
+        var context = await server.NewContextAsync(new() { JavaScriptEnabled = false, ViewportSize = new() { Width = 390, Height = 800 } });
         var page = await context.NewPageAsync();
         await page.GotoAsync(Preview);
 
@@ -154,7 +154,8 @@ public sealed class AppShellTests(SampleServer server)
     {
         var page = await server.OpenAsync(Preview);
 
-        await page.Keyboard.PressAsync("Tab");
+        // WebKit follows Safari, where Tab passes over links unless Option is held.
+        await page.Keyboard.PressAsync(TestBrowser.Name == BrowserType.Webkit ? "Alt+Tab" : "Tab");
         var skip = page.Locator("[data-e-shell-skip]");
         await Assertions.Expect(skip).ToBeFocusedAsync();
         Assert.True((await skip.BoundingBoxAsync())!.Width > 50);

@@ -1,0 +1,25 @@
+@page "/"
+@inject EmblazorToasts Toasts
+
+<EForm Model="Input" Name="smoke" OnValidSubmit="Greet">
+    <ETextField @bind-Value="Input.Name" />
+    <EButton Type="ButtonType.Submit">Greet</EButton>
+</EForm>
+
+@* Reads state that a new request doesn't rebuild, so the packaged analyzer has to report it. *@
+<EButton OnClick="Count">Count</EButton>
+
+@code {
+    private int count;
+
+    private Greeting Input { get; } = new();
+
+    private void Greet(FormSubmission submission) => Toasts.Success($"Hello, {Input.Name}!");
+
+    private void Count() => count++;
+
+    private sealed class Greeting
+    {
+        public string? Name { get; set; }
+    }
+}

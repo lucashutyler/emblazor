@@ -22,15 +22,17 @@
 | An edit that 5,000 formulas depend on | 100 ms | 7 ms |
 | Pasting 10,000 cells | 500 ms | 33 ms |
 | Parsing a CSV file of 100,000 rows | 1,000 ms | 31 ms |
+| Choosing a 20 MB CSV file until its first rows show | 1,000 ms | 53 ms |
 | Slowest save or heartbeat: sheet, document, deck | 250 ms | 24, 10, 52 ms |
 | Cells that exist as elements | 1,000 | 171 |
 | Slides drawn of 200 | 30 | 14 |
 | Memory for scripts and data: sheet, document, deck | 20 MB | 2, 3, 2 MB |
-| Scripts, uncompressed: sheet, document, deck | 320, 200, 280 KB | 294, 179, 251 KB |
+| Scripts, uncompressed: sheet, document, deck | 330, 205, 280 KB | 325, 202, 276 KB |
 
 Measured in December 2026 on an Apple silicon Mac, with the server on the same machine, so there is no network in
 these times. The script budgets were set from the first measurement, to catch growth; the others were chosen first.
-150 ms of a jump is the pause before rows are asked for.
+150 ms of a jump is the pause before rows are asked for. The sheet's and document's were raised
+when the toolbars and menus gained their keyboard behavior.
 
 ## What fails a build
 

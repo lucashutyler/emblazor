@@ -1,6 +1,5 @@
 @page "/components/toast"
 @attribute [Demo("Toast", DemoCategory.Feedback, Description = "Notifications raised from any server handler through the EmblazorToasts service. They survive redirects and appear even without JavaScript.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Levels" Snippet="levels"
@@ -28,15 +27,3 @@
         @* /snippet *@
     </DemoSection>
 </DemoPage>
-
-@code {
-    private async Task Many()
-    {
-        await Task.Delay(300);
-        Toasts.Info("Building 3 projects…", "Deploy started");
-        Toasts.Success("All 214 tests passed.", "Tests");
-        Toasts.Success("Live at emblazor.example.", "Deployed");
-    }
-
-    private static void Throw() => throw new InvalidOperationException("The deploy script exploded.");
-}

@@ -39,6 +39,7 @@ public partial class EFileUpload<TValue>
     /// </summary>
     [Parameter] public EventCallback<FileUpload> OnUpload { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public FileUploadClasses? Classes { get; set; }
 
     private protected override string ComponentName => "EFileUpload";
@@ -108,6 +109,12 @@ public partial class EFileUpload<TValue>
 
     private async Task HandleUploadAsync(EmblazorAction action)
     {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return;
+        }
+
         var files = FileRules.Posted(action.Form, InputName!);
         IReadOnlyList<string> errors = files.Count == 0
             ? [Strings.Required]

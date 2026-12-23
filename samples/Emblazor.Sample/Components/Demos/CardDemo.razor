@@ -1,13 +1,12 @@
 @page "/components/card"
 @attribute [Demo("Card", DemoCategory.Layout, Description = "A surface with a header, body and footer. With an Href the whole card is a link, and its title is the link's accessible name.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Parts" Description="Title, Description and Actions form the header; ChildContent is the body; Footer sits at the bottom." Snippet="parts">
         @* snippet:parts *@
-        <ECard Title="Team plan" Description="Billed yearly">
+        <ECard Title="Team plan" Description="Billed yearly" HeadingLevel="3">
             <Actions>
-                <EMenu Name="plan" AriaLabel="Plan options" Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">
+                <EMenu Name="plan" AriaLabel="Plan options" Variant="ButtonVariant.Ghost" Size="ESize.Small">
                     <Trigger>⋯</Trigger>
                     <ChildContent>
                         <EMenuItem Name="renew" OnClick="Renew">Renew now</EMenuItem>
@@ -19,8 +18,8 @@
                 <p>Up to 25 seats, priority support and single sign-on.</p>
             </ChildContent>
             <Footer>
-                <EButton Size="ButtonSize.Small">Upgrade</EButton>
-                <EButton Size="ButtonSize.Small" Variant="ButtonVariant.Ghost">Cancel</EButton>
+                <EButton Size="ESize.Small">Upgrade</EButton>
+                <EButton Size="ESize.Small" Variant="ButtonVariant.Ghost">Cancel</EButton>
             </Footer>
         </ECard>
         @* /snippet *@
@@ -44,7 +43,3 @@
 
     <DemoApi For="typeof(ECard)" />
 </DemoPage>
-
-@code {
-    private void Renew() => Toasts.Success("Renewed for another year.");
-}

@@ -1,0 +1,21 @@
+@page "/probe/add-another"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Add another probe</PageTitle>
+
+<EForm Model="Input" Name="add" OnValidSubmit="Add" ResetOnSuccess>
+    <ETextField @bind-Value="Input.Title" />
+    <EButton Type="ButtonType.Submit">Add</EButton>
+</EForm>
+
+@code {
+    private ItemInput Input { get; } = new();
+
+    private void Add() => Toasts.Success($"Added {Input.Title}");
+
+    public sealed class ItemInput
+    {
+        [Required]
+        public string? Title { get; set; }
+    }
+}

@@ -1,0 +1,113 @@
+@inherits EmblazorTestContext
+
+@code {
+    private bool _agree;
+
+    [Fact]
+    public void A_derived_theme_restyles_every_field_through_one_record()
+    {
+        var theme = EmblazorThemes.Default with { Field = EmblazorThemes.Default.Field with { Label = "acme-label", Input = "acme-input" } };
+
+        var rendered = Render(
+            @<EThemeProvider Theme="theme">
+                <ETextField Label="Name" />
+                <ENumericField TValue="int" Label="Age" />
+                <EDateField TValue="DateOnly" Label="Born" />
+                <ECheckbox @bind-Value="_agree" Label="Agree" />
+            </EThemeProvider>);
+
+        Assert.Equal(3, rendered.FindAll("label.acme-label").Count);
+        Assert.Equal(3, rendered.FindAll("input.acme-input").Count);
+        Assert.Equal(["e-checkbox"], rendered.Find("input[type=checkbox]").ClassList);
+    }
+
+    [Fact]
+    public void A_fields_own_slot_overrides_the_shared_one()
+    {
+        var theme = EmblazorThemes.Default with { TextField = EmblazorThemes.Default.TextField with { Label = "own" } };
+
+        var rendered = Render(@<EThemeProvider Theme="theme"><ETextField Label="Name" /></EThemeProvider>);
+
+        Assert.Equal(["own"], rendered.Find("label").ClassList);
+    }
+
+    [Fact]
+    public void Buttons_inside_components_follow_the_button_theme()
+    {
+        var theme = EmblazorThemes.Default with { Button = EmblazorThemes.Default.Button with { Root = "acme-btn" } };
+
+        var rendered = Render(
+            @<EThemeProvider Theme="theme">
+                <EGrid TItem="Row" Items="Rows" ItemKey="r => r.Id" Exportable="true">
+                    <EColumn Property="r => r.Id" />
+                    <ERowAction Name="open" Href="/rows/{0}" Danger />
+                </EGrid>
+            </EThemeProvider>);
+
+        Assert.Contains("acme-btn", rendered.Find("[data-e-export]").ClassList);
+        var action = rendered.Find("td a");
+        Assert.Contains("acme-btn", action.ClassList);
+        Assert.Contains("e-btn--ghost", action.ClassList);
+        Assert.Equal("danger", action.GetAttribute("data-variant"));
+    }
+
+    [Fact]
+    public void The_grids_empty_row_pagination_and_the_triggers_spinner_have_slots()
+    {
+        var empty = Render(
+            @<EGrid TItem="Row" Items="NoRows" ItemKey="r => r.Id"
+                    Classes="@(new GridClasses { EmptyRow = "my-empty" })">
+                <EColumn Property="r => r.Id" />
+            </EGrid>);
+        var paged = Render(
+            @<EGrid TItem="Row" Items="Rows" ItemKey="r => r.Id" PageSize="1" Name="paged"
+                    Classes="@(new GridClasses { Pagination = "my-pages" })">
+                <EColumn Property="r => r.Id" />
+            </EGrid>);
+        var button = Render(@<EButton Classes="@(new ButtonClasses { Spinner = "my-spin" })">Go</EButton>);
+        var menu = Render(@<EMenu Label="More" Classes="@(new MenuClasses { Spinner = "my-spin" })"></EMenu>);
+
+        Assert.Contains("my-empty", empty.Find("tr[data-e-empty]").ClassList);
+        Assert.Contains("my-pages", paged.Find("nav").ClassList);
+        Assert.Contains("my-spin", button.Find("[data-e-spinner]").ClassList);
+        Assert.Contains("my-spin", menu.Find("[data-e-spinner]").ClassList);
+    }
+
+    [Fact]
+    public void Child_components_take_their_own_classes()
+    {
+        var rendered = Render(
+            @<div>
+                <EAccordion>
+                    <EAccordionItem Title="One" Classes="@(new AccordionClasses { Title = "my-title" })">Body</EAccordionItem>
+                </EAccordion>
+                <ENavMenu>
+                    <ENavGroup Title="Group" Classes="@(new NavMenuClasses { GroupTrigger = "my-trigger" })">
+                        <ENavLink Href="/a" Classes="@(new NavMenuClasses { Link = "my-link" })">A</ENavLink>
+                    </ENavGroup>
+                </ENavMenu>
+                <EMenu Label="More">
+                    <EMenuItem Href="/a" Classes="@(new MenuClasses { Item = "my-item" })">A</EMenuItem>
+                </EMenu>
+            </div>);
+
+        Assert.NotNull(rendered.Find(".my-title"));
+        Assert.NotNull(rendered.Find("summary.my-trigger"));
+        Assert.NotNull(rendered.Find("a.my-link"));
+        Assert.NotNull(rendered.Find("a.my-item[data-e-menu-item]"));
+    }
+
+    [Fact]
+    public void Variant_slots_can_be_looked_up_by_variant()
+    {
+        Assert.Equal("e-btn--danger", EmblazorThemes.Default.Button.Variant(ButtonVariant.Danger));
+        Assert.Equal("e-btn--sm", EmblazorThemes.Default.Button.Size(ESize.Small));
+        Assert.Equal(EmblazorThemes.Default.Toast.Error, EmblazorThemes.Default.Toast.Level(EMessageLevel.Error));
+    }
+
+    private sealed record Row(int Id);
+
+    private static readonly IQueryable<Row> Rows = new[] { new Row(1), new Row(2) }.AsQueryable();
+
+    private static readonly IQueryable<Row> NoRows = Array.Empty<Row>().AsQueryable();
+}

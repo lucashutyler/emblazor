@@ -9,7 +9,7 @@ namespace Emblazor;
 /// </summary>
 public partial class EChart<TItem> : EmblazorComponentBase
 {
-    private const int Palette = 6;
+    private const int PaletteSize = 6;
 
     private readonly List<IChartSeries<TItem>> _series = [];
     private IReadOnlyList<TItem> _rows = [];
@@ -20,7 +20,7 @@ public partial class EChart<TItem> : EmblazorComponentBase
     [Parameter] public IEnumerable<TItem>? Items { get; set; }
 
     /// <summary>Bar (grouped when there are several series), line, area, pie or donut.</summary>
-    [Parameter] public ChartType Type { get; set; }
+    [Parameter] public EChartType Type { get; set; }
 
     /// <summary>The category of an item: the x-axis label, or the slice name of a pie.</summary>
     [Parameter, EditorRequired] public Func<TItem, string> Label { get; set; } = default!;
@@ -84,21 +84,24 @@ public partial class EChart<TItem> : EmblazorComponentBase
             return null;
         }
 
-        if (Type is ChartType.Pie or ChartType.Donut)
+        if (Type is EChartType.Pie or EChartType.Donut)
         {
-            return _values[0].Any(v => v > 0) ? new ChartPlot(Type, Height, _labels, [_values[0]], AxisFormat) : null;
+            return _values[0].Any(v => v > 0) ? new ChartPlot(Type, Height, _labels, [_values[0]], AxisFormat, Strings) : null;
         }
 
-        return new ChartPlot(Type, Height, _labels, _values, AxisFormat);
+        return new ChartPlot(Type, Height, _labels, _values, AxisFormat, Strings);
     }
 
     private static double Finite(double value) => double.IsFinite(value) ? value : 0;
 
     private string FormatValue(double value) => value.ToString(ValueFormat ?? "#,##0.##", CultureInfo.CurrentCulture);
 
-    private string ColorFor(int series) => _series[series].Color ?? PaletteColor(series);
+    // Palette colors come from the stylesheet by number, so a strict Content-Security-Policy needs no exception for them.
+    private static int Palette(int index) => index % PaletteSize + 1;
 
-    private static string PaletteColor(int index) => $"var(--e-chart-{index % Palette + 1})";
+    private int? PaletteSlot(int series) => _series[series].Color is null ? Palette(series) : null;
+
+    private string? SwatchStyle(int series) => _series[series].Color is { } color ? $"color: {color}" : null;
 
     private Dictionary<string, object> MarkAttributes(int category, int series, double? share = null)
     {
@@ -111,6 +114,7 @@ public partial class EChart<TItem> : EmblazorComponentBase
         return new()
         {
             ["data-e-mark"] = "",
+            ["role"] = "img",
             ["data-e-i"] = category,
             ["data-e-s"] = series,
             ["data-e-category"] = _labels[category],

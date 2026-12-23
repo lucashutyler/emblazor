@@ -93,7 +93,7 @@ public sealed class LiveSaveTests(SampleServer server)
         var first = await SpreadsheetPage.OpenAsync(server, editor: "Ada");
         var second = await first.OpenAnotherAsync("Grace");
         await first.Cell("A5").DblClickAsync();
-        await first.Page.WaitForTimeoutAsync(1500);
+        await Expect(second.Cell("A5")).ToHaveAttributeAsync("data-taken", "Ada", new() { Timeout = 15000 });
 
         await second.SelectAsync("A4", "A5");
         await second.Page.Keyboard.PressAsync("ControlOrMeta+x");
@@ -131,7 +131,7 @@ public sealed class LiveSaveTests(SampleServer server)
         var first = await SpreadsheetPage.OpenAsync(server, editor: "Ada");
         var second = await first.OpenAnotherAsync("Grace");
         await first.Page.Clock.InstallAsync();
-        await first.Page.GotoAsync(first.Page.Url);
+        await first.Page.GotoReadyAsync(first.Page.Url);
         await Expect(first.Cell("A1")).ToHaveTextAsync("Item 1");
         await first.Page.RouteAsync("**/probe/spreadsheet*", route => route.AbortAsync());
         await first.TypeAsync("B4", "old");
@@ -176,7 +176,7 @@ public sealed class LiveSaveTests(SampleServer server)
     {
         var tab = await SpreadsheetPage.OpenAsync(server);
         await tab.Page.Clock.InstallAsync();
-        await tab.Page.GotoAsync(tab.Page.Url);
+        await tab.Page.GotoReadyAsync(tab.Page.Url);
         await Expect(tab.Cell("A1")).ToHaveTextAsync("Item 1");
         await tab.Page.RouteAsync("**/probe/spreadsheet*", _ => Task.CompletedTask);
         await tab.TypeAsync("D2", "slow");
@@ -245,7 +245,7 @@ public sealed class LiveSaveTests(SampleServer server)
     {
         var tab = await SpreadsheetPage.OpenAsync(server);
         var address = new Uri(tab.Page.Url).PathAndQuery;
-        await tab.Page.GotoAsync("/probe");
+        await tab.Page.GotoReadyAsync("/probe");
         await tab.Page.EvaluateAsync("address => Blazor.navigateTo(address)", address);
         await Expect(tab.Cell("A1")).ToHaveTextAsync("Item 1");
 
@@ -253,7 +253,7 @@ public sealed class LiveSaveTests(SampleServer server)
         await tab.Page.EvaluateAsync("history.back()");
         await Expect(tab.Root).ToHaveCountAsync(0);
 
-        for (var i = 0; i < 50 && !Equals(tab.StoredCell("A1")!.Value, "Last words"); i++)
+        for (var i = 0; i < 150 && !Equals(tab.StoredCell("A1")!.Value, "Last words"); i++)
         {
             await tab.Page.WaitForTimeoutAsync(100);
         }

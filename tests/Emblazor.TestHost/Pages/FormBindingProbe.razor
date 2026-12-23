@@ -1,0 +1,18 @@
+@page "/probe/form-binding"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Form binding probe</PageTitle>
+
+<EForm Model="this" Name="members" OnValidSubmit="Submit">
+    <ETextField @bind-Value="_nickname" Name="nickname" />
+    <ENumericField @bind-Value="Age" Name="age" />
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+@code {
+    private string? _nickname;
+
+    private int Age { get; set; }
+
+    private void Submit() => Toasts.Success($"nickname='{_nickname}' age={Age}");
+}

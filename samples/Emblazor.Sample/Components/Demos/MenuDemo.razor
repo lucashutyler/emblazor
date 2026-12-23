@@ -1,12 +1,10 @@
 @page "/components/menu"
 @attribute [Demo("Menu", DemoCategory.Overlays, Description = "A dropdown menu of links and server actions on the Popover API, with full keyboard support. Without JavaScript it still opens, and its items are plain links and form posts.")]
-@inject EmblazorToasts Toasts
-@inject PeopleStore People
 
 <DemoPage>
     <DemoSection Title="Links" Description="Items with an Href are links. Labels and dividers group them." Snippet="links">
         @* snippet:links *@
-        <EMenu Text="Go to">
+        <EMenu Label="Go to">
             <EMenuLabel>Components</EMenuLabel>
             <EMenuItem Href="/components/button">Button</EMenuItem>
             <EMenuItem Href="/components/tooltip">Tooltip</EMenuItem>
@@ -19,7 +17,7 @@
 
     <DemoSection Title="Server actions" Description="Items with an OnClick run on the server through the menu's single form. Confirm asks first, Danger marks destructive items and Disabled items can't be chosen, not even by a crafted post." Snippet="actions">
         @* snippet:actions *@
-        <EMenu Name="document" Text="Document" Variant="ButtonVariant.Primary">
+        <EMenu Name="document" Label="Document" Variant="ButtonVariant.Primary">
             <EMenuItem Name="publish" OnClick="Publish">Publish</EMenuItem>
             <EMenuItem Name="duplicate" OnClick="Duplicate">Duplicate</EMenuItem>
             <EMenuItem Name="lock" OnClick="Lock" Disabled>Lock (needs admin)</EMenuItem>
@@ -32,7 +30,7 @@
     <DemoSection Title="Custom trigger" Description="Trigger replaces the button's content, here with an icon. Give it an AriaLabel; Variant and Size style the button." Snippet="trigger">
         @* snippet:trigger *@
         <div class="demo-row">
-            <EMenu AriaLabel="More options" Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">
+            <EMenu AriaLabel="More options" Variant="ButtonVariant.Ghost" Size="ESize.Small">
                 <Trigger>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
                 </Trigger>
@@ -41,7 +39,10 @@
                     <EMenuItem Href="/components/menu#server-actions">Jump to actions</EMenuItem>
                 </ChildContent>
             </EMenu>
-            <EMenu Text="Small secondary" Variant="ButtonVariant.Secondary" Size="ButtonSize.Small">
+            <EMenu Label="Small secondary" Variant="ButtonVariant.Secondary" Size="ESize.Small">
+                <EMenuItem Href="/components/button">Buttons</EMenuItem>
+            </EMenu>
+            <EMenu Label="Disabled" Disabled>
                 <EMenuItem Href="/components/button">Buttons</EMenuItem>
             </EMenu>
         </div>
@@ -55,7 +56,7 @@
             {
                 <div class="demo-row">
                     <span>@person.Name</span>
-                    <EMenu Name="@($"person-{person.Id}")" Text="Actions" Size="ButtonSize.Small">
+                    <EMenu Name="@($"person-{person.Id}")" Label="Actions" Size="ESize.Small">
                         <EMenuItem Href="@($"/components/card?person={person.Id}")">View</EMenuItem>
                         <EMenuItem Name="email" OnClick="() => Email(person.Id)">Send a welcome email</EMenuItem>
                     </EMenu>
@@ -70,19 +71,3 @@
     <DemoApi For="typeof(EMenuLabel)" />
     <DemoApi For="typeof(EMenuDivider)" />
 </DemoPage>
-
-@code {
-    private async Task Publish()
-    {
-        await Task.Delay(400);
-        Toasts.Success("Published.");
-    }
-
-    private void Duplicate() => Toasts.Info("Duplicated.");
-
-    private void Lock() => Toasts.Warning("Locked.");
-
-    private void Delete() => Toasts.Success("Deleted.", "Done");
-
-    private void Email(int id) => Toasts.Success($"Sent a welcome email to {People.Find(id)?.Name ?? "nobody"}.");
-}

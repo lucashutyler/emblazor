@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using System.Globalization;
 using System.Text;
 using static Microsoft.Playwright.Assertions;
 
@@ -112,59 +114,29 @@ public sealed class ClipboardCorpusTests(SampleServer server)
         Assert.Equal("First paragraph.|Second paragraph.", PresentationPage.TextOf((await deck.SavedAsync())[2].Elements[0]));
     }
 
-    [Theory]
-    [InlineData("a-picture.csv", "/probe/spreadsheet")]
-    [InlineData("cut-short.json", "/probe/spreadsheet")]
-    [InlineData("another-tool.json", "/probe/spreadsheet")]
-    [InlineData("a-picture.csv", "/probe/document")]
-    [InlineData("cut-short.json", "/probe/presentation")]
-    [InlineData("another-tool.json", "/probe/presentation")]
-    public async Task A_damaged_file_changes_nothing_and_says_so(string name, string path)
+    [Fact]
+    public async Task What_is_copied_from_a_slide_lands_in_the_other_tools()
     {
-        var content = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "files", name), TestContext.Current.CancellationToken);
+        var deck = await PresentationPage.OpenAsync(server);
+        await deck.SavedAsync();
+        await deck.Element("body").ClickAsync();
+        var copied = await CopyAsync(deck.Page);
 
-        var root = await OpenFileAsync(path, name, content);
+        var document = await DocumentPage.OpenAsync(server);
+        await document.SavedAsync();
+        await DropAsync(document.Block("Second paragraph."), copied);
+        await Expect(document.Block("Body text")).ToHaveCountAsync(1);
+        await document.SavedAsync();
 
-        await Expect(root.Locator("[data-e-slot=notice]")).ToContainTextAsync("couldn't be read");
-        await Expect(root).ToHaveAttributeAsync("data-state", "saved");
+        var sheet = await SpreadsheetPage.OpenAsync(server);
+        await sheet.SavedAsync();
+        await DropAsync(sheet.Cell("E5"), copied);
+        await Expect(sheet.Cell("E5")).ToHaveTextAsync("Body text");
+        await sheet.SavedAsync();
+        Assert.Equal("Body text", sheet.StoredCell("E5")!.Value);
     }
 
-    [Theory]
-    [InlineData("/probe/spreadsheet", 101)]
-    [InlineData("/probe/document", 11)]
-    [InlineData("/probe/presentation", 11)]
-    public async Task An_oversized_file_is_not_opened(string path, int megabytes)
-    {
-        var root = await OpenFileAsync(path, "huge.csv", [], megabytes);
-
-        await Expect(root.Locator("[data-e-slot=notice]")).ToContainTextAsync("too large to open");
-        await Expect(root).ToHaveAttributeAsync("data-state", "saved");
-    }
-
-    private async Task<ILocator> OpenFileAsync(string path, string name, byte[] content, int megabytes = 0)
-    {
-        var page = await server.OpenAsync("/probe");
-        await page.GotoAsync($"{path}?doc={Guid.NewGuid():N}");
-        var root = page.Locator("[data-e-document]");
-        await Expect(root).ToHaveAttributeAsync("data-state", "saved");
-        await page.ClickAsync(path.EndsWith("presentation", StringComparison.Ordinal) ? "[data-e-menu-button=slide]" : "[data-e-menu-button=file]");
-        // The file is made in the page, so a large one doesn't have to travel through Playwright.
-        await page.EvaluateAsync("""
-            ([name, content, megabytes]) => {
-                HTMLInputElement.prototype.click = function () {
-                    const bytes = megabytes ? new Uint8Array(megabytes * 1024 * 1024) : Uint8Array.from(atob(content), c => c.charCodeAt(0));
-                    const data = new DataTransfer();
-                    data.items.add(new File([bytes], name));
-                    this.files = data.files;
-                    this.dispatchEvent(new Event('change', { bubbles: true }));
-                };
-            }
-            """, new object[] { name, Convert.ToBase64String(content), megabytes });
-        await page.GetByRole(AriaRole.Menuitem, new() { NameRegex = new("^Open a") }).ClickAsync();
-        return root;
-    }
-
-    private static Task<string[]> CopyAsync(IPage page) => page.EvaluateAsync<string[]>("""
+    internal static Task<string[]> CopyAsync(IPage page) => page.EvaluateAsync<string[]>("""
         () => {
             const data = new DataTransfer();
             document.activeElement.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }));
@@ -172,7 +144,7 @@ public sealed class ClipboardCorpusTests(SampleServer server)
         }
         """);
 
-    private static Task DropAsync(ILocator target, string[] copied) => target.EvaluateAsync("""
+    internal static Task DropAsync(ILocator target, string[] copied) => target.EvaluateAsync("""
         (element, [text, html]) => {
             const { left, top, width, height } = element.getBoundingClientRect();
             const data = new DataTransfer();
@@ -211,8 +183,14 @@ public sealed class ClipboardCorpusTests(SampleServer server)
             return;
         }
 
-        Assert.Equal(File.ReadAllText(Path.Combine(Fixtures, tool, $"{source}.expected")), actual);
+        var expected = File.ReadAllText(Path.Combine(Fixtures, tool, $"{source}.expected"));
+        Assert.Equal(Measured(expected), Measured(actual));
     }
+
+    // A text box is as tall as its text is drawn, and fonts differ by a pixel between engines.
+    private static string Measured(string description) => TestBrowser.IsChromium
+        ? description
+        : Regex.Replace(description, @"(?<=^Text \d+x)\d+", height => $"{(int)Math.Round(int.Parse(height.Value, CultureInfo.InvariantCulture) / 5.0) * 5}", RegexOptions.Multiline);
 
     private static string Describe(Workbook workbook)
     {
@@ -234,7 +212,7 @@ public sealed class ClipboardCorpusTests(SampleServer server)
         return lines.ToString();
     }
 
-    private static string Describe(DocumentBlock block)
+    internal static string Describe(DocumentBlock block)
     {
         var facts = new List<string> { block.Kind.ToString() };
         facts.AddRange(new[] { block.Level?.ToString(), block.List?.ToString(), block.Checked is { } done ? done ? "done" : "to do" : null, block.Align?.ToString() }.OfType<string>());
@@ -252,7 +230,7 @@ public sealed class ClipboardCorpusTests(SampleServer server)
         string.Concat(runs?.Select(run => Json(run with { Text = "" }) is { Length: > 0 } marks ? $"[{run.Text} {marks}]" : run.Text) ?? []).Replace("\n", "\\n", StringComparison.Ordinal);
 
     /// <summary>The properties that are set, as "bold align:right".</summary>
-    private static string Json(object? value) => value is null ? "" : string.Join(' ', value.GetType().GetProperties()
+    internal static string Json(object? value) => value is null ? "" : string.Join(' ', value.GetType().GetProperties()
         .Select(property => (property.Name, Value: property.GetValue(value)))
         .Where(property => property.Value is not (null or false or ""))
         .Select(property => property.Value is true ? property.Name.ToLowerInvariant() : $"{property.Name.ToLowerInvariant()}:{property.Value}"));

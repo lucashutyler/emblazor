@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using Emblazor.Binding;
@@ -25,6 +26,26 @@ internal static class GridExpressions
         return body == expression.Body ? expression : Expression.Lambda(body, expression.Parameters);
     }
 
+    /// <summary>
+    /// Whether the query returns rows in the same order every time: it sorts, or it reads a collection in memory.
+    /// </summary>
+    public static bool HasStableOrder(IQueryable source)
+    {
+        var expression = source.Expression;
+        while (expression is MethodCallExpression { Arguments.Count: > 0 } call)
+        {
+            if (call.Method.DeclaringType == typeof(Queryable) && call.Method.Name is nameof(Queryable.OrderBy) or nameof(Queryable.OrderByDescending) or "Order" or "OrderDescending")
+            {
+                return true;
+            }
+
+            expression = call.Arguments[0];
+        }
+
+        return expression is ConstantExpression { Value: { } root } && root.GetType() is { IsGenericType: true } type
+            && type.GetGenericTypeDefinition() == typeof(EnumerableQuery<>);
+    }
+
     public static IQueryable<TItem> Sort<TItem>(IQueryable<TItem> source, LambdaExpression key, bool descending, bool thenBy)
     {
         var method = (thenBy, descending) switch
@@ -40,10 +61,11 @@ internal static class GridExpressions
     }
 
     /// <summary>
-    /// Text matches case-insensitively anywhere in the value. Enums match on their display names, booleans on
-    /// yes/no, and every other type on an exact value; a term that doesn't convert matches nothing.
+    /// Text matches case-insensitively anywhere in the value, as do an enum's display name and a boolean's yes/no.
+    /// Numbers and dates match the values the term names (see <see cref="GridFilterTerm"/>), every other type one
+    /// exact value; a term that isn't a value of the type matches nothing.
     /// </summary>
-    public static IQueryable<TItem> Filter<TItem>(IQueryable<TItem> source, LambdaExpression value, string term, EmblazorStrings strings)
+    public static IQueryable<TItem> Filter<TItem>(IQueryable<TItem> source, LambdaExpression value, string term, EmblazorStrings strings, string? format = null)
     {
         var body = value.Body;
         var type = Nullable.GetUnderlyingType(body.Type) ?? body.Type;
@@ -52,11 +74,23 @@ internal static class GridExpressions
             _ when type == typeof(string) => TextContains(body, term),
             { IsEnum: true } => EnumMatches(body, type, term),
             _ when type == typeof(bool) => BoolMatches(body, term, strings),
+            _ when GridFilterTerm.Parse(term, type, format) is { } ranges => InRanges(body, ranges),
             _ => ValueEquals(body, type, term),
         };
 
         return source.Where(Expression.Lambda<Func<TItem, bool>>(predicate, value.Parameters));
     }
+
+    private static Expression InRanges(Expression body, IReadOnlyList<GridFilterTerm.Range> ranges) =>
+        ranges.Aggregate((Expression)Expression.Constant(false), (matches, range) =>
+        {
+            var low = ParameterOfType(range.Low, body.Type);
+            var high = ParameterOfType(range.High, body.Type);
+            var inRange = Expression.AndAlso(
+                Expression.GreaterThanOrEqual(body, low),
+                range.IncludesHigh ? Expression.LessThanOrEqual(body, high) : Expression.LessThan(body, high));
+            return matches is ConstantExpression ? inRange : Expression.OrElse(matches, inRange);
+        });
 
     private static Expression TextContains(Expression body, string term) =>
         Expression.AndAlso(
@@ -84,22 +118,43 @@ internal static class GridExpressions
 
     private static Expression BoolMatches(Expression body, string term, EmblazorStrings strings)
     {
-        bool? wanted = term switch
+        var yes = strings.Yes.Contains(term, StringComparison.CurrentCultureIgnoreCase) || term.Equals("true", StringComparison.OrdinalIgnoreCase);
+        var no = strings.No.Contains(term, StringComparison.CurrentCultureIgnoreCase) || term.Equals("false", StringComparison.OrdinalIgnoreCase);
+        Expression matches = Expression.Constant(false);
+        if (yes)
         {
-            _ when strings.Yes.StartsWith(term, StringComparison.CurrentCultureIgnoreCase) || term.Equals("true", StringComparison.OrdinalIgnoreCase) => true,
-            _ when strings.No.StartsWith(term, StringComparison.CurrentCultureIgnoreCase) || term.Equals("false", StringComparison.OrdinalIgnoreCase) => false,
-            _ => null,
-        };
+            matches = Expression.Equal(body, ParameterOfType(true, body.Type));
+        }
 
-        return wanted is null
-            ? Expression.Constant(false)
-            : Expression.Equal(body, ParameterOfType(wanted.Value, body.Type));
+        if (no)
+        {
+            var isNo = Expression.Equal(body, ParameterOfType(false, body.Type));
+            matches = yes ? Expression.OrElse(matches, isNo) : isNo;
+        }
+
+        return matches;
     }
 
     private static Expression ValueEquals(Expression body, Type type, string term) =>
-        ValueConverter.TryConvert(term, type, out var converted) && converted is not null
-            ? Expression.Equal(body, ParameterOfType(converted, body.Type))
+        ParseExact(type, term) is { } value
+            ? Expression.Equal(body, ParameterOfType(value, body.Type))
             : Expression.Constant(false);
+
+    private static object? ParseExact(Type type, string term)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        if (type == typeof(TimeOnly))
+        {
+            return TimeOnly.TryParse(term, culture, out var time) ? time : null;
+        }
+
+        if (type == typeof(TimeSpan))
+        {
+            return TimeSpan.TryParse(term, culture, out var span) ? span : null;
+        }
+
+        return ValueConverter.TryConvert(term, type, out var value) ? value : null;
+    }
 
     private static Expression Parameter(string value) => ParameterOfType(value, typeof(string));
 

@@ -1,5 +1,8 @@
 import { actionForm, sendAction } from '../core/action.js';
-import { setFlag } from '../core/dom.js';
+import { announce } from '../core/announce.js';
+import { setFlag, strings } from '../core/dom.js';
+import { fill } from '../core/format.js';
+import { latestWins } from '../core/latest.js';
 import { parseElement } from '../core/morph.js';
 
 const TYPEAHEAD_RESET = 700;
@@ -13,11 +16,13 @@ export function init(tree) {
     const selectable = tree.hasAttribute('data-e-selection');
     let typed = '';
     let typedAt = 0;
+    const queue = latestWins();
+    let confirmed = null;
 
     const items = scope => [...scope.querySelectorAll('[role="treeitem"]')];
     const branchOf = item => item.querySelector(':scope > details');
     const rowOf = item => item.querySelector(':scope > [data-e-row], :scope > details > [data-e-row]');
-    const inputOf = item => rowOf(item)?.querySelector('[data-e-select]');
+    const inputOf = item => item.querySelector(':scope > [data-e-select]');
     const parentOf = item => {
         const parent = item.parentElement.closest('[role="treeitem"]');
         return parent && tree.contains(parent) ? parent : null;
@@ -35,11 +40,43 @@ export function init(tree) {
         });
     }
 
+    // The tree roles promise arrow keys and typeahead, so they appear only once this module provides them.
+    function addTreeRoles(scope) {
+        tree.setAttribute('role', 'tree');
+        if (tree.dataset.eSelection === 'multiple') {
+            tree.setAttribute('aria-multiselectable', 'true');
+        }
+        for (const group of [...(scope.matches('[data-e-group]') ? [scope] : []), ...scope.querySelectorAll('[data-e-group]')]) {
+            group.setAttribute('role', 'group');
+        }
+        for (const placeholder of scope.querySelectorAll('[data-e-placeholder] > li')) {
+            placeholder.setAttribute('role', 'none');
+        }
+        for (const item of scope.querySelectorAll('[data-e-node]')) {
+            item.setAttribute('role', 'treeitem');
+            item.setAttribute('aria-level', item.dataset.eLevel);
+            const branch = branchOf(item);
+            if (branch && !item.hasAttribute('data-e-empty')) {
+                item.setAttribute('aria-expanded', String(branch.open));
+            }
+            const input = selectable ? inputOf(item) : null;
+            if (input) {
+                item.setAttribute('aria-selected', String(input.checked));
+            }
+        }
+    }
+
     function prepare(scope) {
+        addTreeRoles(scope);
         for (const control of scope.querySelectorAll('summary[data-e-row], [data-e-select], [data-e-load]')) {
             control.tabIndex = -1;
         }
         for (const item of items(scope)) {
+            // Enter follows a row's first link, so it needs no tab stop of its own.
+            const link = rowOf(item)?.querySelector('a[href]:not([data-e-load])');
+            if (link) {
+                link.tabIndex = -1;
+            }
             if (!item.hasAttribute('tabindex')) {
                 item.tabIndex = -1;
             }
@@ -110,8 +147,12 @@ export function init(tree) {
 
         prepare(group);
         placeholder.replaceWith(group);
+        globalThis.__emblazor?.settle(group);
         item.removeAttribute('data-e-lazy');
-        if (!group.querySelector('[role="treeitem"]')) {
+        const loaded = group.querySelectorAll(':scope > [role="treeitem"]').length;
+        const { oneItemLoaded, itemsLoaded, culture } = strings();
+        announce(loaded === 1 ? oneItemLoaded : fill(itemsLoaded, culture, loaded));
+        if (loaded === 0) {
             item.setAttribute('data-e-empty', '');
             item.removeAttribute('aria-expanded');
             rowOf(item).querySelector('[data-e-toggle]').textContent = '';
@@ -152,23 +193,31 @@ export function init(tree) {
         }
     }
 
-    async function onChange(event) {
+    const selectedKeys = () => selectInputs().filter(input => input.checked).map(input => input.value);
+
+    function onChange(event) {
         if (!event.target.matches?.('[data-e-select]') || !tree.contains(event.target)) {
             return;
         }
-        // Items still carry the selection as last shown, which is what a failed report restores.
-        const previous = new Set(selectInputs().filter(input => input.closest('[role="treeitem"]').getAttribute('aria-selected') === 'true'));
+        // Items still carry the selection as last shown, which is what the server has before the first report.
+        const shown = selectInputs().filter(input => input.closest('[role="treeitem"]').getAttribute('aria-selected') === 'true');
+        confirmed ??= new Set(shown.map(input => input.value));
         showSelection();
         if (!form || !tree.hasAttribute('data-e-report-selection')) {
             return;
         }
-        const result = await sendAction(form, { 'e.action': 'select' }, { optimistic: true });
-        if (!result.ok) {
-            for (const input of selectInputs()) {
-                input.checked = previous.has(input);
+        queue(async superseded => {
+            const keys = selectedKeys();
+            const result = await sendAction(form, { 'e.action': 'select' }, { optimistic: true });
+            if (result.ok) {
+                confirmed = new Set(keys);
+            } else if (!superseded() && confirmed) {
+                for (const input of selectInputs()) {
+                    input.checked = confirmed.has(input.value);
+                }
+                showSelection();
             }
-            showSelection();
-        }
+        });
     }
 
     // ── Keyboard and pointer ──
@@ -204,7 +253,10 @@ export function init(tree) {
         const visible = visibleItems();
         const index = visible.indexOf(item);
         const branch = branchOf(item);
-        switch (event.key) {
+        // Right opens a branch and Left closes it where text runs left to right, and the other way round where it doesn't.
+        const rtl = getComputedStyle(tree).direction === 'rtl';
+        const key = rtl ? { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[event.key] ?? event.key : event.key;
+        switch (key) {
             case 'ArrowDown':
                 if (visible[index + 1]) {
                     focusItem(visible[index + 1]);
@@ -238,7 +290,15 @@ export function init(tree) {
             case 'End':
                 focusItem(visible.at(-1));
                 break;
-            case 'Enter':
+            case 'Enter': {
+                const link = rowOf(item)?.querySelector('a[href]:not([data-e-load])');
+                if (link) {
+                    link.click();
+                } else {
+                    activate(item);
+                }
+                break;
+            }
             case ' ':
                 activate(item);
                 break;
@@ -295,6 +355,7 @@ export function init(tree) {
     tree.addEventListener('focusout', onFocusOut);
     return {
         update() {
+            confirmed = null;
             prepare(tree);
             ensureTabStop();
         },

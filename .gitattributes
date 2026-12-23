@@ -1,2 +1,6 @@
+# .editorconfig asks for LF, so check out LF everywhere.
+* text=auto eol=lf
+*.png binary
+
 # Clipboard and file payloads are kept to the byte, line endings included.
 tests/Emblazor.BrowserTests/Fixtures/** -text

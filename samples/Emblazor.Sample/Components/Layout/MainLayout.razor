@@ -4,7 +4,7 @@
 <GalleryHeader HasSidebar />
 <div class="gallery-shell">
     <aside class="gallery-sidebar" id="gallery-nav" popover>
-        <nav aria-label="Components">
+        <nav aria-label="Component pages">
             <div class="gallery-nav__group">
                 <a class="gallery-nav__link" href="@DemoCatalog.KitchenSinkRoute"
                    aria-current="@(CurrentPath == DemoCatalog.KitchenSinkRoute ? "page" : null)">Kitchen sink</a>
@@ -25,7 +25,7 @@
             }
         </nav>
     </aside>
-    <main class="gallery-main" id="main">
+    <main class="gallery-main" id="main" aria-label="Gallery content">
         <StaticPreviewNotice />
         @Body
         <GalleryFooter />

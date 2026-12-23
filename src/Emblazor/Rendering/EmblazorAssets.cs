@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Emblazor.Actions;
 using Emblazor.Theming;
@@ -6,9 +7,11 @@ using Microsoft.Extensions.Options;
 namespace Emblazor.Rendering;
 
 /// <summary>
-/// Emitted by every component; only the first one on a page renders anything. It links the stylesheet and
+/// Emitted by every component. The first one on a page links the stylesheets and
 /// runtime (so consumers add no tags), the themed templates the runtime clones for toasts and confirmations,
-/// and the toast region, including toasts carried across a redirect.
+/// and the toast region, including toasts carried across a redirect. These take that first component's theme;
+/// a later one only links the stylesheets of a theme not seen yet. All of it is phrasing content outside the
+/// templates, so that a component inside a paragraph doesn't end it.
 /// </summary>
 internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
 {
@@ -16,6 +19,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
     internal const string Script = "_content/Emblazor/emblazor.js";
 
     private bool _owner;
+    private IReadOnlyList<string> _stylesheets = [];
     private IReadOnlyList<EmblazorToast> _carried = [];
 
     [Inject] private EmblazorToasts Toasts { get; set; } = default!;
@@ -26,7 +30,14 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
-        if (IsActionRequest || PageRequest.IsRegionQuery || PageRequest.AssetsRendered)
+        if (IsActionRequest || PageRequest.IsRegionQuery)
+        {
+            return;
+        }
+
+        // A subtree under its own EThemeProvider brings stylesheets the first component on the page didn't.
+        _stylesheets = [.. Theme.Stylesheets.Where(PageRequest.LinkedStylesheets.Add)];
+        if (PageRequest.AssetsRendered)
         {
             return;
         }
@@ -49,6 +60,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
     {
         if (!_owner)
         {
+            BuildStylesheets(builder);
             return;
         }
 
@@ -58,14 +70,9 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.AddAttribute(3, "data-e-asset", "core");
         builder.CloseElement();
 
-        if (Theme.Stylesheet is { } themeStylesheet)
-        {
-            builder.OpenElement(10, "link");
-            builder.AddAttribute(11, "rel", "stylesheet");
-            builder.AddAttribute(12, "href", Assets[themeStylesheet]);
-            builder.AddAttribute(13, "data-e-asset", "theme");
-            builder.CloseElement();
-        }
+        builder.OpenRegion(10);
+        BuildStylesheets(builder);
+        builder.CloseRegion();
 
         builder.OpenElement(20, "script");
         builder.AddAttribute(21, "type", "module");
@@ -83,7 +90,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         BuildConfirm(builder);
         builder.CloseElement();
 
-        builder.OpenElement(50, "div");
+        builder.OpenElement(50, "span");
         builder.AddAttribute(51, "class", Theme.Toast.Region);
         builder.AddAttribute(52, "data-e-toasts");
         builder.AddAttribute(53, "role", "region");
@@ -91,6 +98,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.AddAttribute(55, "aria-live", "polite");
         builder.AddAttribute(56, "data-e-strings", ClientStrings());
         builder.AddAttribute(57, "data-e-static-preview", Options.Value.StaticPreview);
+        builder.AddAttribute(58, "data-e-cookie-path", HttpContext is null ? null : EmblazorToasts.CookiePath(HttpContext));
         foreach (var toast in _carried.Concat(Toasts.Pending))
         {
             BuildToast(builder, toast);
@@ -99,13 +107,25 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.CloseElement();
     }
 
+    private void BuildStylesheets(RenderTreeBuilder builder)
+    {
+        foreach (var stylesheet in _stylesheets)
+        {
+            builder.OpenElement(0, "link");
+            builder.AddAttribute(1, "rel", "stylesheet");
+            builder.AddAttribute(2, "href", Assets[stylesheet]);
+            builder.AddAttribute(3, "data-e-asset", "theme");
+            builder.CloseElement();
+        }
+    }
+
     private void BuildToast(RenderTreeBuilder builder, EmblazorToast? toast)
     {
         var classes = Theme.Toast;
         builder.OpenRegion(100);
-        builder.OpenElement(0, "div");
+        builder.OpenElement(0, "span");
         builder.AddAttribute(1, "class", Css.Join(classes.Root, toast is null ? null : classes.Level(toast.Level)));
-        builder.AddAttribute(2, "role", toast?.Level == ToastLevel.Error ? "alert" : "status");
+        builder.AddAttribute(2, "role", toast?.Level == EMessageLevel.Error ? "alert" : "status");
         builder.AddAttribute(3, "data-e-toast");
         builder.AddAttribute(4, "data-level", toast?.Level.ToString().ToLowerInvariant());
         builder.AddAttribute(5, "data-e-level-classes", JsonSerializer.Serialize(new Dictionary<string, string?>
@@ -116,11 +136,11 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
             ["error"] = classes.Error,
         }));
 
-        builder.OpenElement(10, "div");
+        builder.OpenElement(10, "span");
         builder.AddAttribute(11, "class", classes.Content);
 
-        builder.OpenElement(20, "div");
-        builder.AddAttribute(21, "class", classes.Message);
+        builder.OpenElement(20, "span");
+        builder.AddAttribute(21, "class", classes.Description);
         builder.OpenElement(22, "strong");
         builder.AddAttribute(23, "class", classes.Title);
         builder.AddAttribute(24, "data-e-slot", "title");
@@ -161,7 +181,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
 
         builder.OpenElement(10, "form");
         builder.AddAttribute(11, "method", "dialog");
-        builder.AddAttribute(12, "class", dialog.Content);
+        builder.AddAttribute(12, "class", dialog.Panel);
 
         builder.OpenElement(20, "div");
         builder.AddAttribute(21, "class", dialog.Header);
@@ -190,7 +210,6 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.AddAttribute(43, "class", ButtonClass(ButtonVariant.Primary));
         builder.AddAttribute(44, "data-e-danger-class", ButtonClass(ButtonVariant.Danger));
         builder.AddAttribute(45, "data-e-slot", "confirm");
-        builder.AddAttribute(46, "autofocus", true);
         builder.AddContent(47, Strings.Confirm);
         builder.CloseElement();
         builder.CloseElement();
@@ -220,6 +239,26 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         tooManyFiles = Strings.TooManyFiles,
         fileTypeNotAllowed = Strings.FileTypeNotAllowed,
         removeFile = Strings.RemoveFile,
+        fileAdded = Strings.FileAdded,
+        fileRemoved = Strings.FileRemoved,
+        saved = Strings.Saved,
+        oneResult = Strings.OneResult,
+        resultCount = Strings.ResultCount,
+        uploaded = Strings.Uploaded,
+        rowRemoved = Strings.RowRemoved,
+        itemsLoaded = Strings.ItemsLoaded,
+        oneItemLoaded = Strings.OneItemLoaded,
+        sizeUnits = new[] { Strings.Bytes, Strings.Kilobytes, Strings.Megabytes, Strings.Gigabytes, Strings.Terabytes },
+        required = Strings.Required,
+        invalidValue = Strings.InvalidValue,
+        minimumValue = Strings.MinimumValue,
+        maximumValue = Strings.MaximumValue,
+        stepValue = Strings.StepValue,
+        earliestValue = Strings.EarliestValue,
+        latestValue = Strings.LatestValue,
+        tooShort = Strings.TooShort,
+        tooLong = Strings.TooLong,
+        culture = CultureInfo.CurrentCulture.Name,
         staticPreviewNotSaved = Strings.StaticPreviewNotSaved,
         staticPreviewNeedsServer = Strings.StaticPreviewNeedsServer,
     }, EmblazorActionMiddleware.JsonOptions);

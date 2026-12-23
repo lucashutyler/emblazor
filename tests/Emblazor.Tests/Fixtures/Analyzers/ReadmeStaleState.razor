@@ -1,0 +1,20 @@
+@* The README's "Doesn't work" handler: selectedPerson was set while an earlier request was handled. *@
+<EGrid TItem="AnalyzedPerson" Items="people" ItemKey="p => p.Id" OnRowUpdated="SaveAsync" OnRowAction="Select">
+    <EColumn Property="p => p.Name" Editable="true" />
+    <ERowAction Name="select" Label="Select" />
+</EGrid>
+
+@code {
+    private readonly IQueryable<AnalyzedPerson> people = new[] { new AnalyzedPerson() }.AsQueryable();
+    private readonly AnalyzedPeople db = new();
+    private AnalyzedPerson selectedPerson = new();
+
+    private void Select(RowAction<AnalyzedPerson> action) => selectedPerson = new() { Id = (int)action.Key };
+
+    private async Task SaveAsync(RowUpdate<AnalyzedPerson> update)
+    {
+        update.ApplyTo(selectedPerson);
+        db.Save();
+        await Task.CompletedTask;
+    }
+}

@@ -36,13 +36,13 @@ export function installCommandPolyfill() {
                 }
                 break;
             case 'toggle-popover':
-                target.togglePopover();
+                target.togglePopover?.();
                 break;
             case 'show-popover':
-                target.showPopover();
+                target.showPopover?.();
                 break;
             case 'hide-popover':
-                target.hidePopover();
+                target.hidePopover?.();
                 break;
             default:
                 if (command.startsWith('--')) {

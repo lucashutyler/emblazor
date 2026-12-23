@@ -1,12 +1,15 @@
-import { classList, slot, template } from './dom.js';
+import { announcer } from './announce.js';
+import { classList, slot, template, topModal } from './dom.js';
+import { focusNear } from './focus.js';
 
 const COOKIE = 'emblazor-toasts';
 const DURATION = { info: 5000, success: 4000, warning: 7000, error: 9000 };
 const armed = new WeakSet();
+const REGION = '[data-e-toasts]:not([data-e-toasts-modal])';
+let watching = false;
 
 function region() {
-    const regions = [...document.querySelectorAll('[data-e-toasts]')].filter(r => r.isConnected);
-    const current = regions.pop();
+    const current = [...document.querySelectorAll(REGION)].pop();
     if (current && !current.hasAttribute('popover')) {
         // The top layer escapes any transformed or clipped ancestor. Applied only with JavaScript, so
         // server-rendered toasts stay visible without it.
@@ -15,14 +18,72 @@ function region() {
     return current;
 }
 
+// A modal dialog makes everything outside it inert, so while one is open the toasts live in a copy of the
+// region inside it.
+function host() {
+    const main = region();
+    const dialog = main?.showPopover && topModal();
+    if (!dialog) {
+        return main;
+    }
+    let local = dialog.querySelector(':scope > [data-e-toasts-modal]');
+    if (!local) {
+        local = main.cloneNode(false);
+        for (const name of ['data-e-strings', 'data-e-static-preview', 'data-e-cookie-path']) {
+            local.removeAttribute(name);
+        }
+        local.setAttribute('data-e-toasts-modal', '');
+        dialog.append(local);
+    }
+    return local;
+}
+
 function raise(container) {
-    if (!container.matches(':popover-open')) {
-        container.showPopover?.();
+    if (!container.showPopover) {
         return;
     }
     // Re-entering the top layer puts toasts above a dialog opened after them.
-    container.hidePopover();
+    if (container.matches(':popover-open')) {
+        container.hidePopover();
+    }
     container.showPopover();
+}
+
+function hideIfEmpty(container) {
+    if (container?.hidePopover && !container.querySelector('[data-e-toast]') && container.matches(':popover-open')) {
+        container.hidePopover();
+    }
+}
+
+// Toasts already showing follow the dialog that opens over them, and leave one that closes.
+function follow() {
+    if (!document.querySelector('[data-e-toasts] [data-e-toast]')) {
+        return;
+    }
+    const target = host();
+    if (!target) {
+        return;
+    }
+    const elsewhere = [...document.querySelectorAll('[data-e-toasts]')].filter(container => container !== target);
+    const toasts = elsewhere.flatMap(container => [...container.querySelectorAll('[data-e-toast]')]);
+    if (toasts.length === 0) {
+        return;
+    }
+    target.append(...toasts);
+    elsewhere.forEach(hideIfEmpty);
+    raise(target);
+}
+
+function watchDialogs() {
+    if (watching) {
+        return;
+    }
+    watching = true;
+    new MutationObserver(records => {
+        if (records.some(record => record.target instanceof HTMLDialogElement)) {
+            follow();
+        }
+    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
 }
 
 export function showToasts(toasts) {
@@ -32,7 +93,7 @@ export function showToasts(toasts) {
 }
 
 export function showToast({ message, level = 'info', title }) {
-    const container = region();
+    const container = host();
     const toast = template('toast');
     if (!container || !toast) {
         console.warn('Emblazor:', message);
@@ -46,8 +107,9 @@ export function showToast({ message, level = 'info', title }) {
     titleSlot.textContent = title ?? '';
     titleSlot.hidden = !title;
     slot(toast, 'message').textContent = message;
-    container.append(toast);
+    // Shown first: text added to a region that is still hidden can go unannounced.
     raise(container);
+    container.append(toast);
     arm(toast);
 }
 
@@ -63,12 +125,13 @@ function arm(toast) {
     function dismiss() {
         clearTimeout(timer);
         toast.setAttribute('data-state', 'closing');
-        const container = toast.parentElement;
         setTimeout(() => {
-            toast.remove();
-            if (container && !container.querySelector('[data-e-toast]') && container.matches(':popover-open')) {
-                container.hidePopover();
+            const container = toast.parentElement;
+            if (toast.contains(document.activeElement)) {
+                focusNear(toast);
             }
+            toast.remove();
+            hideIfEmpty(container);
         }, 150);
     }
 
@@ -89,6 +152,8 @@ function arm(toast) {
 }
 
 export function initToasts() {
+    watchDialogs();
+    announcer();
     const container = region();
     if (!container) {
         return;
@@ -100,15 +165,15 @@ export function initToasts() {
     if (serverRendered.length > 0) {
         raise(container);
     }
-    consumeCookie(serverRendered.length > 0);
+    consumeCookie(container.dataset.eCookiePath ?? '/', serverRendered.length > 0);
 }
 
-function consumeCookie(alreadyRendered) {
+function consumeCookie(path, alreadyRendered) {
     const entry = document.cookie.split('; ').find(c => c.startsWith(`${COOKIE}=`));
     if (!entry) {
         return;
     }
-    document.cookie = `${COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+    document.cookie = `${COOKIE}=; Max-Age=0; Path=${path}; SameSite=Lax`;
     if (alreadyRendered) {
         return;
     }

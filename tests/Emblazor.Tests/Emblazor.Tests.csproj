@@ -4,6 +4,8 @@
     <TargetFrameworks>$(EmblazorTargetFrameworks)</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
+    <!-- The analyzer tests read what Razor generated for Fixtures/Analyzers. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,7 +26,15 @@
 
   <ItemGroup>
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures\Analyzers\*.cs" CopyToOutputDirectory="PreserveNewest" Link="AnalyzerFixtures\%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <Target Name="CopyAnalyzerFixtures" AfterTargets="CoreCompile">
+    <ItemGroup>
+      <AnalyzerFixture Include="$(CompilerGeneratedFilesOutputPath)\**\Fixtures\Analyzers\**\*.cs" />
+    </ItemGroup>
+    <Copy SourceFiles="@(AnalyzerFixture)" DestinationFolder="$(OutDir)AnalyzerFixtures" SkipUnchangedFiles="true" />
+  </Target>
 
   <ItemGroup>
     <Using Include="Bunit" />

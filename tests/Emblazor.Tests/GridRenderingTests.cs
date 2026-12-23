@@ -18,15 +18,15 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name))
-            .AddChildContent<EColumn<Person, Status>>(c => c.Add(x => x.Field, x => x.Status))
-            .AddChildContent<EColumn<Person, DateOnly>>(c => c.Add(x => x.Field, x => x.Hired).Add(x => x.Format, "yyyy-MM-dd")));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name))
+            .AddChildContent<EColumn<Person, Status>>(c => c.Add(x => x.Property, x => x.Status))
+            .AddChildContent<EColumn<Person, DateOnly>>(c => c.Add(x => x.Property, x => x.Hired).Add(x => x.Format, "yyyy-MM-dd")));
 
         Assert.Equal(["Name", "Status", "Hired"], grid.FindAll("thead th").Select(th => th.TextContent.Trim()));
         Assert.Equal(3, grid.FindAll("tbody tr").Count);
         var cells = grid.FindAll("tbody tr:nth-child(2) td").Select(td => td.TextContent.Trim());
         Assert.Equal(["Grace", "On leave", "2019-05-06"], cells);
-        Assert.Null(grid.Find("table").GetAttribute("role"));
+        Assert.Null(grid.Find("table").GetAttribute("data-e-grid"));
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Sortable, true)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Sortable, true)));
 
         var link = grid.Find("th[data-e-col='Name'] a[data-e-sort-link]");
         Assert.EndsWith("?sort=Name", link.GetAttribute("href"));
@@ -47,9 +47,9 @@ public sealed class GridRenderingTests : EmblazorTestContext
 
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Filterable, true))
-            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Field, x => x.Salary).Add(x => x.Sortable, true)));
+            .Add(g => g.ItemKey, x => x.Id)
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Filterable, true))
+            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Property, x => x.Salary).Add(x => x.Sortable, true)));
 
         Assert.Equal(["1", "3", "2"], grid.FindAll("tbody tr[data-e-key]").Select(r => r.GetAttribute("data-e-key")!));
         Assert.Equal("descending", grid.Find("th[data-e-col='Salary']").GetAttribute("aria-sort"));
@@ -67,7 +67,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
 
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Filterable, true).Add(x => x.Sortable, true)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Filterable, true).Add(x => x.Sortable, true)));
 
         var preserved = grid.FindAll("form[data-e-filter-form] input[type=hidden]").ToDictionary(i => i.GetAttribute("name")!, i => i.GetAttribute("value"));
         Assert.Equal("archive", preserved["tab"]);
@@ -83,7 +83,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
             .Add(g => g.PageSize, 2)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
         Assert.Single(grid.FindAll("tbody tr"));
         Assert.Equal("3–3 of 3 rows", grid.Find("[data-e-summary]").TextContent);
@@ -96,15 +96,15 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
+            .Add(g => g.ItemKey, x => x.Id)
             .Add(g => g.OnRowUpdated, (RowUpdate<Person> _) => { })
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Editable, true))
-            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Field, x => x.Salary).Add(x => x.Editable, true).Add(x => x.Format, "C")));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Editable, true))
+            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Property, x => x.Salary).Add(x => x.Editable, true).Add(x => x.Format, "C")));
 
         var salary = Row(grid, 1).QuerySelector("td[data-e-col='Salary']")!;
         Assert.Equal("300", salary.GetAttribute("data-e-value"));
         Assert.True(salary.HasAttribute("data-e-editable"));
-        Assert.Equal("grid", grid.Find("table").GetAttribute("role"));
+        Assert.Equal("editable", grid.Find("table").GetAttribute("data-e-grid"));
 
         var nameEditor = EditorMarkup(grid, "Name");
         Assert.Contains("required", nameEditor);
@@ -119,8 +119,8 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .AddChildContent<EColumn<Person, Status>>(c => c.Add(x => x.Field, x => x.Status).Add(x => x.Editable, true)));
+            .Add(g => g.ItemKey, x => x.Id)
+            .AddChildContent<EColumn<Person, Status>>(c => c.Add(x => x.Property, x => x.Status).Add(x => x.Editable, true)));
 
         var editor = EditorMarkup(grid, "Status");
         Assert.Contains("<select", editor);
@@ -132,8 +132,8 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .AddChildContent<EColumn<Person, Status>>(c => c.Add(x => x.Field, x => x.Status).Add(x => x.Editable, true).Add(x => x.Sortable, true)));
+            .Add(g => g.ItemKey, x => x.Id)
+            .AddChildContent<EColumn<Person, Status>>(c => c.Add(x => x.Property, x => x.Status).Add(x => x.Editable, true).Add(x => x.Sortable, true)));
 
         Assert.Contains("<option value=\"OnLeave\" data-e-sort=\"1\">On leave</option>", EditorMarkup(grid, "Status"));
     }
@@ -143,9 +143,9 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Field, x => x.Salary).Add(x => x.Editable, true).Add(x => x.Format, "C0"))
-            .AddChildContent<EColumn<Person, DateOnly>>(c => c.Add(x => x.Field, x => x.Hired).Add(x => x.Editable, true).Add(x => x.Format, "d")));
+            .Add(g => g.ItemKey, x => x.Id)
+            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Property, x => x.Salary).Add(x => x.Editable, true).Add(x => x.Format, "C0"))
+            .AddChildContent<EColumn<Person, DateOnly>>(c => c.Add(x => x.Property, x => x.Hired).Add(x => x.Editable, true).Add(x => x.Format, "d")));
 
         var format = System.Text.RegularExpressions.Regex.Match(EditorMarkup(grid, "Salary"), "data-e-format=\"([^\"]*)\"").Groups[1].Value;
         Assert.Equal(
@@ -159,8 +159,8 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var error = Assert.Throws<InvalidOperationException>(() => RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .AddChildContent<EColumn<Person, int>>(c => c.Add(x => x.Field, x => x.ReadOnlyScore).Add(x => x.Editable, true))));
+            .Add(g => g.ItemKey, x => x.Id)
+            .AddChildContent<EColumn<Person, int>>(c => c.Add(x => x.Property, x => x.ReadOnlyScore).Add(x => x.Editable, true))));
 
         Assert.Contains("has no public setter", error.Message);
     }
@@ -170,9 +170,9 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var error = Assert.Throws<InvalidOperationException>(() => RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Editable, true))));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Editable, true))));
 
-        Assert.Contains("needs a Key", error.Message);
+        Assert.Contains("needs an ItemKey", error.Message);
     }
 
     [Fact]
@@ -180,10 +180,10 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
+            .Add(g => g.ItemKey, x => x.Id)
             .Add(g => g.Name, "staff")
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name))
-            .AddChildContent<ERowAction>(a => a.Add(x => x.Name, "archive").Add(x => x.Text, "Archive").Add(x => x.Confirm, "Sure?")));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name))
+            .AddChildContent<ERowAction<Person>>(a => a.Add(x => x.Name, "archive").Add(x => x.Label, "Archive").Add(x => x.Confirm, "Sure?")));
 
         var button = Row(grid, 2).QuerySelector("button[data-e-row-action='archive']")!;
         Assert.Equal("submit", button.GetAttribute("type"));
@@ -198,15 +198,15 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .Add(g => g.SelectionMode, GridSelectionMode.Multiple)
+            .Add(g => g.ItemKey, x => x.Id)
+            .Add(g => g.SelectionMode, ESelectionMode.Multiple)
             .Add(g => g.IsRowSelected, x => x.Id == 3)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
         var input = Row(grid, 3).QuerySelector("input[data-e-select]")!;
         Assert.Equal("checkbox", input.GetAttribute("type"));
         Assert.True(input.HasAttribute("checked"));
-        Assert.Equal("true", Row(grid, 3).GetAttribute("aria-selected"));
+        Assert.True(Row(grid, 3).HasAttribute("data-selected"));
         Assert.False(Row(grid, 1).QuerySelector("input[data-e-select]")!.HasAttribute("checked"));
     }
 
@@ -215,9 +215,9 @@ public sealed class GridRenderingTests : EmblazorTestContext
     {
         var grid = RenderGrid(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
+            .Add(g => g.ItemKey, x => x.Id)
             .AddChildContent<ETemplateColumn<Person>>(c => c
-                .Add(x => x.Header, "Who")
+                .Add(x => x.Title, "Who")
                 .Add(x => x.SortBy, x => x.Name)
                 .Add(x => x.Filterable, true)
                 .Add(x => x.ChildContent, (RenderFragment<Person>)(person => b => b.AddMarkupContent(0, $"<b>{person.Name}</b>")))));
@@ -250,7 +250,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
 
         var grid = RenderGrid(p => p
             .Add(g => g.Items, failing)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
         Assert.Equal("The data couldn't be loaded.", grid.Find("[role=alert]").TextContent);
     }

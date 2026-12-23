@@ -1,3 +1,4 @@
+using Emblazor.TestHost;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,8 +24,9 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
         document ??= Guid.NewGuid().ToString("N");
         var page = await server.OpenAsync("/probe");
         var opened = new SpreadsheetPage(server, page, document);
-        await page.GotoAsync($"/probe/spreadsheet?doc={document}&editor={editor}");
+        await page.GotoReadyAsync($"/probe/spreadsheet?doc={document}&editor={editor}");
         await Assertions.Expect(opened.Cell("A1")).ToHaveTextAsync("Item 1");
+        await Assertions.Expect(opened.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 15000 });
         return opened;
     }
 
@@ -55,7 +57,7 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
 
     public Task SavedAsync() => Assertions.Expect(Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 10000 });
 
-    public Workbook Stored() => Workbook.Load(server.Services.GetRequiredService<DocumentStore>().Read(document, SampleDocuments.SmallSheet));
+    public Workbook Stored() => Workbook.Load(server.Data.Documents.Read(document, TestDocuments.SmallSheet));
 
     /// <summary>The stored cell at an address on the first sheet.</summary>
     public SheetCell? StoredCell(string address)
@@ -93,7 +95,7 @@ public sealed class SpreadsheetPage(SampleServer server, IPage page, string docu
 
     public async Task NoErrorsAsync()
     {
-        await page.WaitForTimeoutAsync(50);
+        await page.SettleAsync();
         Assert.Empty(server.ErrorsOn(page));
     }
 }

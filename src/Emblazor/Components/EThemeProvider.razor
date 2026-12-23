@@ -6,7 +6,9 @@
 </CascadingValue>
 
 @code {
+    /// <summary>The theme for every component inside, in place of the one set in <c>AddEmblazor</c>.</summary>
     [Parameter, EditorRequired] public EmblazorTheme Theme { get; set; } = default!;
 
+    /// <summary>The components that use <see cref="Theme"/>.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

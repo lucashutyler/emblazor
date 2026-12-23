@@ -60,16 +60,16 @@ public sealed class StepperTests(SampleServer server)
         var next = stepper.Locator("[data-e-step-next]");
 
         await next.ClickAsync();
-        await Assertions.Expect(page.Locator("[data-e-error-for='_profile.Name']")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-e-error-for='_hire.Profile.Name']")).ToBeVisibleAsync();
         await Assertions.Expect(stepper).ToHaveAttributeAsync("data-e-step", "profile");
 
-        await page.Locator("input[name='_profile.Name']").FillAsync("Grace Hopper");
-        await page.Locator("input[name='_profile.Email']").FillAsync("grace@example.com");
+        await page.Locator("input[name='_hire.Profile.Name']").FillAsync("Grace Hopper");
+        await page.Locator("input[name='_hire.Profile.Email']").FillAsync("grace@example.com");
         await next.ClickAsync();
         await Assertions.Expect(stepper).ToHaveAttributeAsync("data-e-step", "role");
 
-        await page.Locator("input[name='_role.Title']").FillAsync("Admiral");
-        await page.Locator("input[name='_role.Team']").FillAsync("Compilers");
+        await page.Locator("input[name='_hire.Role.Title']").FillAsync("Admiral");
+        await page.Locator("input[name='_hire.Role.Team']").FillAsync("Compilers");
         await next.ClickAsync();
         await Assertions.Expect(stepper).ToHaveAttributeAsync("data-e-step", "confirm");
         await Assertions.Expect(stepper.Locator("[data-e-step-panel]")).ToContainTextAsync("grace@example.com");

@@ -1,0 +1,64 @@
+@inherits EmblazorTestContext
+@using Microsoft.AspNetCore.Components.Authorization
+
+@code {
+    private IRenderedComponent<IComponent> RenderWrappedGrid(string uri = "people")
+    {
+        AddAuthorization().SetAuthorized("ada");
+        Services.GetRequiredService<NavigationManager>().NavigateTo(uri);
+        return Render(@<CascadingAuthenticationState>
+            <EGrid TItem="Person" Items="Person.Many()" ItemKey="p => p.Id" OnRowAction="_ => { }">
+                <EColumn Property="p => p.Id" />
+                <AuthorizeView>
+                    <EColumn Property="p => p.Name" Sortable Filterable />
+                    <ERowAction Name="archive" />
+                </AuthorizeView>
+                <Passthrough>
+                    <Passthrough>
+                        <EColumn Property="p => p.Salary" Sortable InitialSort="ESortDirection.Descending" />
+                    </Passthrough>
+                </Passthrough>
+                <EColumn Property="p => p.Status" />
+                <ERowAction Name="delete" />
+            </EGrid>
+        </CascadingAuthenticationState>);
+    }
+
+    private static string[] Names(IRenderedComponent<IComponent> page) =>
+        page.FindAll("tbody tr[data-e-key]:not([hidden]) td[data-e-col='Name']").Select(cell => cell.TextContent.Trim()).ToArray();
+
+    [Fact]
+    public void Wrapped_columns_keep_their_place_in_the_markup()
+    {
+        var page = RenderWrappedGrid();
+
+        Assert.Equal(["Id", "Name", "Salary", "Status"], page.FindAll("thead th[data-e-col]").Select(th => th.GetAttribute("data-e-col")!));
+        Assert.Equal(["archive", "delete"], page.FindAll("tbody tr:first-child [data-e-row-action]").Select(b => b.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void A_wrapped_columns_initial_sort_is_applied() => Assert.Equal(["Ada", "Alan", "Grace"], Names(RenderWrappedGrid()));
+
+    [Fact]
+    public void The_url_sorts_and_filters_by_wrapped_columns()
+    {
+        var page = RenderWrappedGrid("people?sort=-Name&q.Name=a");
+
+        Assert.Equal(["Grace", "Alan", "Ada"], Names(page));
+    }
+
+    [Fact]
+    public void Wrapped_menu_items_get_the_menus_form()
+    {
+        var menu = Render(@<EMenu Label="Actions">
+            <Passthrough>
+                <Passthrough>
+                    <EMenuItem Name="archive" OnClick="() => { }">Archive</EMenuItem>
+                </Passthrough>
+            </Passthrough>
+        </EMenu>);
+
+        var formId = menu.Find("button[data-e-menu-item]").GetAttribute("form");
+        Assert.NotNull(menu.Find($"form#{formId}"));
+    }
+}

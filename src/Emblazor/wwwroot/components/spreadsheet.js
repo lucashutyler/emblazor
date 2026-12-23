@@ -2,8 +2,8 @@ import { actionForm } from '../core/action.js';
 import { chunk } from '../core/chunk.js';
 import { confirmAction } from '../core/confirm.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
-import { slot } from '../core/dom.js';
-import { button, chooseFile, openMenu } from '../core/editor-ui.js';
+import { onClipboard, slot } from '../core/dom.js';
+import { button, chooseFile, openMenu, toolbarKeys } from '../core/editor-ui.js';
 import { LiveDocument, randomId } from '../core/live-document.js';
 import { fromR1C1, MARKER, readHtml, readText, write as writeClipboard } from './spreadsheet/clipboard.js';
 import { field as csvField } from './spreadsheet/csv.js';
@@ -517,7 +517,11 @@ class Spreadsheet {
         }
         tabs.eDrawn = key;
         const focused = tabs.contains(document.activeElement);
-        tabs.replaceChildren(...this.model.sheets.map(sheet => {
+        // The add button isn't a tab, so it sits beside the tab list rather than in it.
+        const list = document.createElement('div');
+        list.setAttribute('role', 'tablist');
+        list.setAttribute('aria-label', this.text.sheets);
+        list.append(...this.model.sheets.map(sheet => {
             const tab = button(sheet.name, this.classes.tab, () => this.#open(sheet));
             const open = sheet === this.sheet;
             tab.setAttribute('role', 'tab');
@@ -527,6 +531,7 @@ class Spreadsheet {
             tab.addEventListener('dblclick', () => this.#renameSheet(sheet));
             return tab;
         }));
+        tabs.replaceChildren(list);
         if (!this.readOnly) {
             const add = button('+', this.classes.tab, () => this.#addSheet());
             add.setAttribute('aria-label', this.text.addSheet);
@@ -1695,9 +1700,9 @@ class Spreadsheet {
             }
             this.#openMenu({ getBoundingClientRect: () => new DOMRect(event.clientX, event.clientY, 0, 0) }, 'table');
         });
-        on(this.root, 'copy', event => this.#onCopy(event, false));
-        on(this.root, 'cut', event => this.#onCopy(event, true));
-        on(this.root, 'paste', event => this.#onPaste(event));
+        onClipboard(this.root, 'copy', event => this.#onCopy(event, false), signal);
+        onClipboard(this.root, 'cut', event => this.#onCopy(event, true), signal);
+        onClipboard(this.root, 'paste', event => this.#onPaste(event), signal);
         on(container, 'dragover', event => event.dataTransfer.types.some(type => type === 'Files' || type.startsWith('text/')) && event.preventDefault());
         on(container, 'drop', event => {
             event.preventDefault();
@@ -1727,6 +1732,10 @@ class Spreadsheet {
         });
         // Buttons leave the focus, and so the selection, where it is.
         on(this.root, 'mousedown', event => event.target.closest('button[data-e-command]') && event.preventDefault());
+        const toolbar = slot(this.root, 'toolbar');
+        if (toolbar) {
+            toolbarKeys(toolbar, signal);
+        }
         on(this.root, 'change', event => event.target.matches('select[data-e-command], input[data-e-command]') && this.#run(event.target.dataset.eCommand, event.target.value));
         on(slot(this.root, 'tabs'), 'keydown', event => {
             const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];

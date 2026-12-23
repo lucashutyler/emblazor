@@ -14,16 +14,16 @@
 
 <div class="card shadow-sm">
     <div class="card-body">
-        <EGrid TItem="Person" Name="team" Items="People.Query()" Key="p => p.Id" PageSize="10"
+        <EGrid TItem="Person" Name="team" Items="People.Query()" ItemKey="p => p.Id" PageSize="10"
                OnRowUpdated="SaveAsync" OnRowAction="RunAsync" Exportable ColumnPicker>
-            <EColumn Field="p => p.Name" Editable Sortable Filterable InitialSort="SortDirection.Ascending" />
-            <EColumn Field="p => p.Email" Editable Filterable />
-            <EColumn Field="p => p.Department" Editable Sortable Filterable />
-            <EColumn Field="p => p.Salary" Format="C0" Editable Sortable />
-            <EColumn Field="p => p.Active" Header="Status" Editable Sortable>
+            <EColumn Property="p => p.Name" Editable Sortable Filterable InitialSort="ESortDirection.Ascending" />
+            <EColumn Property="p => p.Email" Editable Filterable />
+            <EColumn Property="p => p.Department" Editable Sortable Filterable />
+            <EColumn Property="p => p.Salary" Format="C0" Editable Sortable />
+            <EColumn Property="p => p.Active" Title="Status" Editable Sortable>
                 <EBadge Variant="@(context.Active ? BadgeVariant.Success : BadgeVariant.Secondary)">@(context.Active ? "Active" : "Away")</EBadge>
             </EColumn>
-            <ERowAction Name="remove" Text="Remove" Danger Confirm="Remove this person from the team?" />
+            <ERowAction Name="remove" Label="Remove" Danger Confirm="Remove this person from the team?" />
         </EGrid>
     </div>
 </div>

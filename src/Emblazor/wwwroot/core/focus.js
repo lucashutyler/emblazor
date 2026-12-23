@@ -24,7 +24,10 @@ export function roving(container, itemSelector, { orientation = 'vertical', loop
         if (index < 0) {
             return;
         }
-        const keys = KEYS[orientation];
+        let keys = KEYS[orientation];
+        if (orientation === 'horizontal' && getComputedStyle(container).direction === 'rtl') {
+            keys = { next: keys.previous, previous: keys.next };
+        }
         let next = null;
         if (event.key === keys.next) {
             next = list[index + 1] ?? (loop ? list[0] : null);
@@ -58,4 +61,19 @@ export function roving(container, itemSelector, { orientation = 'vertical', loop
         focus: item => focusItem(item, items()),
         dispose: () => container.removeEventListener('keydown', onKeyDown),
     };
+}
+
+const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), '
+    + 'textarea:not(:disabled), summary, [tabindex]';
+
+/**
+ * For an element that's about to go while it holds focus: moves focus to the next thing that can take it, or
+ * else the one before, so that it doesn't fall back to the start of the page.
+ */
+export function focusNear(element) {
+    const scope = element.closest('dialog:modal') ?? document.body;
+    const candidates = [...scope.querySelectorAll(TABBABLE)]
+        .filter(other => !element.contains(other) && other.tabIndex >= 0 && other.checkVisibility({ visibilityProperty: true }));
+    const next = candidates.find(other => element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+    (next ?? candidates.at(-1))?.focus();
 }

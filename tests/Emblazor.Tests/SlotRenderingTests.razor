@@ -1,0 +1,236 @@
+@using System.Reflection
+@using System.Text.RegularExpressions
+@inherits EmblazorTestContext
+
+@code {
+    private bool _checked;
+
+    private static readonly EmblazorTheme Marked = Mark();
+
+    public SlotRenderingTests() : base(Marked)
+    {
+    }
+
+    [Fact]
+    public void Every_slot_of_every_component_is_put_on_an_element()
+    {
+        var markup = string.Join('\n', Fields(), Feedback(), Navigation(), Data(), Editors());
+
+        var unrendered = SlotNames(Marked).Where(slot => !Regex.IsMatch(markup, $@"(?<![\w-]){Regex.Escape(slot)}(?![\w-])")).Select(slot => slot[2..]).ToList();
+
+        Assert.Empty(unrendered.Except(NotInThatTool));
+    }
+
+    private string Fields() => Render(
+        @<div>
+            <ETextField Label="a" Hint="h" Required="true"><Prefix>p</Prefix></ETextField>
+            <ETextField Multiline />
+            <ENumericField TValue="int" Label="b" Hint="h" Required="true"><Suffix>s</Suffix></ENumericField>
+            <EDateField TValue="DateOnly" Label="c" Hint="h" Required="true" />
+            <ESelect TValue="Status" Label="d" Hint="h" Required="true" />
+            <ECheckbox @bind-Value="_checked" Label="e" Hint="h" Required="true" />
+            <ESwitch @bind-Value="_checked" Label="f" Hint="h" Required="true" />
+            <ERadioGroup TValue="Status" Label="g" Hint="h" Required="true" />
+            <EAutocomplete TValue="string" Label="i" Hint="h" Required="true" Options="@(new[] { "x" })" />
+            <EAutocomplete TValue="string" Label="j" OnSearch="(AutocompleteSearch _) => { }" />
+            <EFileUpload TValue="Microsoft.AspNetCore.Http.IFormFile" Label="k" Hint="h" Required="true" />
+            <EForm Model="new Person()" Name="slots" OnValidSubmit="(FormSubmission _) => { }">
+                <EButton Type="ButtonType.Submit">ok</EButton>
+            </EForm>
+        </div>).Markup;
+
+    private string Feedback() => Render(
+        @<div>
+            @foreach (var variant in Enum.GetValues<ButtonVariant>())
+            {
+                <EButton Variant="variant">b</EButton>
+            }
+            @foreach (var size in Enum.GetValues<ESize>())
+            {
+                <EButton Size="size">b</EButton>
+                <ESpinner Size="size" />
+            }
+            @foreach (var variant in Enum.GetValues<BadgeVariant>())
+            {
+                <EBadge Variant="variant">b</EBadge>
+            }
+            @foreach (var level in Enum.GetValues<EMessageLevel>())
+            {
+                <EAlert Level="level" Title="t" Dismissible>
+                    <Icon>i</Icon>
+                    <ChildContent>body</ChildContent>
+                </EAlert>
+            }
+            <ECard Title="t" Description="d" Href="/x">
+                <Actions>a</Actions>
+                <ChildContent>body</ChildContent>
+                <Footer>f</Footer>
+            </ECard>
+            <EChip Removable>c</EChip>
+            <EDialog Name="d" Title="t" Description="d" Dismissible>
+                <ChildContent>body</ChildContent>
+                <Footer>f</Footer>
+            </EDialog>
+            <EProgress Label="l" Value="3" />
+            <ETooltip Text="t"><button>x</button></ETooltip>
+            <EAccordion><EAccordionItem Title="t">body</EAccordionItem></EAccordion>
+        </div>).Markup;
+
+    private string Navigation()
+    {
+        // The Back button is on every step but the first.
+        Services.GetRequiredService<NavigationManager>().NavigateTo("?st.step=two");
+        return Render(
+        @<div>
+            <EAppShell>
+                <Header>h</Header>
+                <Sidebar>s</Sidebar>
+                <ChildContent>body</ChildContent>
+                <Footer>f</Footer>
+            </EAppShell>
+            <EBreadcrumbs>
+                <EBreadcrumb Href="/a" Label="a" />
+                <EBreadcrumb Label="b" />
+            </EBreadcrumbs>
+            <ENavMenu>
+                <ENavGroup Title="g">
+                    <ChildContent>
+                        <ENavLink Href="/a" Badge="1">
+                            <Icon>i</Icon>
+                            <ChildContent>a</ChildContent>
+                        </ENavLink>
+                    </ChildContent>
+                </ENavGroup>
+            </ENavMenu>
+            <EPagination Page="10" PageSize="1" TotalItems="30" />
+            <ETabs><ETab Title="t" Name="t">body</ETab></ETabs>
+            <EStepper Name="st" FinishHref="/done">
+                <EStep Title="a" Description="d">one</EStep>
+                <EStep Title="b" Name="two">two</EStep>
+            </EStepper>
+            <EStepper Name="second" FinishHref="/done">
+                <EStep Title="a">one</EStep>
+            </EStepper>
+            <EMenu Label="m">
+                <EMenuLabel>l</EMenuLabel>
+                <EMenuItem Name="a" OnClick="() => { }">a</EMenuItem>
+                <EMenuDivider />
+                <EMenuItem Href="/a">b</EMenuItem>
+            </EMenu>
+        </div>).Markup;
+    }
+
+    private string Data() => Render(
+        @<div>
+            <EGrid TItem="Person" Name="full" Items="Person.Many()" ItemKey="p => p.Id" PageSize="2" Caption="c" Exportable ColumnPicker ResizableColumns ReorderableColumns
+                   SelectionMode="ESelectionMode.Multiple" OnSelectionChanged="(GridSelection _) => { }" OnRowUpdated="(RowUpdate<Person> _) => { }"
+                   OnRowAction="(RowAction<Person> _) => { }">
+                <Toolbar>t</Toolbar>
+                <ChildContent>
+                    <EColumn Property="p => p.Name" Editable Sortable Filterable InitialSort="ESortDirection.Ascending" />
+                    <EColumn Property="p => p.Salary" Editable />
+                    <ERowAction Name="go" Label="Go" />
+                </ChildContent>
+            </EGrid>
+            <EGrid TItem="Person" Name="loaded" Items="Person.Many()">
+                <EColumn Property="p => p.Name" Filterable />
+            </EGrid>
+            <EGrid TItem="Person" Name="failing" ItemsProvider="@(_ => throw new InvalidOperationException())">
+                <EColumn Property="p => p.Name" />
+            </EGrid>
+            <EGrid TItem="Person" Name="empty" Items="Enumerable.Empty<Person>().AsQueryable()">
+                <EColumn Property="p => p.Name" Filterable />
+            </EGrid>
+            <ETreeView TItem="Node" Name="tree" Items="@([new Node("a")])" ItemKey="n => n.Name" ChildrenOf="Children"
+                       IsExpanded="_ => true" SelectionMode="ESelectionMode.Multiple" OnSelectionChanged="(TreeSelection _) => { }" />
+            <ETreeView TItem="Node" Name="lazy" Items="@([new Node("a")])" ItemKey="n => n.Name" ChildrenProvider="n => ValueTask.FromResult<IEnumerable<Node>>([])"
+                       HasChildren="_ => true" />
+            @foreach (var type in Enum.GetValues<EChartType>())
+            {
+                <EChart TItem="Person" Items="Person.Many()" Label="p => p.Name" Type="type" Title="t" ShowLegend="true">
+                    <EChartSeries TItem="Person" TValue="decimal" Title="Salary" Value="p => p.Salary" />
+                    <EChartSeries TItem="Person" TValue="decimal" Title="Id" Value="p => (decimal)p.Id" />
+                </EChart>
+            }
+            <EChart TItem="Person" Items="@([])" Label="p => p.Name" Title="none">
+                <EChartSeries TItem="Person" TValue="decimal" Title="Salary" Value="p => p.Salary" />
+            </EChart>
+        </div>).Markup;
+
+    private string Editors()
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("One", Enumerable.Range(1, 250).Select(i => new object?[] { i }), columns: 30);
+        workbook.AddSheet("Two", [["a"]], columns: 1);
+        var document = new TextDocument()
+            .Add(DocumentBlock.Heading(2, "h"))
+            .Add(new DocumentBlock { Text = [new TextRun { Text = "l", Link = "https://example.com/" }, new TextRun { Text = "c", Code = true }] })
+            .Add(DocumentBlock.ListItem("i", BlockList.Bullet))
+            .Add(new DocumentBlock { Kind = BlockKind.Quote, Text = [new TextRun { Text = "q" }] })
+            .Add(new DocumentBlock { Kind = BlockKind.Code, Text = [new TextRun { Text = "x" }] })
+            .Add(new DocumentBlock { Kind = BlockKind.Table, Table = DocumentTable.Of([["a"], ["b"]]) })
+            .Add(new DocumentBlock { Kind = BlockKind.Image, Image = new DocumentImage { Source = "/a.png", Alt = "a" } })
+            .Add(new DocumentBlock { Kind = BlockKind.Divider });
+        var deck = new Deck().Add(new Slide { Notes = "n", Elements = [SlideElement.TextBox(new(0, 0, 10, 10), DocumentBlock.Heading(1, "t"))] });
+
+        return Render(
+            @<div>
+                <ESpreadsheet DocumentId="a" DocumentProvider="_ => Task.FromResult<IWorkbookStore>(workbook)" OnSave="(WorkbookChanges _) => { }" />
+                <EDocumentEditor DocumentId="b" DocumentProvider="_ => Task.FromResult(document)" OnSave="(TextDocumentChanges _) => { }" />
+                <EPresentation DocumentId="c" DocumentProvider="_ => Task.FromResult(deck)" OnSave="(DeckChanges _) => { }" />
+            </div>).Markup;
+    }
+
+    private sealed record Node(string Name);
+
+    private static IEnumerable<Node> Children(Node node) => node.Name == "a" ? [new("b")] : [];
+
+    // Field's slots are what the fields fall back to, so they show only where a field leaves its own unset.
+    // Parts of the shared editor record that a tool doesn't have: no colors to pick, or no buttons in its notices.
+    private static readonly string[] NotInThatTool = ["Document-Editor-Color", "Document-Editor-NoticeButton", "Deck-Editor-NoticeButton"];
+
+    private static IEnumerable<string> SlotNames(EmblazorTheme theme) =>
+        from record in SlotRecords()
+        where record.Name != nameof(EmblazorTheme.Field)
+        from name in SlotsOf(record.GetValue(theme)!)
+        select name;
+
+    private static IEnumerable<string> SlotsOf(object classes) => classes.GetType().GetProperties().SelectMany(slot => slot.GetValue(classes) switch
+    {
+        string value when value.StartsWith("s-", StringComparison.Ordinal) => [value],
+        EditorClasses nested => SlotsOf(nested),
+        _ => [],
+    });
+
+    private static EmblazorTheme Mark()
+    {
+        var theme = EmblazorThemes.Default with { Name = "marked" };
+        foreach (var record in SlotRecords())
+        {
+            record.SetValue(theme, Fill(record.PropertyType, record.Name));
+        }
+
+        return theme;
+    }
+
+    private static IEnumerable<PropertyInfo> SlotRecords() =>
+        typeof(EmblazorTheme).GetProperties().Where(p => p.PropertyType.Name.EndsWith("Classes", StringComparison.Ordinal));
+
+    private static object Fill(Type type, string path)
+    {
+        var classes = Activator.CreateInstance(type)!;
+        foreach (var slot in type.GetProperties())
+        {
+            if (slot.PropertyType == typeof(string))
+            {
+                slot.SetValue(classes, $"s-{path}-{slot.Name}");
+            }
+            else if (slot.PropertyType == typeof(EditorClasses))
+            {
+                slot.SetValue(classes, Fill(slot.PropertyType, $"{path}-{slot.Name}"));
+            }
+        }
+
+        return classes;
+    }
+}

@@ -6,12 +6,12 @@
 {
     @ActionFormFragment(FormName, HandleRemoveAsync, "EChip", Name is not null, refreshAfterPlainPost: true)
 }
-<span @attributes="AdditionalAttributes" class="@RootClass(Theme.Chip.Root, Classes?.Root)" data-e="@(IsRemovable ? "chip" : null)" data-e-chip>
+<span @attributes="AdditionalAttributes" class="@RootClass(Theme.Chip.Root, Classes?.Root)" data-e="@(IsRemovable ? "chip" : null)" data-e-chip data-disabled="@Disabled">
     <span id="@_labelId" class="@Slot(Theme.Chip.Label, Classes?.Label)">@ChildContent</span>
     @if (IsRemovable)
     {
         <button type="@(HasServerRemove ? "submit" : "button")" form="@(HasServerRemove ? ActionForm.IdFor(FormName) : null)"
-                class="@Slot(Theme.Chip.Remove, Classes?.Remove)" aria-labelledby="@($"{_removeId} {_labelId}")" hidden="@(!HasServerRemove)" data-e-chip-remove>
+                class="@Slot(Theme.Chip.Remove, Classes?.Remove)" aria-labelledby="@($"{_removeId} {_labelId}")" hidden="@(!HasServerRemove)" disabled="@Disabled" data-e-chip-remove>
             <span id="@_removeId" data-e-sr-only>@Strings.Remove</span>
             <span aria-hidden="true" data-e-glyph>✕</span>
         </button>
@@ -37,6 +37,10 @@
     /// <summary>Identifies the chip's action on the page. Required when several chips on one page have an <see cref="OnRemove"/>.</summary>
     [Parameter] public string? Name { get; set; }
 
+    /// <summary>Shows the remove button but doesn't let anyone use it. The server refuses a removal too.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public ChipClasses? Classes { get; set; }
 
     private bool HasServerRemove => OnRemove.HasDelegate;
@@ -51,5 +55,14 @@
         _removeId = NewId("echip-remove");
     }
 
-    private Task HandleRemoveAsync(EmblazorAction action) => OnRemove.InvokeAsync();
+    private Task HandleRemoveAsync(EmblazorAction action)
+    {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return Task.CompletedTask;
+        }
+
+        return OnRemove.InvokeAsync();
+    }
 }

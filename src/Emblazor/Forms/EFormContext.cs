@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Emblazor.Actions;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -6,7 +7,8 @@ namespace Emblazor.Forms;
 /// <summary>One field registered with a form: how to bind its posted value(s) onto the model.</summary>
 internal sealed class FormField(string name, FieldIdentifier identifier, FormField.Binder bind)
 {
-    public delegate bool Binder(IFormCollection form, out string? error);
+    /// <summary>Binds the field's posted value(s), returning why it couldn't.</summary>
+    public delegate Task<string?> Binder(IFormCollection form);
 
     public string Name { get; } = name;
 
@@ -14,7 +16,7 @@ internal sealed class FormField(string name, FieldIdentifier identifier, FormFie
 
     public bool Disabled { get; set; }
 
-    public bool TryBind(IFormCollection form, out string? error) => bind(form, out error);
+    public Task<string?> BindAsync(IFormCollection form) => bind(form);
 }
 
 /// <summary>
@@ -28,8 +30,11 @@ internal sealed class EFormContext
     private readonly HashSet<FieldIdentifier> _conversionFailures = [];
     private ValidationMessageStore _store;
 
-    public EFormContext(EditContext editContext, EmblazorStrings strings)
+    private readonly IServiceProvider _services;
+
+    public EFormContext(EditContext editContext, EmblazorStrings strings, IServiceProvider services)
     {
+        _services = services;
         EditContext = editContext;
         Strings = strings;
         _store = new ValidationMessageStore(editContext);
@@ -69,29 +74,25 @@ internal sealed class EFormContext
         }
     }
 
-    public void Bind(IFormCollection form)
+    public async Task BindAsync(IFormCollection form)
     {
         Submitted = true;
         _store.Clear();
         _conversionFailures.Clear();
         _attempted.Clear();
 
-        foreach (var field in _fields.Values)
+        // Taken first: setting a value renders the page again, which can add, remove or disable fields.
+        foreach (var field in _fields.Values.Where(f => !f.Disabled).ToArray())
         {
-            if (field.Disabled)
-            {
-                continue;
-            }
-
             var posted = form[field.Name];
             _attempted[field.Name] = posted.Count > 0 ? posted[0] : null;
-            if (field.TryBind(form, out var error))
+            if (await field.BindAsync(form) is not { } error)
             {
                 EditContext.NotifyFieldChanged(field.Identifier);
             }
             else
             {
-                _store.Add(field.Identifier, error ?? Strings.InvalidValue);
+                _store.Add(field.Identifier, error);
                 _conversionFailures.Add(field.Identifier);
             }
         }
@@ -105,7 +106,37 @@ internal sealed class EFormContext
         EditContext.Validate();
         await Task.CompletedTask;
 #endif
+        ValidateNestedModels();
         return !HasErrors;
+    }
+
+    // DataAnnotations validates the form's model only, not the objects a field reaches through it.
+    private void ValidateNestedModels()
+    {
+        var nested = _fields.Values
+            .Where(f => !f.Disabled)
+            .Select(f => f.Identifier.Model)
+            .Where(model => model != EditContext.Model && model is not IComponent)
+            .Distinct(ReferenceEqualityComparer.Instance);
+        foreach (var model in nested)
+        {
+            var results = new List<ValidationResult>();
+            Validator.TryValidateObject(model, new ValidationContext(model, _services, items: null), results, validateAllProperties: true);
+            foreach (var result in results)
+            {
+                var message = result.ErrorMessage ?? Strings.InvalidValue;
+                foreach (var member in result.MemberNames.DefaultIfEmpty(""))
+                {
+                    var field = new FieldIdentifier(model, member);
+                    if (!_conversionFailures.Contains(field) && !EditContext.GetValidationMessages(field).Contains(message))
+                    {
+                        _store.Add(field, message);
+                    }
+                }
+            }
+        }
+
+        EditContext.NotifyValidationStateChanged();
     }
 
     public void AddError(FieldIdentifier field, string message)

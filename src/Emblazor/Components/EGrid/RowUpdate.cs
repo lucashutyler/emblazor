@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using Emblazor.Binding;
 
@@ -10,21 +11,42 @@ namespace Emblazor;
 /// </summary>
 public sealed record RowUpdate<TItem>
 {
-    private readonly IReadOnlyDictionary<string, Action<TItem, object?>> _setters;
+    private readonly IReadOnlyDictionary<string, object?> _values;
+    private readonly IReadOnlyDictionary<string, EColumnBase<TItem>> _columns;
+    private readonly IServiceProvider? _services;
     private readonly Dictionary<string, List<string>> _errors = new(StringComparer.Ordinal);
+    private string? _unchecked;
 
-    internal RowUpdate(object key, IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, Action<TItem, object?>> setters)
+    internal RowUpdate(
+        object key, IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, object?> originalValues,
+        IReadOnlyDictionary<string, EColumnBase<TItem>> columns, string? uncheckedField, IServiceProvider? services)
     {
         Key = key;
-        Values = values;
-        _setters = setters;
+        _values = values;
+        OriginalValues = originalValues;
+        _columns = columns;
+        _unchecked = uncheckedField;
+        _services = services;
     }
 
-    /// <summary>The row's key, converted to the type of the grid's <c>Key</c> expression.</summary>
+    /// <summary>The row's key, converted to the type of the grid's <c>ItemKey</c> expression.</summary>
     public object Key { get; }
 
-    /// <summary>The changed values, keyed by field path (e.g. <c>Name</c> or <c>Address.City</c>).</summary>
-    public IReadOnlyDictionary<string, object?> Values { get; }
+    /// <summary>
+    /// The changed values, keyed by field path (e.g. <c>Name</c> or <c>Address.City</c>). When a field has a
+    /// validation rule that reads the whole object, call <see cref="ApplyTo"/> first; reading them before throws.
+    /// </summary>
+    public IReadOnlyDictionary<string, object?> Values => _unchecked is null
+        ? _values
+        : throw new InvalidOperationException(
+            $"'{_unchecked}' has a validation rule that reads the whole object, which only ApplyTo can check. Call ApplyTo before reading the values.");
+
+    /// <summary>
+    /// What the changed fields held when the edit began, as the page showed them, keyed like <see cref="Values"/>:
+    /// compare them with the stored item to notice that someone else changed it meanwhile. They come from the
+    /// browser, date-times to the minute.
+    /// </summary>
+    public IReadOnlyDictionary<string, object?> OriginalValues { get; }
 
     public bool HasErrors => _errors.Count > 0;
 
@@ -35,22 +57,48 @@ public sealed record RowUpdate<TItem>
 
     internal bool WasApplied { get; private set; }
 
-    /// <summary>Copies the changed values onto <paramref name="item"/>.</summary>
-    public void ApplyTo(TItem item)
+    /// <summary>
+    /// Copies the changed values onto <paramref name="item"/>, then validates them against it: property rules
+    /// that need the object (such as [Compare]), rules on the class and <see cref="IValidatableObject"/>. Failures
+    /// are added as errors and the item is put back as it was.
+    /// </summary>
+    /// <returns>False when the edit is rejected, so there is nothing to save.</returns>
+    public bool ApplyTo(TItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        foreach (var (field, value) in Values)
+        var previous = _values.Keys.ToDictionary(field => field, field => _columns[field].GetValue(item));
+        foreach (var (field, value) in _values)
         {
-            _setters[field](item, value);
+            _columns[field].SetValue(item, value);
+        }
+
+        RowValidation.Validate(item!, _values, _columns, _services, AddError);
+        _unchecked = null;
+        if (HasErrors)
+        {
+            foreach (var (field, value) in previous)
+            {
+                _columns[field].SetValue(item, value);
+            }
+
+            return false;
         }
 
         AppliedItem = item;
         WasApplied = true;
+        return true;
     }
 
-    public bool TryGetValue<TValue>(Expression<Func<TItem, TValue>> field, out TValue? value)
+    public bool TryGetValue<TValue>(Expression<Func<TItem, TValue>> field, out TValue? value) =>
+        TryGet(Values, field, out value);
+
+    /// <summary>The value the field held when the edit began, if it's one of the changed fields.</summary>
+    public bool TryGetOriginalValue<TValue>(Expression<Func<TItem, TValue>> field, out TValue? value) =>
+        TryGet(OriginalValues, field, out value);
+
+    private static bool TryGet<TValue>(IReadOnlyDictionary<string, object?> values, Expression<Func<TItem, TValue>> field, out TValue? value)
     {
-        if (Values.TryGetValue(MemberPath<TItem, TValue>.Parse(field).Name, out var boxed))
+        if (values.TryGetValue(MemberPath<TItem, TValue>.Parse(field).Name, out var boxed))
         {
             value = (TValue?)boxed;
             return true;

@@ -3,6 +3,7 @@ import { anchor } from './popover.js';
 
 /** Opens a menu next to an element. `groups` hold `[label, run]` pairs; a divider goes between them. */
 export function openMenu(host, anchorElement, groups, classes) {
+    const opener = anchorElement instanceof Element ? anchorElement : null;
     const menu = document.createElement('div');
     menu.popover = 'auto';
     menu.className = classes.menu ?? '';
@@ -26,6 +27,12 @@ export function openMenu(host, anchorElement, groups, classes) {
         }
     });
     menu.addEventListener('keydown', event => {
+        if (event.key === 'Tab') {
+            // Focus goes back first, so that Tab moves on from what opened the menu.
+            menu.hidePopover();
+            opener?.focus();
+            return;
+        }
         const items = [...menu.querySelectorAll('[role="menuitem"]')];
         const at = items.indexOf(document.activeElement);
         const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[event.key];
@@ -36,14 +43,53 @@ export function openMenu(host, anchorElement, groups, classes) {
     });
     menu.addEventListener('toggle', event => {
         if (event.newState === 'closed') {
+            opener?.setAttribute('aria-expanded', 'false');
             menu.remove();
         }
     });
     host.append(menu);
     menu.showPopover();
+    opener?.setAttribute('aria-haspopup', 'menu');
+    opener?.setAttribute('aria-expanded', 'true');
     anchor(menu, anchorElement);
     menu.querySelector('[role="menuitem"]').focus();
     return menu;
+}
+
+/**
+ * Makes a toolbar one tab stop, with Left, Right, Home and End moving between its controls as ARIA's toolbar pattern
+ * has it. Controls come and go or are disabled as the document changes, so the stop is chosen again when they do.
+ */
+export function toolbarKeys(toolbar, signal) {
+    const controls = () => [...toolbar.querySelectorAll('button, select, input')];
+    const usable = control => !control.disabled && control.checkVisibility();
+    let current = null;
+    const settle = () => {
+        const all = controls();
+        const stop = current && all.includes(current) && usable(current) ? current : all.find(usable);
+        for (const control of all) {
+            control.tabIndex = control === stop ? 0 : -1;
+        }
+    };
+    toolbar.addEventListener('focusin', event => {
+        current = event.target;
+        settle();
+    }, { signal });
+    toolbar.addEventListener('keydown', event => {
+        const list = controls().filter(usable);
+        const at = list.indexOf(event.target);
+        const forward = getComputedStyle(toolbar).direction === 'rtl' ? -1 : 1;
+        const to = { ArrowRight: at + forward, ArrowLeft: at - forward, Home: 0, End: list.length - 1 }[event.key];
+        if (at < 0 || to === undefined || event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+        event.preventDefault();
+        list[(to + list.length) % list.length].focus();
+    }, { signal });
+    const observer = new MutationObserver(settle);
+    observer.observe(toolbar, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
+    signal.addEventListener('abort', () => observer.disconnect());
+    settle();
 }
 
 export function button(label, classes, onClick) {

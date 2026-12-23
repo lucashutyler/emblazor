@@ -62,50 +62,6 @@ public static class SampleDecks
         })
         .ToArray();
 
-    /// <summary>A title and a body, a shape on a second slide, and a third with nothing on it.</summary>
-    public static byte[] SmallDeck() => new Deck()
-        .Add(new Slide
-        {
-            Id = "s1",
-            Elements =
-            [
-                SlideElement.TextBox(new(100, 60, 600, 80), DocumentBlock.Heading(1, "Title")) with { Id = "title" },
-                SlideElement.TextBox(new(100, 200, 400, 100), DocumentBlock.Paragraph("Body text")) with { Id = "body" },
-            ],
-        })
-        .Add(new Slide
-        {
-            Id = "s2",
-            Elements = [new() { Id = "box", Kind = ElementKind.Shape, Box = new(300, 200, 200, 100), Style = new() { Fill = "#2563eb" } }],
-        })
-        .Add(new Slide { Id = "s3" })
-        .ToArray();
-
-    /// <summary>More slides than are worth drawing at once, for tests and measurements.</summary>
-    public static byte[] LongDeck(int slides)
-    {
-        var deck = new Deck();
-        for (var i = 1; i <= slides; i++)
-        {
-            deck.Add(new Slide
-            {
-                Elements =
-                [
-                    SlideElement.TextBox(Title, DocumentBlock.Heading(1, $"Slide number {i}")),
-                    .. Enumerable.Range(0, 12).Select(n => new SlideElement
-                    {
-                        Kind = ElementKind.Shape,
-                        Box = new(60 + (n % 4 * 215), 140 + (n / 4 * 120), 195, 100),
-                        Style = new() { Shape = SlideShape.Rounded, Fill = "#dbeafe", Color = "#1e3a8a", FontSize = 16 },
-                        Text = [DocumentBlock.Paragraph($"Point {n + 1} of slide {i}, with enough text to wrap onto a second line.")],
-                    }),
-                ],
-            });
-        }
-
-        return deck.ToArray();
-    }
-
     private static SlideElement Step(double x, string text, string fill) => new()
     {
         Kind = ElementKind.Shape,

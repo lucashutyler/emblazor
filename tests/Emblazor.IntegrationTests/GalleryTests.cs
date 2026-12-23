@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Emblazor.Sample.Data;
 using Emblazor.Sample.Gallery;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Emblazor.IntegrationTests;
@@ -101,7 +103,7 @@ public sealed class GalleryTests(SampleApp app)
     [Fact]
     public async Task The_landing_page_reports_a_name_already_on_the_team_on_the_field()
     {
-        var name = app.Services.GetRequiredService<PeopleStore>().Query().First().Name;
+        var name = app.Data.People.Query().First().Name;
         var session = app.Open();
         await session.GetAsync("/");
 
@@ -137,7 +139,75 @@ public sealed class GalleryTests(SampleApp app)
         var html = WebUtility.HtmlDecode(await session.GetAsync("/components/grid"));
 
         Assert.Contains("<EGrid TItem=\"Person\" Name=\"client\"", html);
-        Assert.Contains("OnRowUpdated", html);
+        Assert.Contains(">GridDemo.razor</a>", html);
+        Assert.Contains(">GridDemo.razor.cs</a>", html);
+        Assert.Contains("private Task SaveAsync(RowUpdate<Person> update)", html);
         Assert.DoesNotContain("@* snippet:", html);
+    }
+
+    [Fact]
+    public async Task Every_demo_shows_its_source_with_its_code_behind_and_no_code_block()
+    {
+        var session = app.Open();
+
+        foreach (var entry in DemoCatalog.All)
+        {
+            var html = await session.GetAsync(entry.Route);
+            var sections = Regex.Count(html, "<section class=\"demo-section\" id=");
+            Assert.NotEqual(0, sections);
+            Assert.True(sections == Regex.Count(html, "<details class=\"demo-section__code\""), $"{entry.Route}: a demo shows no source");
+
+            var source = EmbeddedSource(entry.Page.Name + ".razor");
+            Assert.DoesNotContain("@code", source);
+            Assert.DoesNotContain("@inject", source);
+        }
+    }
+
+    [Theory]
+    [InlineData("true", "https://fancy-space-5180.app.github.dev/")]
+    [InlineData("false", "http://localhost/")]
+    public async Task Only_in_a_codespace_are_links_built_from_the_forwarded_address(string codespaces, string origin)
+    {
+        using var gallery = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseSetting("CODESPACES", codespaces));
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/components/tabs");
+        request.Headers.Add("X-Forwarded-Host", "fancy-space-5180.app.github.dev");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+
+        var response = await gallery.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
+
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains($"href=\"{origin}components/tabs?tab=billing\"", html);
+    }
+
+    [Fact]
+    public async Task The_gallery_links_to_the_playground()
+    {
+        var html = await app.Open().GetAsync("/components/grid");
+
+        Assert.Contains($"href=\"{GalleryLinks.Playground}\"", html);
+    }
+
+    private static string EmbeddedSource(string fileName)
+    {
+        using var reader = new StreamReader(typeof(DemoCatalog).Assembly.GetManifestResourceStream($"demo:{fileName}")!);
+        return reader.ReadToEnd();
+    }
+
+    [Fact]
+    public async Task Every_parameter_in_the_api_tables_has_a_description()
+    {
+        var session = app.Open();
+
+        foreach (var entry in DemoCatalog.All)
+        {
+            var html = await session.GetAsync(entry.Route);
+            foreach (Match table in Regex.Matches(html, "<table class=\"demo-api__table\".*?<tbody>(.*?)</tbody>", RegexOptions.Singleline))
+            {
+                var undescribed = Regex.Matches(table.Groups[1].Value, "<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline)
+                    .Where(row => Regex.IsMatch(row.Groups[1].Value, @"<td[^>]*>\s*</td>\s*$"))
+                    .Select(row => Regex.Match(row.Groups[1].Value, "<code[^>]*>([^<]+)</code>").Groups[1].Value);
+                Assert.True(!undescribed.Any(), $"{entry.Route}: {string.Join(", ", undescribed)}");
+            }
+        }
     }
 }

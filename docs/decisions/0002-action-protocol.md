@@ -33,8 +33,9 @@ page HTML and writes the result as JSON. Data components check `EmblazorRequest.
 { "ok": false, "error": "...", "code": "..." }          // 400 bad input or antiforgery, 500 server error
 ```
 
-`code` is present when the client can do something about the failure: `antiforgery` says the token wasn't accepted, and
-a caller that asks for it gets one retry with a fresh token.
+`code` is present when the client can do something about the failure: `antiforgery` says the token wasn't accepted, so no
+handler ran, and the runtime fetches the page for a fresh token and sends the action once more. An action with no answer
+or upload progress for 60 seconds fails, so a control never stays busy for good.
 
 `region` is present only when the component asked for a partial swap; it's the HTML between the constant
 `<!--e-region-->` markers in the rendered page, and the client morphs it into the element with the matching

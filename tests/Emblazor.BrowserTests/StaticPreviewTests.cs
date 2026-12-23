@@ -20,7 +20,7 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
         foreach (var (key, salary) in new[] { (5, "399000"), (6, "65000") })
         {
             var cell = Cell(page, key, "Salary");
-            await cell.ClickAsync();
+            await cell.DblClickAsync();
             await cell.Locator("input").FillAsync(salary);
             await cell.Locator("input").PressAsync("Enter");
             await Assertions.Expect(cell).ToHaveAttributeAsync("data-e-value", salary);
@@ -44,7 +44,7 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
         var before = await cell.GetAttributeAsync("data-e-value");
         var text = await cell.InnerTextAsync();
 
-        await cell.ClickAsync();
+        await cell.DblClickAsync();
         await cell.Locator("input[type=checkbox]").ClickAsync();
 
         await Assertions.Expect(page.Locator("[data-e-toast][data-level=warning]")).ToContainTextAsync(NeedsServer);

@@ -5,28 +5,28 @@
 
 @EmblazorAssetsFragment
 @StandaloneActionForm
-<div class="@FieldRootClass(Theme.NumericField.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
+<div class="@FieldRootClass(Theme.NumericField.Root ?? Theme.Field.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
      data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@IsRequired">
     @if (EffectiveLabel is not null)
     {
-        <label for="@InputId" class="@Slot(Theme.NumericField.Label, Classes?.Label)">
+        <label for="@InputId" class="@Slot(Theme.NumericField.Label ?? Theme.Field.Label, Classes?.Label)">
             @EffectiveLabel@if (IsRequired)
             {
-                <span class="@Slot(Theme.NumericField.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                <span class="@Slot(Theme.NumericField.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
             }
         </label>
     }
     @if (Prefix is not null || Suffix is not null)
     {
-        <div class="@Slot(Theme.NumericField.Group, Classes?.Group)">
+        <div class="@Slot(Theme.NumericField.Group ?? Theme.Field.Group, Classes?.Group)">
             @if (Prefix is not null)
             {
-                <span class="@Slot(Theme.NumericField.Adornment, Classes?.Adornment)">@Prefix</span>
+                <span class="@Slot(Theme.NumericField.Adornment ?? Theme.Field.Adornment, Classes?.Adornment)">@Prefix</span>
             }
             @Control
             @if (Suffix is not null)
             {
-                <span class="@Slot(Theme.NumericField.Adornment, Classes?.Adornment)">@Suffix</span>
+                <span class="@Slot(Theme.NumericField.Adornment ?? Theme.Field.Adornment, Classes?.Adornment)">@Suffix</span>
             }
         </div>
     }
@@ -36,9 +36,9 @@
     }
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(Theme.NumericField.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(Theme.NumericField.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(Theme.NumericField.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    <p id="@ErrorId" class="@Slot(Theme.NumericField.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
     @if (HasStandaloneAction)
     {
         <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>
@@ -48,17 +48,29 @@
 @code {
     private static readonly bool IsWholeNumber = FieldMetadata.StepFor(typeof(TValue)) is null;
 
-    /// <summary>The granularity people can enter. Defaults to 1 for whole-number types and to any for decimals.</summary>
+    /// <summary>
+    /// The granularity people can enter, counted from the minimum or else from the current value, as the native
+    /// input counts it. Defaults to 1 for whole-number types and to any for decimals. Checked on the server too.
+    /// </summary>
     [Parameter] public double? Step { get; set; }
 
-    /// <summary>The smallest value the browser accepts. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>
+    /// The smallest value accepted, in the browser and on the server. Replaces [Range]'s in the browser; the server
+    /// checks both.
+    /// </summary>
     [Parameter] public double? Min { get; set; }
 
-    /// <summary>The largest value the browser accepts. Overrides [Range]; only [Range] is also checked on the server.</summary>
+    /// <summary>
+    /// The largest value accepted, in the browser and on the server. Replaces [Range]'s in the browser; the server
+    /// checks both.
+    /// </summary>
     [Parameter] public double? Max { get; set; }
 
     /// <summary>Text shown while the field is empty.</summary>
     [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Shows a value people can focus and copy but not change. The server ignores a posted value too.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>Content before the input, such as a currency symbol.</summary>
     [Parameter] public RenderFragment? Prefix { get; set; }
@@ -70,6 +82,8 @@
     [Parameter] public NumericFieldClasses? Classes { get; set; }
 
     private protected override string ComponentName => "ENumericField";
+
+    private protected override bool IsReadOnly => ReadOnly;
 
     private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
 
@@ -97,8 +111,8 @@
 
     private RenderFragment Control =>
         @<input @attributes="NumberAttributes" id="@InputId" name="@InputName" form="@StandaloneFormId" type="number"
-                value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" aria-invalid="@(HasErrors ? "true" : null)"
-                aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.NumericField.Input, Classes?.Input), InputExtraClass)" />;
+                value="@CurrentInputValue" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" aria-invalid="@(HasErrors ? "true" : null)"
+                aria-describedby="@DescribedBy" class="@Css.Join(Slot(Theme.NumericField.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />;
 
     protected override void OnInitialized()
     {
@@ -108,6 +122,40 @@
         }
 
         base.OnInitialized();
+    }
+
+    private protected override string? OutOfBounds(TValue value)
+    {
+        var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+        if (number < Min)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.MinimumValue, Min);
+        }
+
+        if (number > Max)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.MaximumValue, Max);
+        }
+
+        return Step is > 0 and var step && !IsOnStep(value, step)
+            ? string.Format(CultureInfo.CurrentCulture, Strings.StepValue, step)
+            : null;
+    }
+
+    // The HTML rule: steps are counted from the min attribute, else from the value the input was rendered with.
+    private bool IsOnStep(TValue value, double step)
+    {
+        var rendered = NumberAttributes.TryGetValue("min", out var min) ? Convert.ToString(min, CultureInfo.InvariantCulture) : FormatValue(Value);
+        _ = decimal.TryParse(rendered, NumberStyles.Float, CultureInfo.InvariantCulture, out var stepBase);
+        try
+        {
+            var size = Convert.ToDecimal(step);
+            return size == 0 || (Convert.ToDecimal(value, CultureInfo.InvariantCulture) - stepBase) % size == 0;
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
     }
 
     private static string Format(double number) => number.ToString(CultureInfo.InvariantCulture);

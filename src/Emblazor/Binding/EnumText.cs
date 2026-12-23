@@ -9,15 +9,19 @@ namespace Emblazor.Binding;
 /// <summary>Display text for enum values: [Display(Name)], then [Description], then the name split into words.</summary>
 internal static class EnumText
 {
-    private static readonly ConcurrentDictionary<Enum, string> Cache = new();
+    private static readonly ConcurrentDictionary<Enum, Names> Cache = new();
 
-    public static string Display(Enum value) => Cache.GetOrAdd(value, static v =>
+    public static string Display(Enum value)
     {
-        var member = v.GetType().GetField(v.ToString(), BindingFlags.Public | BindingFlags.Static);
-        return member?.GetCustomAttribute<DisplayAttribute>()?.GetName()
-            ?? member?.GetCustomAttribute<DescriptionAttribute>()?.Description
-            ?? Words(v.ToString());
-    });
+        var names = Cache.GetOrAdd(value, static v =>
+        {
+            var member = v.GetType().GetField(v.ToString(), BindingFlags.Public | BindingFlags.Static);
+            return new Names(member?.GetCustomAttribute<DisplayAttribute>(), member?.GetCustomAttribute<DescriptionAttribute>(), Words(v.ToString()));
+        });
+
+        // Only the attributes are cached: a localized one answers in the current request's UI culture.
+        return names.Display?.GetName() ?? names.Description?.Description ?? names.Words;
+    }
 
     public static IEnumerable<(string Value, string Text)> Options(Type enumType) =>
         Enum.GetValues(enumType).Cast<Enum>().Select(e => (e.ToString(), Display(e)));
@@ -37,4 +41,6 @@ internal static class EnumText
 
         return builder.ToString();
     }
+
+    private sealed record Names(DisplayAttribute? Display, DescriptionAttribute? Description, string Words);
 }

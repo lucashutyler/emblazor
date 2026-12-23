@@ -66,6 +66,6 @@ public sealed class ButtonTests : EmblazorTestContext
 
         Assert.Empty(form.FindAll("form form"));
         Assert.Equal("ebutton-delete-form", form.Find("form[data-e=form] button").GetAttribute("form"));
-        Assert.NotNull(form.Find("form[data-e=form] ~ form#ebutton-delete-form"));
+        Assert.NotNull(form.Find("form[data-e=form] ~ object > form#ebutton-delete-form"));
     }
 }

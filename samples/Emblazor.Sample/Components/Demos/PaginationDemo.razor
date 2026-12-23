@@ -1,6 +1,5 @@
 @page "/components/pagination"
 @attribute [Demo("Pagination", DemoCategory.Navigation, Description = "Accessible page links driven by the query string. EGrid uses it for server paging; use it on its own for any paged list.")]
-@inject PeopleStore People
 
 <DemoPage>
     <DemoSection Title="Paging a list" Snippet="list"
@@ -32,15 +31,3 @@
     <DemoApi For="typeof(EPagination)" />
     <DemoApi For="typeof(ERegion)" />
 </DemoPage>
-
-@code {
-    private const int PageSize = 6;
-
-    [SupplyParameterFromQuery(Name = "page")] private int? RequestedPage { get; set; }
-
-    [SupplyParameterFromQuery(Name = "other")] private int? RequestedOtherPage { get; set; }
-
-    private int Page => Math.Max(1, RequestedPage ?? 1);
-
-    private int OtherPage => Math.Clamp(RequestedOtherPage ?? 12, 1, 30);
-}

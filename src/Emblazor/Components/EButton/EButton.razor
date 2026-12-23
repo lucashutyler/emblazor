@@ -20,21 +20,26 @@ else
             commandfor="@(OpenDialog is null ? null : EDialog.IdFor(OpenDialog))" command="@(OpenDialog is null ? null : "show-modal")"
             data-e="@(HasAction || Confirm is not null ? "button" : null)" data-e-confirm="@Confirm" data-e-confirm-title="@ConfirmTitle"
             data-e-confirm-danger="@(Variant == ButtonVariant.Danger)" data-variant="@VariantName">
-        <span class="@Theme.Button.Spinner" data-e-spinner aria-hidden="true"></span>
+        <span class="@Slot(Theme.Button.Spinner, Classes?.Spinner)" data-e-spinner aria-hidden="true"></span>
         @ChildContent
     </button>
+    @Confirmation
 }
 
 @code {
+    /// <summary>The button's label.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>The button's color and emphasis.</summary>
     [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
 
-    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
+    /// <summary>How large the button is.</summary>
+    [Parameter] public ESize Size { get; set; } = ESize.Medium;
 
     /// <summary>The native button type. Ignored when <see cref="OnClick"/> is set, because the button then submits its action.</summary>
     [Parameter] public ButtonType Type { get; set; } = ButtonType.Button;
 
+    /// <summary>Disables the button. A disabled button also refuses its server action.</summary>
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>Renders a link styled as a button.</summary>
@@ -43,9 +48,13 @@ else
     /// <summary>Runs on the server when the button is clicked. Works without JavaScript as a plain form post.</summary>
     [Parameter] public EventCallback OnClick { get; set; }
 
-    /// <summary>Asks for confirmation first. Needs JavaScript; without it the action runs directly.</summary>
+    /// <summary>
+    /// Asks for confirmation first. Without JavaScript, an <see cref="OnClick"/> posts and the page asks before it
+    /// runs. A button without <see cref="OnClick"/>, such as a form's submit button, asks only with JavaScript.
+    /// </summary>
     [Parameter] public string? Confirm { get; set; }
 
+    /// <summary>The heading of the confirmation dialog.</summary>
     [Parameter] public string? ConfirmTitle { get; set; }
 
     /// <summary>Opens the <see cref="EDialog"/> with this Name. Uses invoker commands, so it needs no JavaScript in current browsers.</summary>
@@ -54,6 +63,7 @@ else
     /// <summary>Identifies this button's action on the page. Required when several buttons on one page have an <see cref="OnClick"/>.</summary>
     [Parameter] public string? Name { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public ButtonClasses? Classes { get; set; }
 
     private bool HasAction => OnClick.HasDelegate;
@@ -74,5 +84,15 @@ else
         Slot(Theme.Button.Variant(Variant), Classes?.Variant(Variant)),
         Slot(Theme.Button.Size(Size), Classes?.Size(Size)));
 
-    private Task HandleActionAsync(EmblazorAction action) => OnClick.InvokeAsync();
+    private Task HandleActionAsync(EmblazorAction action)
+    {
+        if (Disabled)
+        {
+            RefuseDisabled();
+            return Task.CompletedTask;
+        }
+
+        var step = Confirm is null ? null : new ConfirmationStep(ActionForm.IdFor(FormName), ConfirmTitle, Confirm, Variant == ButtonVariant.Danger, []);
+        return HoldForConfirmation(action, step) ? Task.CompletedTask : OnClick.InvokeAsync();
+    }
 }

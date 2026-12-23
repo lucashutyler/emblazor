@@ -139,7 +139,7 @@
     [Fact]
     public void Instance_classes_from_the_menu_reach_its_links_and_groups()
     {
-        var classes = new NavMenuClasses { Link = "extra-link", GroupSummary = "extra-summary" };
+        var classes = new NavMenuClasses { Link = "extra-link", GroupTrigger = "extra-summary" };
 
         var menu = Render(@<ENavMenu Classes="classes">
                               <ENavLink Href="/a" class="mine">A</ENavLink>

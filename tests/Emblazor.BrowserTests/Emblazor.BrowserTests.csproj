@@ -8,12 +8,14 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Deque.AxeCore.Playwright" />
     <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\samples\Emblazor.Sample\Emblazor.Sample.csproj" />
+    <ProjectReference Include="..\Emblazor.TestHost\Emblazor.TestHost.csproj" />
   </ItemGroup>
 
   <ItemGroup>

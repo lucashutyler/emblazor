@@ -1,0 +1,17 @@
+Budget: 3 columns, 6 rows, frozen 1/1 A=180 C=90
+row 1 height 40
+A1 "Item" bold align:Center fill:#d9e1f2
+B1 "Cost"
+C1 "Share"
+A2 "Rent, "main"\noffice"
+B2 1200.5 number:Currency decimals:2
+C2 0.025568938159590215 ={Budget!b.r2}/{Budget!b.r4} number:Percent
+A3 "Opened"
+B3 45351 number:Date
+C3 True
+A4 "Total"
+B4 46951.5 =SUM({Budget!b.r2}:{Budget!b.r3})+{Rates!x.q1} italic underline color:#c00000
+A6 "=not a formula"
+C6 =1/0 #DIV/0!
+Rates: 1 columns, 1 rows, frozen 0/0
+A1 400

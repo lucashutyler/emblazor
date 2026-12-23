@@ -1,0 +1,7 @@
+@page "/probe/inline"
+@inject EmblazorToasts Toasts
+
+<PageTitle>Components in a paragraph probe</PageTitle>
+
+<p id="first">Status: <EBadge>New</EBadge> and trailing text.</p>
+<p id="actions">Tags: <EChip Name="tag" OnRemove="@(() => Toasts.Info("Tag removed"))">Tag</EChip> and <EButton Name="run" OnClick="@(() => Toasts.Info("Ran"))">run</EButton> it.</p>

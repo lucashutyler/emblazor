@@ -2,7 +2,7 @@
 @inject NavigationManager Navigation
 
 <a class="skip-link" href="@($"{CurrentPath}#main")">Skip to content</a>
-<header class="gallery-header">
+<header class="gallery-header" aria-label="Gallery">
     <a class="gallery-brand" href="/">
         <span class="gallery-brand__mark" aria-hidden="true">🔥</span>
         <span class="gallery-brand__name">Emblazor</span>
@@ -14,6 +14,7 @@
     <nav class="gallery-header__links" aria-label="Site">
         <a href="/" aria-current="@(CurrentPath == "/" ? "page" : null)">Overview</a>
         <a href="@DemoCatalog.KitchenSinkRoute" aria-current="@(InComponents ? "page" : null)">Components</a>
+        <a href="@GalleryLinks.Playground">Playground</a>
         <a href="@GalleryLinks.Repository">GitHub</a>
         <a href="@GalleryLinks.NuGet">NuGet</a>
     </nav>

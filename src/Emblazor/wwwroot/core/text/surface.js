@@ -59,11 +59,14 @@ export class TextSurface {
 
     set editable(on) {
         this.element.contentEditable = String(on);
-        if (on) {
-            this.element.setAttribute('role', 'textbox');
-            this.element.setAttribute('aria-multiline', 'true');
+        // aria-readonly needs the role it qualifies, and a textbox would flatten a document that's only for reading.
+        for (const [name, value] of [['role', 'textbox'], ['aria-multiline', 'true'], ['aria-readonly', 'false']]) {
+            if (on) {
+                this.element.setAttribute(name, value);
+            } else {
+                this.element.removeAttribute(name);
+            }
         }
-        this.element.setAttribute('aria-readonly', String(!on));
     }
 
     // ── Drawing ──

@@ -1,0 +1,16 @@
+@page "/probe/render-error"
+@inject EmblazorPageRequest PageRequest
+
+<PageTitle>Render error probe</PageTitle>
+
+<EButton Name="go" OnClick="@(() => { })">Go</EButton>
+
+@code {
+    protected override void OnParametersSet()
+    {
+        if (PageRequest.IsAction)
+        {
+            throw new InvalidOperationException("Secret detail");
+        }
+    }
+}

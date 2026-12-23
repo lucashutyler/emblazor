@@ -1,7 +1,7 @@
 import { actionForm } from '../core/action.js';
 import { DocumentShell, download, fill } from '../core/document-shell.js';
 import { slot, strings } from '../core/dom.js';
-import { ask, chooseFile, openMenu } from '../core/editor-ui.js';
+import { ask, chooseFile, openMenu, toolbarKeys } from '../core/editor-ui.js';
 import { IMAGE_TYPES, imagesIn, uploadImage } from '../core/images.js';
 import { LiveDocument } from '../core/live-document.js';
 import { BLOCK_STYLES, BlockModel, isText, newBlock, styleName } from '../core/text/block-model.js';
@@ -358,6 +358,8 @@ class DocumentEditor {
             const document = files.find(file => /\.(md|markdown|txt|html?)$/i.test(file.name));
             if (document) {
                 void this.#import(document);
+            } else {
+                this.shell.tell(fill(this.text.fileNotRead, files[0].name));
             }
             return document !== undefined;
         }
@@ -541,6 +543,9 @@ class DocumentEditor {
             }
         });
         on(this.toolbar, 'change', event => event.target.matches('select') && this.#run('block', event.target.value));
+        if (this.toolbar) {
+            toolbarKeys(this.toolbar, signal);
+        }
     }
 }
 

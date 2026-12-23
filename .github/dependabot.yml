@@ -1,0 +1,39 @@
+version: 2
+updates:
+  # Versions are central (Directory.Packages.props), including the hand-pinned Microsoft.Extensions.Validation.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        update-types: [minor, patch]
+    ignore:
+      # A major version follows the target framework it's listed under, so it's chosen by hand.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      # The analyzer has to load in the oldest supported SDK's compiler.
+      - dependency-name: "Microsoft.CodeAnalysis.*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  # A Tailwind or Bootstrap update also needs the committed CSS rebuilt; CI says so when it does.
+  - package-ecosystem: npm
+    directories:
+      - /samples/Emblazor.Sample
+      - /samples/Emblazor.Sample.Tailwind
+      - /samples/Emblazor.Sample.Shadcn
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -11,11 +11,13 @@
     <Project Path="samples/Emblazor.Sample.Shadcn/Emblazor.Sample.Shadcn.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Emblazor.TestHost/Emblazor.TestHost.csproj" />
     <Project Path="tests/Emblazor.Tests/Emblazor.Tests.csproj" />
     <Project Path="tests/Emblazor.IntegrationTests/Emblazor.IntegrationTests.csproj" />
     <Project Path="tests/Emblazor.BrowserTests/Emblazor.BrowserTests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/Emblazor.BuildRules/Emblazor.BuildRules.csproj" />
     <Project Path="tools/Emblazor.StaticSite/Emblazor.StaticSite.csproj" />
     <Project Path="tools/Emblazor.ThemeManifest/Emblazor.ThemeManifest.csproj" />
   </Folder>

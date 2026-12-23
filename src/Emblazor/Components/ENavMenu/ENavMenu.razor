@@ -2,7 +2,7 @@
 @inherits EmblazorComponentBase
 
 @EmblazorAssetsFragment
-<nav @attributes="AdditionalAttributes" class="@RootClass(Theme.NavMenu.Root, Classes?.Root)" aria-label="@AriaLabel" data-e-nav>
+<nav @attributes="AdditionalAttributes" class="@RootClass(Theme.NavMenu.Root, Classes?.Root)" aria-label="@(AriaLabel ?? Passed("aria-label"))" data-e-nav>
     <ul class="@Slot(Theme.NavMenu.List, Classes?.List)">
         <CascadingValue Value="this" IsFixed="true">
             @ChildContent

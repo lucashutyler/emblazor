@@ -1,0 +1,39 @@
+@page "/probe/grid-filters"
+@using System.Globalization
+
+<PageTitle>Grid filter probe</PageTitle>
+
+@* The gallery pins its culture to en-US. This page's grids load and render without awaiting anything, so a culture
+   set as the page renders still holds when they format their cells and parse their filters. It has to be set here:
+   a change made in OnInitialized ends with that async method. *@
+@{ CultureInfo.CurrentCulture = new CultureInfo("de-DE"); }
+
+<EGrid Name="loaded" Items="Lines" ItemKey="l => l.Id">
+    <EColumn Property="l => l.Id" />
+    <EColumn Property="l => l.Price" Format="C0" Filterable />
+    <EColumn Property="l => l.On" Format="dd.MM.yyyy" Filterable />
+</EGrid>
+
+<EGrid Name="paged" Items="Lines" ItemKey="l => l.Id" PageSize="10">
+    <EColumn Property="l => l.Id" />
+    <EColumn Property="l => l.Price" Format="C0" Filterable />
+    <EColumn Property="l => l.On" Format="dd.MM.yyyy" Filterable />
+</EGrid>
+
+@code {
+    private static IQueryable<Line> Lines => new[]
+    {
+        new Line { Id = 1, Price = 1.50m, On = new DateOnly(2024, 3, 1) },
+        new Line { Id = 2, Price = 1234.4m, On = new DateOnly(2024, 1, 3) },
+        new Line { Id = 3, Price = 12340m, On = new DateOnly(2024, 3, 11) },
+    }.AsQueryable();
+
+    public sealed class Line
+    {
+        public int Id { get; set; }
+
+        public decimal Price { get; set; }
+
+        public DateOnly On { get; set; }
+    }
+}

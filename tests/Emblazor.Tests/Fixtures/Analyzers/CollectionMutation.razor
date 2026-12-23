@@ -1,0 +1,13 @@
+<EGrid TItem="AnalyzedPerson" Items="people" ItemKey="p => p.Id" SelectionMode="ESelectionMode.Multiple" OnSelectionChanged="Select">
+    <EColumn Property="p => p.Name" />
+</EGrid>
+<EButton OnClick="Delete">Delete</EButton>
+
+@code {
+    private readonly IQueryable<AnalyzedPerson> people = new[] { new AnalyzedPerson() }.AsQueryable();
+    private readonly HashSet<string> selectedIds = [];
+
+    private void Select(GridSelection selection) => selectedIds.Add(selection.Keys.Count.ToString());
+
+    private void Delete() => Console.WriteLine(selectedIds.Count);
+}

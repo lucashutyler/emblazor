@@ -1,3 +1,4 @@
+using Emblazor.TestHost;
 using Emblazor.Sample.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,8 +26,9 @@ public sealed class PresentationPage(SampleServer server, IPage page, string doc
         document ??= Guid.NewGuid().ToString("N");
         var page = await server.OpenAsync("/probe");
         var opened = new PresentationPage(server, page, document);
-        await page.GotoAsync($"/probe/presentation?doc={document}&editor={editor}&slides={slides}");
+        await page.GotoReadyAsync($"/probe/presentation?doc={document}&editor={editor}&slides={slides}");
         await Assertions.Expect(opened.Canvas).ToBeVisibleAsync();
+        await Assertions.Expect(opened.Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 15000 });
         return opened;
     }
 
@@ -74,9 +76,9 @@ public sealed class PresentationPage(SampleServer server, IPage page, string doc
 
     public async Task<IReadOnlyList<Slide>> SavedAsync()
     {
-        await page.WaitForTimeoutAsync(50);
+        await page.SettleAsync();
         await Assertions.Expect(Root).ToHaveAttributeAsync("data-state", "saved", new() { Timeout = 10000 });
-        return Deck.Load(server.Services.GetRequiredService<DocumentStore>().Read($"deck/{document}", SampleDecks.SmallDeck)).Slides;
+        return Deck.Load(server.Data.Documents.Read($"deck/{document}", TestDocuments.SmallDeck)).Slides;
     }
 
     public async Task<SlideElement> SavedElementAsync(string slide, string element) =>
@@ -86,7 +88,7 @@ public sealed class PresentationPage(SampleServer server, IPage page, string doc
 
     public async Task NoErrorsAsync()
     {
-        await page.WaitForTimeoutAsync(50);
+        await page.SettleAsync();
         Assert.Empty(server.ErrorsOn(page));
     }
 }

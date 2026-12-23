@@ -3,9 +3,9 @@
 
 @EmblazorAssetsFragment
 <dialog @attributes="AdditionalAttributes" id="@Id" class="@RootClass(Theme.Dialog.Root, Classes?.Root)" data-e="dialog"
-        aria-labelledby="@(HasHeader ? _titleId : null)" aria-describedby="@(Description is null ? null : _descriptionId)"
+        aria-labelledby="@(HasHeader ? _titleId : Passed("aria-labelledby"))" aria-describedby="@Css.Join(Passed("aria-describedby"), Description is null ? null : _descriptionId)"
         open="@Open" data-e-show-modal="@Open" data-e-close-on-submit="@CloseOnSubmit" data-e-dismissible="@Dismissible">
-    <div class="@Slot(Theme.Dialog.Content, Classes?.Content)">
+    <div id="@Passed("id")" class="@Slot(Theme.Dialog.Panel, Classes?.Panel)">
         @if (HasHeader)
         {
             <div class="@Slot(Theme.Dialog.Header, Classes?.Header)">
@@ -38,17 +38,25 @@
     private string _titleId = "";
     private string _descriptionId = "";
 
-    /// <summary>Identifies the dialog. Buttons open it with <c>OpenDialog="name"</c>.</summary>
+    /// <summary>
+    /// Identifies the dialog. Buttons open it with <c>OpenDialog="name"</c>. The <c>&lt;dialog&gt;</c>'s id comes from
+    /// it, so an <c>id</c> you pass goes on the panel inside.
+    /// </summary>
     [Parameter, EditorRequired] public string Name { get; set; } = "";
 
+    /// <summary>The dialog's heading, which also names it for assistive technology.</summary>
     [Parameter] public string? Title { get; set; }
 
+    /// <summary>Markup for the heading, in place of <see cref="Title"/>.</summary>
     [Parameter] public RenderFragment? TitleContent { get; set; }
 
+    /// <summary>A line of supporting text under the heading.</summary>
     [Parameter] public string? Description { get; set; }
 
+    /// <summary>The dialog's body.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Content at the bottom of the dialog, usually its buttons.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
 
     /// <summary>Renders the dialog already open, e.g. after a server-side validation failure.</summary>
@@ -60,6 +68,7 @@
     /// <summary>Closes the dialog when an <c>EForm</c> inside it submits successfully.</summary>
     [Parameter] public bool CloseOnSubmit { get; set; } = true;
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public DialogClasses? Classes { get; set; }
 
     private string Id => IdFor(Name);

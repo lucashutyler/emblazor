@@ -11,11 +11,11 @@
     </Actions>
 </PageHeader>
 
-<EGrid TItem="Person" Name="people" Items="Workspace.People.AsQueryable()" Key="p => p.Id" OnRowUpdated="Save" OnRowAction="Run">
-    <EColumn Field="p => p.Name" Editable Sortable InitialSort="SortDirection.Ascending" />
-    <EColumn Field="p => p.Role" Editable Sortable />
-    <EColumn Field="p => p.Email" Editable />
-    <ERowAction Name="remove" Text="Remove" Danger Confirm="Remove this person? Their tasks stay, assigned to nobody." />
+<EGrid TItem="Person" Name="people" Items="Workspace.People.AsQueryable()" ItemKey="p => p.Id" OnRowUpdated="Save" OnRowAction="Run">
+    <EColumn Property="p => p.Name" Editable Sortable InitialSort="ESortDirection.Ascending" />
+    <EColumn Property="p => p.Role" Editable Sortable />
+    <EColumn Property="p => p.Email" Editable />
+    <ERowAction Name="remove" Label="Remove" Danger Confirm="Remove this person? Their tasks stay, assigned to nobody." />
 </EGrid>
 
 <EDialog Name="new-person" Title="Add someone">

@@ -137,6 +137,7 @@ public sealed class DocumentEditorTests(SampleServer server)
     [Fact]
     public async Task An_input_method_writes_through_the_browser_and_is_saved()
     {
+        TestBrowser.RequireChromium("Composing with an input method can only be driven through Chromium's DevTools protocol.");
         var tab = await DocumentPage.OpenAsync(server);
         await tab.CaretAsync(First, 5);
         var session = await tab.Page.Context.NewCDPSessionAsync(tab.Page);
@@ -420,7 +421,7 @@ public sealed class DocumentEditorTests(SampleServer server)
     [Fact]
     public async Task Without_scripts_the_document_is_read_as_a_page()
     {
-        await using var context = await server.Browser!.NewContextAsync(new() { BaseURL = server.BaseAddress.ToString(), JavaScriptEnabled = false });
+        await using var context = await server.NewContextAsync(new() { JavaScriptEnabled = false });
         var page = await context.NewPageAsync();
         await page.GotoAsync($"/probe/document?doc={Guid.NewGuid():N}");
 
@@ -432,12 +433,15 @@ public sealed class DocumentEditorTests(SampleServer server)
     [Fact]
     public async Task An_input_method_keeps_its_place_while_the_paragraph_is_reserved()
     {
-        var tab = await DocumentPage.OpenAsync(server);
+        TestBrowser.RequireChromium("Composing with an input method can only be driven through Chromium's DevTools protocol.");
+        var tab = await DocumentPage.OpenAsync(server, editor: "Ada");
+        var other = await tab.OpenAnotherAsync("Grace");
         await tab.CaretAsync(First, 5);
         var session = await tab.Page.Context.NewCDPSessionAsync(tab.Page);
 
         await session.SendAsync("Input.imeSetComposition", new() { ["text"] = "に", ["selectionStart"] = 1, ["selectionEnd"] = 1 });
-        await tab.Page.WaitForTimeoutAsync(1500);
+        await Expect(other.Block("First")).ToHaveAttributeAsync("data-taken", "Ada", new() { Timeout = 15000 });
+        await tab.SavedAsync();
         Assert.Equal(6, await tab.Page.EvaluateAsync<int>("getSelection().focusOffset"));
         await session.SendAsync("Input.imeSetComposition", new() { ["text"] = "にほ", ["selectionStart"] = 2, ["selectionEnd"] = 2 });
         await session.SendAsync("Input.insertText", new() { ["text"] = "日本" });
@@ -496,7 +500,7 @@ public sealed class DocumentEditorTests(SampleServer server)
     public async Task An_empty_document_can_be_written_in()
     {
         var document = Guid.NewGuid().ToString("N");
-        server.Services.GetRequiredService<DocumentStore>().Read($"text/{document}", () => new TextDocument().ToArray());
+        server.Data.Documents.Read($"text/{document}", () => new TextDocument().ToArray());
         var tab = await DocumentPage.OpenAsync(server, document);
 
         await tab.Surface.FocusAsync();

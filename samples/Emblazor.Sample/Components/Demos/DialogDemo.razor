@@ -1,6 +1,5 @@
 @page "/components/dialog"
 @attribute [Demo("Dialog", DemoCategory.Overlays, Description = "Native <dialog> modals opened by buttons with no script of your own. Forms inside close the dialog when they succeed and keep it open on errors.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Basic dialog" Snippet="basic"
@@ -36,7 +35,7 @@
                  Description="Setting Dismissible to false hides the close button and ignores Escape and backdrop clicks, so the footer buttons are the only way out.">
         @* snippet:footer *@
         <EButton OpenDialog="publish" Variant="ButtonVariant.Danger">Publish release</EButton>
-        <EDialog Name="publish" Dismissible="false" CloseOnSubmit="false" Classes="@(new DialogClasses { Content = "demo-dialog-narrow" })">
+        <EDialog Name="publish" Dismissible="false" CloseOnSubmit="false" Classes="@(new DialogClasses { Panel = "demo-dialog-narrow" })">
             <TitleContent>Publish <code>v1.0.0</code>?</TitleContent>
             <ChildContent>
                 <p>Everyone watching the repository will be notified.</p>
@@ -61,32 +60,3 @@
 
     <DemoApi For="typeof(EDialog)" />
 </DemoPage>
-
-@code {
-    [SupplyParameterFromQuery(Name = "welcome")] private int? Welcome { get; set; }
-
-    private bool ShowWelcome => Welcome == 1;
-
-    private InviteInput Invite { get; } = new();
-
-    private void SendInvite(FormSubmission submission)
-    {
-        if (Invite.Email?.EndsWith("@blocked.example", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            submission.AddError(() => Invite.Email, "That domain can't receive invites.");
-            return;
-        }
-
-        Toasts.Success($"Invite sent to {Invite.Email}.");
-    }
-
-    private void CancelPublish() => Toasts.Info("Publishing cancelled.");
-
-    private void Publish() => Toasts.Success("v1.0.0 is live.", "Published");
-
-    private sealed class InviteInput
-    {
-        [Required, EmailAddress]
-        public string? Email { get; set; }
-    }
-}

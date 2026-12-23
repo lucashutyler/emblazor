@@ -1,0 +1,9 @@
+<div class="demo-code">
+    <button type="button" class="demo-code__copy" data-copy-code aria-live="polite">Copy</button>
+    <pre tabindex="0"><code>@Text</code></pre>
+</div>
+
+@code {
+    /// <summary>The source to show, which the copy button puts on the clipboard.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+}

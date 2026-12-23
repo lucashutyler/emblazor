@@ -1,0 +1,25 @@
+<EForm Model="input" OnValidSubmit="SaveAsync">
+    <ETextField @bind-Value="input.Name" />
+</EForm>
+
+@code {
+    private readonly AnalyzedPerson defaults = new();
+    private AnalyzedPerson input = new();
+    private AnalyzedPerson? loaded;
+    private string status = "";
+
+    [Parameter] public int Id { get; set; }
+
+    [SupplyParameterFromQuery] public string? Tab { get; set; }
+
+    protected override void OnInitialized() => Load();
+
+    private void Load() => loaded = new() { Id = Id };
+
+    private Task SaveAsync(FormSubmission submission)
+    {
+        status = "saving";
+        Console.WriteLine(input.Name + defaults.Name + loaded!.Name + Tab + Id + status);
+        return Task.CompletedTask;
+    }
+}

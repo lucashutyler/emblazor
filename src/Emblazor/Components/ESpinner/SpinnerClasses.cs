@@ -10,10 +10,11 @@ public sealed record SpinnerClasses
     public string? Medium { get; init; }
     public string? Large { get; init; }
 
-    internal string? Size(SpinnerSize size) => size switch
+    /// <summary>The slot for one size.</summary>
+    public string? Size(ESize size) => size switch
     {
-        SpinnerSize.Small => Small,
-        SpinnerSize.Large => Large,
+        ESize.Small => Small,
+        ESize.Large => Large,
         _ => Medium,
     };
 
@@ -38,7 +39,7 @@ public sealed record SpinnerClasses
     internal static readonly SpinnerClasses Tailwind = new()
     {
         Root = "inline-flex items-center",
-        Indicator = "animate-spin rounded-full border-2 border-current border-r-transparent",
+        Indicator = "animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-e-transparent",
         Small = "size-4",
         Medium = "size-6",
         Large = "size-10",
@@ -47,7 +48,7 @@ public sealed record SpinnerClasses
     internal static readonly SpinnerClasses Shadcn = new()
     {
         Root = "inline-flex items-center",
-        Indicator = "animate-spin rounded-full border-2 border-current border-r-transparent",
+        Indicator = "animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-e-transparent",
         Small = "size-4",
         Medium = "size-6",
         Large = "size-10",

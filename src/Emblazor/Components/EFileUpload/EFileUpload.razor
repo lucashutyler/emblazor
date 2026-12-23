@@ -15,22 +15,22 @@
     var theme = Theme.FileUpload;
     var errors = FieldErrors;
 }
-<div class="@FieldRootClass(theme.Root, Classes?.Root)" data-e="file-upload" data-e-field data-e-action-form="@UploadFormId"
+<div class="@FieldRootClass(theme.Root ?? Theme.Field.Root, Classes?.Root)" data-e="file-upload" data-e-field data-e-action-form="@UploadFormId"
      data-e-max-size="@MaxFileSize" data-e-max-files="@(Multiple ? MaxFiles : 1)" data-invalid="@(errors.Count > 0)" data-disabled="@Disabled"
      data-required="@IsRequired">
     @if (EffectiveLabel is not null)
     {
-        <label for="@InputId" class="@Slot(theme.Label, Classes?.Label)">
+        <label for="@InputId" class="@Slot(theme.Label ?? Theme.Field.Label, Classes?.Label)">
             @EffectiveLabel@if (IsRequired)
             {
-                <span class="@Slot(theme.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                <span class="@Slot(theme.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
             }
         </label>
     }
     <div class="@Slot(theme.DropZone, Classes?.DropZone)" data-e-dropzone>
         <input @attributes="InputAttributes" id="@InputId" name="@InputName" form="@UploadFormId" type="file" accept="@Accept" multiple="@Multiple"
                disabled="@Disabled" aria-invalid="@(errors.Count > 0 ? "true" : null)" aria-describedby="@DescribedBy"
-               class="@Css.Join(Slot(theme.Input, Classes?.Input), InputExtraClass)" />
+               class="@Css.Join(Slot(theme.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />
         <span class="@Slot(theme.Prompt, Classes?.Prompt)" aria-hidden="true" data-e-prompt hidden>
             <span class="@Slot(theme.PromptAction, Classes?.PromptAction)">@Strings.ChooseFile</span> @Strings.DropFiles
         </span>
@@ -46,9 +46,9 @@
     <progress class="@Slot(theme.Progress, Classes?.Progress)" max="1" value="0" aria-label="@Strings.Uploading" data-e-progress hidden></progress>
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(theme.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(theme.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(theme.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(errors.Count == 0)">@string.Join(" ", errors)</p>
+    <p id="@ErrorId" class="@Slot(theme.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(errors.Count == 0)">@string.Join(" ", errors)</p>
     @if (HasUpload)
     {
         <noscript><button type="submit" form="@UploadFormId" formenctype="multipart/form-data" class="@UploadButtonClass">@Strings.Upload</button></noscript>

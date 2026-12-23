@@ -13,8 +13,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\samples\Emblazor.Sample\Emblazor.Sample.csproj" />
+    <ProjectReference Include="..\Emblazor.TestHost\Emblazor.TestHost.csproj" />
     <!-- Aliased because both apps have a Program. -->
     <ProjectReference Include="..\..\SampleProject\SampleProject.csproj" Aliases="Starter" />
+    <!-- Aliased because they also share the gallery's data classes, compiled into each. -->
+    <ProjectReference Include="..\..\samples\Emblazor.Sample.Bootstrap\Emblazor.Sample.Bootstrap.csproj" Aliases="Bootstrap" />
+    <ProjectReference Include="..\..\samples\Emblazor.Sample.Tailwind\Emblazor.Sample.Tailwind.csproj" Aliases="Tailwind" />
+    <ProjectReference Include="..\..\samples\Emblazor.Sample.Shadcn\Emblazor.Sample.Shadcn.csproj" Aliases="Shadcn" />
   </ItemGroup>
 
   <ItemGroup>

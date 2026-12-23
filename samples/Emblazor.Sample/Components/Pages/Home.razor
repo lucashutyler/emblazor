@@ -15,8 +15,8 @@
         and toasts, each a small POST to the page you're already on. No SignalR, no WebAssembly, no endpoints to map.
     </p>
     <div class="hero__actions">
-        <EButton Href="@DemoCatalog.KitchenSinkRoute" Size="ButtonSize.Large">Browse components</EButton>
-        <EButton Href="@GalleryLinks.Repository" Size="ButtonSize.Large" Variant="ButtonVariant.Outline">View on GitHub</EButton>
+        <EButton Href="@DemoCatalog.KitchenSinkRoute" Size="ESize.Large">Browse components</EButton>
+        <EButton Href="@GalleryLinks.Repository" Size="ESize.Large" Variant="ButtonVariant.Outline">View on GitHub</EButton>
     </div>
     <code class="hero__install"><span>$</span> dotnet add package Emblazor</code>
 </section>
@@ -30,11 +30,11 @@
     <div class="showcase">
         <div class="showcase__panel">
             <h3>Team</h3>
-            <EGrid TItem="Person" Name="showcase" Items="Showcase" Key="p => p.Id" OnRowUpdated="SaveAsync">
-                <EColumn Field="p => p.Name" Editable Sortable Filterable />
-                <EColumn Field="p => p.Department" Editable Sortable />
-                <EColumn Field="p => p.Salary" Format="C0" Editable Sortable />
-                <EColumn Field="p => p.Active" Editable Header="Status">
+            <EGrid TItem="Person" Name="showcase" Items="Showcase" ItemKey="p => p.Id" OnRowUpdated="SaveAsync">
+                <EColumn Property="p => p.Name" Editable Sortable Filterable />
+                <EColumn Property="p => p.Department" Editable Sortable />
+                <EColumn Property="p => p.Salary" Format="C0" Editable Sortable />
+                <EColumn Property="p => p.Active" Editable Title="Status">
                     @(context.Active ? "Active" : "Away")
                 </EColumn>
             </EGrid>

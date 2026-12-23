@@ -1,19 +1,3 @@
-/** Reads the encoding from the byte-order mark, or tells UTF-8 from the older Windows encoding. */
-export function decode(bytes) {
-    const [a, b, c] = bytes;
-    if (a === 0xff && b === 0xfe) {
-        return new TextDecoder('utf-16le').decode(bytes);
-    }
-    if (a === 0xfe && b === 0xff) {
-        return new TextDecoder('utf-16be').decode(bytes);
-    }
-    try {
-        return new TextDecoder('utf-8', { fatal: true }).decode(a === 0xef && b === 0xbb && c === 0xbf ? bytes.subarray(3) : bytes);
-    } catch {
-        return new TextDecoder('windows-1252').decode(bytes);
-    }
-}
-
 /** The delimiter that splits the first lines into the same number of columns most often. */
 export function detectDelimiter(text) {
     const declared = /^sep=(.)\r?\n/i.exec(text);
@@ -39,10 +23,15 @@ export function detectDelimiter(text) {
     return best.delimiter;
 }
 
-/** Yields each row as an array of strings. Quoted fields may hold delimiters, quotes and line breaks. */
-export function* rows(text, delimiter = ',') {
-    let position = /^sep=.\r?\n/i.exec(text)?.[0].length ?? 0;
+/**
+ * Yields each row as an array of strings. Quoted fields may hold delimiters, quotes and line breaks. `start` says the
+ * text is the beginning of the file. With `more` to come, a row that may not be over is left, and what was read is
+ * returned.
+ */
+export function* rows(text, delimiter = ',', { start = true, more = false } = {}) {
+    let position = start ? /^sep=.\r?\n/i.exec(text)?.[0].length ?? 0 : 0;
     let row = [];
+    let rowStart = position;
     while (position < text.length) {
         let field;
         if (text[position] === '"') {
@@ -79,10 +68,15 @@ export function* rows(text, delimiter = ',') {
             }
             row.push('');
         }
+        if (more && (position >= text.length || (text[position] === '\r' && position + 1 === text.length))) {
+            return rowStart;
+        }
         yield row;
         row = [];
         position += text[position] === '\r' && text[position + 1] === '\n' ? 2 : 1;
+        rowStart = position;
     }
+    return rowStart;
 }
 
 function nextBreak(text, from, delimiter) {

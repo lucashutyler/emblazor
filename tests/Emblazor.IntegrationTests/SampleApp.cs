@@ -1,14 +1,29 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Emblazor.TestHost;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Emblazor.IntegrationTests;
 
+/// <summary>The gallery as the tests' app: with the probe pages, and data of its own for each test.</summary>
 public sealed class SampleApp : WebApplicationFactory<Program>
 {
+    /// <summary>What the running test's requests read and write.</summary>
+    public TestData Data => Services.GetRequiredService<TestDataSets>().For(TestContext.Current.Test!.UniqueID);
+
     /// <summary>A client that keeps cookies (antiforgery, toasts) and doesn't follow redirects.</summary>
     public PageSession Open() => new(CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true }));
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.AddTestHost();
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Add(TestDataSets.Header, TestContext.Current.Test!.UniqueID);
+    }
 }
 
 [CollectionDefinition(nameof(SampleApp))]
@@ -61,12 +76,20 @@ public sealed partial class PageSession(HttpClient client)
     public Task<HttpResponseMessage> PlainPostAsync(string formName, params (string Name, string Value)[] fields) =>
         PostAsync(formName, fields, action: false);
 
-    public async Task<HttpResponseMessage> PostAsync(string formName, (string Name, string Value)[] fields, bool action, bool includeToken = true, string? operations = null)
+    public async Task<HttpResponseMessage> PostAsync(string formName, (string Name, string Value)[] fields, bool action, bool includeToken = true, string? operations = null, bool tamperToken = false)
     {
         var content = new MultipartFormDataContent { { new StringContent(formName), "_handler" } };
         if (includeToken)
         {
-            content.Add(new StringContent(TokenFor(formName)), "__RequestVerificationToken");
+            var token = TokenFor(formName);
+            if (tamperToken)
+            {
+                // A character from the middle, where every bit counts.
+                var middle = token.Length / 2;
+                token = token[..middle] + (token[middle] == 'A' ? 'B' : 'A') + token[(middle + 1)..];
+            }
+
+            content.Add(new StringContent(token), "__RequestVerificationToken");
         }
 
         foreach (var (name, value) in fields)

@@ -14,6 +14,11 @@ public abstract partial class EDateFieldBase<TValue>
     /// <summary>Extra classes per slot, added to the theme's.</summary>
     [Parameter] public DateFieldClasses? Classes { get; set; }
 
+    /// <summary>Shows a value people can focus and copy but not change. The server ignores a posted value too.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    private protected override bool IsReadOnly => ReadOnly;
+
     /// <summary>The native input type: date, datetime-local or time.</summary>
     private protected abstract string InputType { get; }
 
@@ -50,6 +55,34 @@ public abstract partial class EDateFieldBase<TValue>
         }
 
         base.OnInitialized();
+    }
+
+    // Both sides are in the input's fixed-width ISO format, so they order as text.
+    private protected override string? OutOfBounds(TValue value)
+    {
+        var text = FormatValue(value)!;
+        var (min, max) = (MinText, MaxText);
+        var early = min is not null && string.CompareOrdinal(text, min) < 0;
+        var late = max is not null && string.CompareOrdinal(text, max) > 0;
+
+        // A time range that ends before it starts wraps past midnight, as the native input reads it.
+        if (InputType == "time" && min is not null && max is not null && string.CompareOrdinal(min, max) > 0)
+        {
+            return early && late ? string.Format(CultureInfo.CurrentCulture, Strings.ValueBetween, Display(min), Display(max)) : null;
+        }
+
+        if (early)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.EarliestValue, Display(min!));
+        }
+
+        return late ? string.Format(CultureInfo.CurrentCulture, Strings.LatestValue, Display(max!)) : null;
+    }
+
+    private string Display(string bound)
+    {
+        var format = InputType switch { "date" => "d", "time" => "t", _ => "g" };
+        return DateTime.Parse(bound, CultureInfo.InvariantCulture).ToString(format, CultureInfo.CurrentCulture);
     }
 
     protected override bool TryParse(StringValues posted, out TValue? value, out string? error)

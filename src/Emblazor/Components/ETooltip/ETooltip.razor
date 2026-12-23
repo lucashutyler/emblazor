@@ -4,7 +4,7 @@
 @EmblazorAssetsFragment
 <span @attributes="AdditionalAttributes" class="@RootClass(Theme.Tooltip.Root, Classes?.Root)" data-e="tooltip">
     @ChildContent
-    <span id="@_id" role="tooltip" class="@Slot(Theme.Tooltip.Content, Classes?.Content)" data-placement="@PlacementName" data-e-tooltip>@(Content ?? (RenderFragment)(b => b.AddContent(0, Text)))</span>
+    <span id="@_id" role="tooltip" class="@Slot(Theme.Tooltip.Popup, Classes?.Popup)" data-placement="@PlacementName" data-e-tooltip>@(Content ?? (RenderFragment)(b => b.AddContent(0, Text)))</span>
 </span>
 
 @code {
@@ -22,6 +22,7 @@
     /// <summary>Which side of the anchor the tooltip appears on. It flips to the other side when there's no room.</summary>
     [Parameter] public TooltipPlacement Placement { get; set; } = TooltipPlacement.Top;
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public TooltipClasses? Classes { get; set; }
 
     private string PlacementName => Placement.ToString().ToLowerInvariant();

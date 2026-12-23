@@ -4,13 +4,13 @@
 
 @EmblazorAssetsFragment
 <form @attributes="AdditionalAttributes" method="post" enctype="multipart/form-data" @formname="@FormName" @onsubmit="SubmitAsync"
-      id="@FormId" class="@RootClass(Theme.Form.Root, Classes?.Root)" data-e="form" data-e-reset-on-success="@ResetOnSuccess"
+      id="@(Passed("id") ?? FormId)" class="@RootClass(Theme.Form.Root, Classes?.Root)" data-e="form" data-e-reset-on-success="@ResetOnSuccess"
       data-state="@State">
     <AntiforgeryToken />
     <CascadingValue Value="Context" IsFixed="true">
         <CascadingValue Value="Context.EditContext">
             @{ var formErrors = Context.FormErrors(); }
-            <div class="@Slot(Theme.Form.Errors, Classes?.Errors)" data-e-form-errors role="alert" hidden="@(formErrors.Count == 0)">
+            <div class="@Slot(Theme.Form.Errors, Classes?.Errors)" data-e-form-errors role="alert" tabindex="-1" hidden="@(formErrors.Count == 0)">
                 <ul class="@Slot(Theme.Form.ErrorList, Classes?.ErrorList)">
                     @foreach (var error in formErrors)
                     {

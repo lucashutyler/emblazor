@@ -1,39 +1,24 @@
 @page "/components/spreadsheet"
 @attribute [Demo("Spreadsheet", DemoCategory.Documents, Description = "A spreadsheet with formulas that saves as it's edited. Several people can edit at once, and rows are loaded as they come near, however many there are.")]
-@inject DocumentStore Documents
-@inject LedgerStore Ledger
 
 <DemoPage>
     <DemoSection Title="A workbook held whole" Description="Load and store the workbook as one value. Saves send only what changed, and a formula's result is calculated in the browser. Open this page in two tabs to see edits and cells in use arrive." Snippet="whole">
         @* snippet:whole *@
-        <ESpreadsheet Name="budget" DocumentId="budget" Label="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
+        <ESpreadsheet Name="budget" DocumentId="budget" AriaLabel="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
         @* /snippet *@
     </DemoSection>
 
     <DemoSection Title="A million rows" Description="An IWorkbookStore over a database reads and writes only the rows it's asked for. Scroll anywhere: rows load when scrolling slows, well ahead of what's in view. The sample's LedgerStore is a complete one to start from." Snippet="store">
         @* snippet:store *@
-        <ESpreadsheet Name="ledger" DocumentId="ledger" Label="Ledger" DocumentProvider="OpenLedgerAsync" OnSave="SaveLedgerAsync" />
+        <ESpreadsheet Name="ledger" DocumentId="ledger" AriaLabel="Ledger" DocumentProvider="OpenLedgerAsync" OnSave="SaveLedgerAsync" />
         @* /snippet *@
     </DemoSection>
 
     <DemoSection Title="Read-only" Description="Without OnSave nothing can be edited. Formulas are still calculated, and the sheet can still be copied from." Snippet="readonly">
         @* snippet:readonly *@
-        <ESpreadsheet Name="budget-view" DocumentId="budget" Label="Department budget, read-only" DocumentProvider="OpenBudgetAsync" />
+        <ESpreadsheet Name="budget-view" DocumentId="budget" AriaLabel="Department budget, read-only" DocumentProvider="OpenBudgetAsync" />
         @* /snippet *@
     </DemoSection>
+
+    <DemoApi For="typeof(ESpreadsheet)" />
 </DemoPage>
-
-@code {
-    private Task<IWorkbookStore> OpenBudgetAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IWorkbookStore>(Workbook.Load(Documents.Read("budget", SampleDocuments.Budget)));
-
-    private void SaveBudget(WorkbookChanges changes) => Documents.Update("budget", SampleDocuments.Budget, stored =>
-    {
-        var workbook = Workbook.Load(stored);
-        return changes.ApplyTo(workbook) ? workbook.ToArray() : null;
-    });
-
-    private Task<IWorkbookStore> OpenLedgerAsync(CancellationToken cancellationToken) => Task.FromResult<IWorkbookStore>(Ledger);
-
-    private async Task SaveLedgerAsync(WorkbookChanges changes) => await changes.ApplyToAsync(Ledger);
-}

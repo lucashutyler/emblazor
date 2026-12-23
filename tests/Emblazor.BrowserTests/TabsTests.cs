@@ -6,9 +6,9 @@ public sealed class TabsTests(SampleServer server)
     private const string Account = "[data-e=tabs][data-e-query-key='tab']";
     private const string Project = "[data-e=tabs][data-e-query-key='project.tab']";
 
-    private static ILocator Tab(IPage page, string tabs, string name) => page.Locator($"{tabs} [role=tab][data-e-tab='{name}']");
+    private static ILocator Tab(IPage page, string tabs, string name) => page.Locator($"{tabs} [data-e-tab='{name}']");
 
-    private static ILocator Panel(IPage page, string tabs, string name) => page.Locator($"{tabs} [role=tabpanel]#{(tabs == Project ? "etabs-project" : "etabs")}-panel-{name}");
+    private static ILocator Panel(IPage page, string tabs, string name) => page.Locator($"{tabs} #{(tabs == Project ? "etabs-project" : "etabs")}-panel-{name}");
 
     [Fact]
     public async Task Clicking_a_tab_switches_panels_in_the_browser_and_updates_the_url()
@@ -87,7 +87,7 @@ public sealed class TabsTests(SampleServer server)
     [Fact]
     public async Task Without_javascript_tabs_are_links_and_the_server_shows_the_chosen_panel()
     {
-        var context = await server.Browser!.NewContextAsync(new() { BaseURL = server.BaseAddress.ToString(), JavaScriptEnabled = false });
+        var context = await server.NewContextAsync(new() { JavaScriptEnabled = false });
         var page = await context.NewPageAsync();
         await page.GotoAsync("/components/tabs");
 
