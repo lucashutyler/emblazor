@@ -148,3 +148,11 @@ test('a block from outside that is too long to save is broken between lines or w
     assert.ok(pieces.every(piece => piece.isWellFormed()));
     assert.equal(divide(newBlock('table', { table: { rows: [[text('x'.repeat(MAX_TEXT + 1))]] } })), null);
 });
+
+test('backslashes, pipes and line breaks in a table cell or around marks read back as they were written', () => {
+    const cells = [text('a\\|b'), text('ends\\'), [{ text: 'c\\|d', code: true }], [{ text: 'e\\', code: true }]];
+    const table = { kind: 'table', table: { header: true, rows: [cells] } };
+    assert.deepEqual(read(toMarkdown([{ id: 'x', ...table }])), [table]);
+    const broken = { kind: 'paragraph', text: [{ text: 'a' }, { text: '\n', bold: true }, { text: 'b\\\n' }, { text: 'c', italic: true }] };
+    assert.equal(toMarkdown([{ id: 'x', ...broken }]), 'a\\\nb\\\\\\\n*c*\n');
+});
