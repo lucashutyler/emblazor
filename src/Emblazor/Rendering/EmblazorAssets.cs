@@ -222,6 +222,12 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         tooManyFiles = Strings.TooManyFiles,
         fileTypeNotAllowed = Strings.FileTypeNotAllowed,
         removeFile = Strings.RemoveFile,
+        saved = Strings.Saved,
+        oneResult = Strings.OneResult,
+        resultCount = Strings.ResultCount,
+        uploaded = Strings.Uploaded,
+        rowRemoved = Strings.RowRemoved,
+        itemsLoaded = Strings.ItemsLoaded,
         staticPreviewNotSaved = Strings.StaticPreviewNotSaved,
         staticPreviewNeedsServer = Strings.StaticPreviewNeedsServer,
     }, EmblazorActionMiddleware.JsonOptions);

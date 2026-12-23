@@ -88,6 +88,12 @@ export function init(root) {
         } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
             // Space chooses the focused item, unless it continues a typeahead search.
             if (event.key === ' ' && Date.now() - typedAt > TYPEAHEAD_RESET) {
+                // Buttons do that themselves; links only answer to Enter.
+                const item = event.target.closest(ITEM);
+                if (item instanceof HTMLAnchorElement) {
+                    event.preventDefault();
+                    item.click();
+                }
                 return;
             }
             event.preventDefault();

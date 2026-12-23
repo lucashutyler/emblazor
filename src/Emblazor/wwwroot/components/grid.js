@@ -1,6 +1,8 @@
 import { actionForm, fetchRegions, pending, readRegion, sendAction } from '../core/action.js';
+import { announce } from '../core/announce.js';
 import { confirmAction } from '../core/confirm.js';
-import { debounce, setFlag, strings, uid } from '../core/dom.js';
+import { composing, debounce, setFlag, strings, uid } from '../core/dom.js';
+import { latestWins } from '../core/latest.js';
 import { morph, parseElement } from '../core/morph.js';
 import { follow } from '../core/popover.js';
 import { showToast } from '../core/toast.js';
@@ -62,6 +64,10 @@ export function init(root) {
     // A paged grid's selection spans pages the document doesn't hold: whether each row seen so far is selected.
     const chosen = new Map();
     let choosing = Promise.resolve();
+    let changes = 0;
+    const queueSelection = latestWins();
+    // The selection the server last accepted, known from the first report on.
+    let confirmed = null;
     let seeded = false;
     let picked = false;
     let editing = null;
@@ -313,6 +319,11 @@ export function init(root) {
             replaceUrl(filterUrl());
             return;
         }
+        // Half-composed text isn't what's being searched for; the query follows when the composition ends.
+        if (event.isComposing) {
+            queryFilters.cancel();
+            return;
+        }
         queryFilters();
     }
 
@@ -532,6 +543,7 @@ export function init(root) {
                 swapRow(row, result.region);
             }
             cell.dataset.state = 'saved';
+            announce(strings().saved);
             setTimeout(() => cell.dataset.state === 'saved' && delete cell.dataset.state, 1500);
             return;
         }
@@ -809,25 +821,30 @@ export function init(root) {
     const single = () => root.dataset.eSelection === 'single';
     const reportsSelection = () => root.hasAttribute('data-e-report-selection');
 
-    function reportSelection() {
-        const keys = clientMode
-            ? selectionInputs().filter(input => input.checked).map(input => input.value)
-            : [...chosen].filter(([, selected]) => selected).map(([key]) => key);
+    function reportSelection(keys) {
         return sendAction(form, { 'e.action': 'select', 'e.selected': [], 'e.keys': JSON.stringify(keys) }, { optimistic: true });
     }
 
-    async function changeLoadedSelection(previous) {
+    const checkedKeys = () => selectionInputs().filter(input => input.checked).map(input => input.value);
+
+    function changeLoadedSelection(shownBefore) {
         showSelection();
         if (!reportsSelection()) {
             return;
         }
-        const result = await reportSelection();
-        if (!result.ok) {
-            for (const input of selectionInputs()) {
-                input.checked = previous.has(input);
+        confirmed ??= new Set(shownBefore);
+        queueSelection(async superseded => {
+            const keys = checkedKeys();
+            const result = await reportSelection(keys);
+            if (result.ok) {
+                confirmed = new Set(keys);
+            } else if (!superseded() && confirmed) {
+                for (const input of selectionInputs()) {
+                    input.checked = confirmed.has(input.value);
+                }
+                showSelection();
             }
-            showSelection();
-        }
+        });
     }
 
     // Every row of a paged grid, or of those its filters leave, without putting them on the page.
@@ -881,7 +898,7 @@ export function init(root) {
         return true;
     }
 
-    async function changePagedSelection(changed, all, shownBefore) {
+    async function changePagedSelection(changed, all, shownBefore, change) {
         const before = new Map([...chosen, ...shownBefore]);
         const rows = await seedSelection(shownBefore) && (all === null || await readAllRows(new URL(location.href)));
         if (!rows) {
@@ -907,10 +924,16 @@ export function init(root) {
         if (!reportsSelection()) {
             return;
         }
-        const result = await reportSelection();
-        if (!result.ok) {
+        confirmed ??= before;
+        const sent = new Map(chosen);
+        const result = await reportSelection([...sent].filter(([, selected]) => selected).map(([key]) => key));
+        if (result.ok) {
+            confirmed = sent;
+        } else if (change === changes) {
+            // What the server last accepted, whatever was chosen and refused or lost in between.
+            const restored = new Map([...before, ...confirmed]);
             chosen.clear();
-            before.forEach((selected, key) => chosen.set(key, selected));
+            restored.forEach((selected, key) => chosen.set(key, selected));
             showChosen();
         }
     }
@@ -931,7 +954,7 @@ export function init(root) {
             }
         }
         if (clientMode) {
-            changeLoadedSelection(new Set(shown));
+            changeLoadedSelection(shown.map(input => input.value));
             return;
         }
         const shownBefore = new Map(inputs.map(input => [input.value, shown.includes(input)]));
@@ -939,7 +962,8 @@ export function init(root) {
         const all = isAll ? event.target.checked : null;
         showSelection();
         // One at a time, so that a slow answer can't undo a later choice.
-        choosing = choosing.then(() => changePagedSelection(changed, all, shownBefore));
+        const change = ++changes;
+        choosing = choosing.then(() => changePagedSelection(changed, all, shownBefore, change));
     }
 
     // ── Row actions ──
@@ -998,6 +1022,7 @@ export function init(root) {
         const hadFocus = row.contains(document.activeElement) || document.activeElement === document.body;
         const target = hadFocus ? focusAfterRemoval(row, action) : null;
         row.remove();
+        announce(strings().rowRemoved);
         chosen.delete(row.dataset.eKey);
         if (target && isGrid() && target.matches('td, [data-e-select], [data-e-row-action]')) {
             setTabStop(target);
@@ -1371,6 +1396,7 @@ export function init(root) {
         }
     });
     on(root, 'input', onFilterInput);
+    on(root, 'compositionend', onFilterInput);
     on(root, 'change', event => {
         onColumnToggle(event);
         onSelectionChange(event);
@@ -1378,6 +1404,9 @@ export function init(root) {
     });
     on(root, 'submit', onFilterSubmit);
     on(root, 'keydown', event => {
+        if (composing(event)) {
+            return;
+        }
         onEditorKeyDown(event);
         onResizeKeyDown(event);
         onReorderKeyDown(event);
@@ -1407,6 +1436,7 @@ export function init(root) {
         revealScriptedControls();
         applyLayout();
         if (clientMode) {
+            confirmed = null;
             showSelection();
         } else {
             showChosen();

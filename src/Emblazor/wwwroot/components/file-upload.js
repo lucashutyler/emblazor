@@ -1,4 +1,5 @@
 import { actionForm, pending, sendAction } from '../core/action.js';
+import { announce } from '../core/announce.js';
 import { slot, strings } from '../core/dom.js';
 import { setFieldError } from '../core/fields.js';
 
@@ -154,6 +155,7 @@ export function init(root) {
         if (result.ok) {
             setFieldError(root, input, []);
             root.dataset.state = 'uploaded';
+            announce(strings().uploaded);
             clearState = setTimeout(() => delete root.dataset.state, 2000);
         } else if (result.errors) {
             root.dataset.state = 'invalid';

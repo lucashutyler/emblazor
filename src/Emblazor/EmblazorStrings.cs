@@ -88,6 +88,21 @@ public sealed record EmblazorStrings
     public string StepCompleted { get; init; } = "completed";
     public string ChartCategory { get; init; } = "Category";
 
+    /// <summary>Announced to screen readers when a change has been saved.</summary>
+    public string Saved { get; init; } = "Saved";
+
+    /// <summary>Announced when an autocomplete shows one option.</summary>
+    public string OneResult { get; init; } = "1 result";
+
+    public string ResultCount { get; init; } = "{0} results";
+
+    public string Uploaded { get; init; } = "Upload complete";
+
+    public string RowRemoved { get; init; } = "Row removed";
+
+    /// <summary>Announced when a tree node's children have arrived.</summary>
+    public string ItemsLoaded { get; init; } = "{0} items loaded";
+
     /// <summary>The text of the spreadsheet, the document editor and the presentation.</summary>
     public EditorStrings Editors { get; init; } = new();
 }

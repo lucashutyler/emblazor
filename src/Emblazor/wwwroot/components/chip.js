@@ -1,4 +1,5 @@
 import { sendAction } from '../core/action.js';
+import { focusNear } from '../core/focus.js';
 
 const REMOVE = '[data-e-chip-remove]';
 
@@ -19,7 +20,12 @@ export function init(chip) {
         const hadFocus = document.activeElement === remove;
         chip.hidden = true;
         if (hadFocus) {
-            neighbourButton(chip)?.focus();
+            const neighbour = neighbourButton(chip);
+            if (neighbour) {
+                neighbour.focus();
+            } else {
+                focusNear(chip);
+            }
         }
         if (!form) {
             chip.remove();

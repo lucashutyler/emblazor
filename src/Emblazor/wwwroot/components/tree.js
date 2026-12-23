@@ -1,5 +1,7 @@
 import { actionForm, sendAction } from '../core/action.js';
-import { setFlag } from '../core/dom.js';
+import { announce } from '../core/announce.js';
+import { setFlag, strings } from '../core/dom.js';
+import { latestWins } from '../core/latest.js';
 import { parseElement } from '../core/morph.js';
 
 const TYPEAHEAD_RESET = 700;
@@ -13,6 +15,8 @@ export function init(tree) {
     const selectable = tree.hasAttribute('data-e-selection');
     let typed = '';
     let typedAt = 0;
+    const queue = latestWins();
+    let confirmed = null;
 
     const items = scope => [...scope.querySelectorAll('[role="treeitem"]')];
     const branchOf = item => item.querySelector(':scope > details');
@@ -112,7 +116,9 @@ export function init(tree) {
         placeholder.replaceWith(group);
         globalThis.__emblazor?.settle(group);
         item.removeAttribute('data-e-lazy');
-        if (!group.querySelector('[role="treeitem"]')) {
+        const loaded = group.querySelectorAll(':scope > [role="treeitem"]').length;
+        announce(strings().itemsLoaded.replace('{0}', loaded));
+        if (loaded === 0) {
             item.setAttribute('data-e-empty', '');
             item.removeAttribute('aria-expanded');
             rowOf(item).querySelector('[data-e-toggle]').textContent = '';
@@ -153,23 +159,31 @@ export function init(tree) {
         }
     }
 
-    async function onChange(event) {
+    const selectedKeys = () => selectInputs().filter(input => input.checked).map(input => input.value);
+
+    function onChange(event) {
         if (!event.target.matches?.('[data-e-select]') || !tree.contains(event.target)) {
             return;
         }
-        // Items still carry the selection as last shown, which is what a failed report restores.
-        const previous = new Set(selectInputs().filter(input => input.closest('[role="treeitem"]').getAttribute('aria-selected') === 'true'));
+        // Items still carry the selection as last shown, which is what the server has before the first report.
+        const shown = selectInputs().filter(input => input.closest('[role="treeitem"]').getAttribute('aria-selected') === 'true');
+        confirmed ??= new Set(shown.map(input => input.value));
         showSelection();
         if (!form || !tree.hasAttribute('data-e-report-selection')) {
             return;
         }
-        const result = await sendAction(form, { 'e.action': 'select' }, { optimistic: true });
-        if (!result.ok) {
-            for (const input of selectInputs()) {
-                input.checked = previous.has(input);
+        queue(async superseded => {
+            const keys = selectedKeys();
+            const result = await sendAction(form, { 'e.action': 'select' }, { optimistic: true });
+            if (result.ok) {
+                confirmed = new Set(keys);
+            } else if (!superseded() && confirmed) {
+                for (const input of selectInputs()) {
+                    input.checked = confirmed.has(input.value);
+                }
+                showSelection();
             }
-            showSelection();
-        }
+        });
     }
 
     // ── Keyboard and pointer ──
@@ -239,7 +253,15 @@ export function init(tree) {
             case 'End':
                 focusItem(visible.at(-1));
                 break;
-            case 'Enter':
+            case 'Enter': {
+                const link = rowOf(item)?.querySelector('a[href]:not([data-e-load])');
+                if (link) {
+                    link.click();
+                } else {
+                    activate(item);
+                }
+                break;
+            }
             case ' ':
                 activate(item);
                 break;
@@ -296,6 +318,7 @@ export function init(tree) {
     tree.addEventListener('focusout', onFocusOut);
     return {
         update() {
+            confirmed = null;
             prepare(tree);
             ensureTabStop();
         },

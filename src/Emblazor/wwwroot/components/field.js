@@ -1,5 +1,8 @@
 import { actionForm, pending, sendAction } from '../core/action.js';
+import { announce } from '../core/announce.js';
+import { strings } from '../core/dom.js';
 import { controlValue, restoreValue, setFieldError } from '../core/fields.js';
+import { latestWins } from '../core/latest.js';
 
 /** A standalone field with OnChange: saves its value as soon as it changes. */
 export function init(root) {
@@ -8,12 +11,17 @@ export function init(root) {
     if (!form || !control) {
         return;
     }
+    const queue = latestWins();
     let saved = controlValue(control);
     let clearState;
 
-    const commit = async () => {
+    async function save(superseded) {
         const value = controlValue(control);
-        if (value === saved || root.hasAttribute('data-pending')) {
+        if (value === saved) {
+            if (root.dataset.state === 'invalid' || root.dataset.state === 'saving') {
+                setFieldError(root, control, []);
+                delete root.dataset.state;
+            }
             return;
         }
         if (!control.checkValidity()) {
@@ -26,8 +34,19 @@ export function init(root) {
         const result = await pending(root, sendAction(form, {}, { optimistic: true }));
         if (result.ok) {
             saved = value;
+        }
+        // Typed into or changed again since: that value is the one that counts, and is saved in its turn.
+        if (superseded()) {
+            return;
+        }
+        if (controlValue(control) !== value) {
+            delete root.dataset.state;
+            return;
+        }
+        if (result.ok) {
             setFieldError(root, control, []);
             root.dataset.state = 'saved';
+            announce(strings().saved);
             clearState = setTimeout(() => delete root.dataset.state, 2000);
         } else if (result.errors) {
             root.dataset.state = 'invalid';
@@ -37,7 +56,9 @@ export function init(root) {
             restoreValue(control, saved);
             delete root.dataset.state;
         }
-    };
+    }
+
+    const commit = () => queue(save);
 
     const onSubmit = event => {
         event.preventDefault();

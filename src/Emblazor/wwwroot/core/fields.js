@@ -1,3 +1,4 @@
+import { announce } from './announce.js';
 import { setFlag } from './dom.js';
 
 /** The element that shows a field's error message: `[data-e-error-for="name"]` within the scope. */
@@ -22,9 +23,20 @@ export function setFieldError(scope, control, messages) {
         setFlag(root, 'data-invalid', invalid);
     }
     if (slot) {
-        slot.textContent = messages.join(' ');
+        const message = messages.join(' ');
+        // The slot isn't a live region: an error that arrives after focus has moved on would go unheard.
+        if (invalid && message !== slot.textContent) {
+            announce([labelOf(root), message].filter(Boolean).join(': '), name);
+        }
+        slot.textContent = message;
         slot.hidden = !invalid;
     }
+}
+
+function labelOf(field) {
+    const label = field?.querySelector('label, legend')?.cloneNode(true);
+    label?.querySelector('[aria-hidden]')?.remove();
+    return label?.textContent.trim();
 }
 
 function controlsNamed(scope, control) {

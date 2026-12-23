@@ -26,6 +26,12 @@ export function strings() {
         tooManyFiles: 'Too many files. The limit is {0}.',
         fileTypeNotAllowed: "{0} isn't an accepted file type.",
         removeFile: 'Remove {0}',
+        saved: 'Saved',
+        oneResult: '1 result',
+        resultCount: '{0} results',
+        uploaded: 'Upload complete',
+        rowRemoved: 'Row removed',
+        itemsLoaded: '{0} items loaded',
         staticPreviewNotSaved: "This is a static preview with no server, so changes aren't saved. They last until you reload the page.",
         staticPreviewNeedsServer: "This needs a server, and this static preview doesn't have one.",
         ...cachedStrings.values,
@@ -38,6 +44,20 @@ export function slot(root, name) {
 
 export function classList(value) {
     return (value ?? '').split(/\s+/).filter(Boolean);
+}
+
+/**
+ * The modal dialog on top, if any. Everything outside it is inert, so whatever must be clickable or announced
+ * has to be inside it. The browser doesn't say which of several is on top; the one holding focus is.
+ */
+export function topModal() {
+    const modals = [...document.querySelectorAll('dialog[open]')].filter(dialog => dialog.matches(':modal'));
+    return modals.findLast(dialog => dialog.contains(document.activeElement)) ?? modals.at(-1) ?? null;
+}
+
+/** Whether a key belongs to an input method composing text. Safari reports the Enter that ends one only as 229. */
+export function composing(event) {
+    return event.isComposing || event.keyCode === 229;
 }
 
 export function setFlag(element, name, on) {

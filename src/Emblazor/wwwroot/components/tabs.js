@@ -49,15 +49,26 @@ export function init(root) {
         select(tab);
     };
 
+    // Tabs are links, which only answer to Enter; a tab is expected to answer to Space too.
+    const onKeyDown = event => {
+        const tab = event.target.closest('[role="tab"]');
+        if (event.key === ' ' && tab?.parentElement === list) {
+            event.preventDefault();
+            select(tab);
+        }
+    };
+
     const keyboard = roving(list, '[role="tab"]', { orientation: 'horizontal', onMove: select });
     syncTabStops();
     list.addEventListener('click', onClick);
+    list.addEventListener('keydown', onKeyDown);
 
     return {
         update: syncTabStops,
         dispose() {
             keyboard.dispose();
             list.removeEventListener('click', onClick);
+            list.removeEventListener('keydown', onKeyDown);
         },
     };
 }

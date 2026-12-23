@@ -1,6 +1,8 @@
 import { actionForm, pending, sendAction } from '../core/action.js';
-import { debounce, setFlag, strings } from '../core/dom.js';
+import { announce } from '../core/announce.js';
+import { composing, debounce, setFlag, strings } from '../core/dom.js';
 import { setFieldError } from '../core/fields.js';
+import { latestWins } from '../core/latest.js';
 import { anchor, follow } from '../core/popover.js';
 
 const SEARCH_DELAY = 250;
@@ -27,8 +29,11 @@ export function init(root) {
     const minLength = Number(root.dataset.eMinLength ?? 1);
     const allowCustom = root.hasAttribute('data-e-allow-custom');
     const fallbackId = fallback.id;
+    const queue = latestWins();
     let selected = { value: holder.value, text: input.value };
+    let saved = selected;
     let active = null;
+    let activeByKey = false;
     let typed = false;
     let searching = null;
     let clearState;
@@ -68,6 +73,8 @@ export function init(root) {
     function setActive(option, scroll = true) {
         active?.removeAttribute('aria-selected');
         active = option;
+        // Only the keyboard scrolls the highlighted option into view; a pointer resting on one hasn't chosen it.
+        activeByKey = option !== null && scroll;
         if (!option) {
             input.removeAttribute('aria-activedescendant');
             return;
@@ -122,6 +129,14 @@ export function init(root) {
             setActive(null);
         }
         showStatus(matches === 0 ? strings().noOptions : '', matches === 0 ? 'empty' : null);
+        if (typed) {
+            announceCount(matches);
+        }
+    }
+
+    function announceCount(count) {
+        const { noOptions, oneResult, resultCount } = strings();
+        announce(count === 0 ? noOptions : count === 1 ? oneResult : resultCount.replace('{0}', count), 'results');
     }
 
     function renderOptions(items) {
@@ -164,6 +179,7 @@ export function init(root) {
         const items = result.data?.options ?? [];
         renderOptions(items);
         showStatus(items.length === 0 ? strings().noOptions : '', items.length === 0 ? 'empty' : null);
+        announceCount(items.length);
     }
 
     const search = debounce(runSearch, SEARCH_DELAY);
@@ -190,20 +206,35 @@ export function init(root) {
         }
     }
 
-    async function save(previous) {
+    async function save(superseded) {
+        const sent = { value: holder.value, text: selected.text };
+        if (sent.value === saved.value) {
+            if (root.dataset.state === 'invalid' || root.dataset.state === 'saving') {
+                setFieldError(root, holder, []);
+                delete root.dataset.state;
+            }
+            return;
+        }
         clearTimeout(clearState);
         root.dataset.state = 'saving';
         const result = await pending(root, sendAction(changeForm, {}, { optimistic: true }));
         if (result.ok) {
+            saved = sent;
+        }
+        if (superseded() || holder.value !== sent.value) {
+            return;
+        }
+        if (result.ok) {
             setFieldError(root, holder, []);
             root.dataset.state = 'saved';
+            announce(strings().saved);
             clearState = setTimeout(() => delete root.dataset.state, 2000);
         } else if (result.errors) {
             root.dataset.state = 'invalid';
             setFieldError(root, holder, Object.values(result.errors).flat());
         } else {
             // The server failed: show the last saved choice again so the field never claims an unsaved value.
-            choose(previous.value, previous.text, { save: false });
+            choose(saved.value, saved.text, { save: false });
             delete root.dataset.state;
         }
     }
@@ -215,13 +246,12 @@ export function init(root) {
             selected = { value, text };
             return;
         }
-        const previous = selected;
         selected = { value, text };
         holder.value = value;
         markSelected();
         holder.dispatchEvent(new Event('change', { bubbles: true }));
         if (changeForm && shouldSave) {
-            save(previous);
+            queue(save);
         }
     }
 
@@ -262,6 +292,9 @@ export function init(root) {
     };
 
     const onKeyDown = event => {
+        if (composing(event)) {
+            return;
+        }
         switch (event.key) {
             case 'ArrowDown':
             case 'ArrowUp': {
@@ -305,6 +338,9 @@ export function init(root) {
                 }
                 break;
             case 'Tab':
+                if (isOpen() && activeByKey) {
+                    choose(active.dataset.value, active.textContent);
+                }
                 close();
                 break;
         }
@@ -375,6 +411,7 @@ export function init(root) {
         update() {
             enhance();
             selected = { value: holder.value, text: input.value };
+            saved = selected;
             typed = false;
         },
         dispose() {
