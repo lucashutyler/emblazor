@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace Emblazor.IntegrationTests;
 
@@ -55,15 +56,18 @@ public sealed class AntiforgeryTests(SampleApp app)
         var answer = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var next = await session.GetAsync(submission.Page);
 
+        // Demo pages show their own source, which can contain the message a handler produces.
+        var shown = Regex.Replace(answer + next, "<pre[^>]*><code>.*?</code></pre>", "", RegexOptions.Singleline);
+
         if (token == Token.Valid)
         {
             Assert.NotEqual(HttpStatusCode.BadRequest, response.StatusCode);
-            Assert.Contains(submission.Effect, answer + next);
+            Assert.Contains(submission.Effect, shown);
         }
         else
         {
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            Assert.DoesNotContain(submission.Effect, answer + next);
+            Assert.DoesNotContain(submission.Effect, shown);
         }
     }
 }
