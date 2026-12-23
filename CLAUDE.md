@@ -94,7 +94,7 @@ Form names must be unique per page and **stable across requests**, because the P
 - Server events are `EventCallback` or `EventCallback<T>` named `On<Something>` (`OnRowUpdated`, `OnSearch`). Event argument types are records that carry everything the handler needs from the request (`RowUpdate<TItem>` exposes `Key`, the changed values, and `ApplyTo`).
 - Prefer `Expression<Func<TItem, T>>` for bindable fields so the library can get names, types and setters without strings.
 - Mark required parameters with `[EditorRequired]`.
-- Match Blazor and QuickGrid naming where an equivalent exists (`Items`, `ItemsProvider`, `Pagination`, `Sortable`).
+- Match Blazor and QuickGrid naming where an equivalent exists (`Items`, `ItemsProvider`, `ItemKey`, `Title`, `Property`, `Sortable`; ADR 0033 lists the exceptions).
 - Treat a public parameter as permanent once released. Discuss before adding one.
 
 ## Styling
