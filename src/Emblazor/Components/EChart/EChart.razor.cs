@@ -86,10 +86,10 @@ public partial class EChart<TItem> : EmblazorComponentBase
 
         if (Type is EChartType.Pie or EChartType.Donut)
         {
-            return _values[0].Any(v => v > 0) ? new ChartPlot(Type, Height, _labels, [_values[0]], AxisFormat) : null;
+            return _values[0].Any(v => v > 0) ? new ChartPlot(Type, Height, _labels, [_values[0]], AxisFormat, Strings) : null;
         }
 
-        return new ChartPlot(Type, Height, _labels, _values, AxisFormat);
+        return new ChartPlot(Type, Height, _labels, _values, AxisFormat, Strings);
     }
 
     private static double Finite(double value) => double.IsFinite(value) ? value : 0;

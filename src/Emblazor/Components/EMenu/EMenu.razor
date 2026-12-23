@@ -119,7 +119,7 @@
         var name = action.Single(ItemField);
         if (name is null || !_actionItems.TryGetValue(name, out var item) || item.Disabled)
         {
-            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "Unknown menu item."));
+            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Strings.UnknownMenuItem));
             return Task.CompletedTask;
         }
 

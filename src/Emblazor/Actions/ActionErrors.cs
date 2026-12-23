@@ -33,10 +33,4 @@ internal static class ActionErrors
         context.Features.Get<Microsoft.AspNetCore.Antiforgery.IAntiforgeryValidationFeature>() is { IsValid: true };
 
     public const string AntiforgeryMissing = "Emblazor actions require antiforgery validation. Call app.UseAntiforgery() after app.UseRouting().";
-
-    public const string UnreadableRequest = "The request was too large for the server, or couldn't be read, so nothing was saved.";
-
-    public const string UnknownForm = "No form named '{0}' is on this page, so nothing handled the action. Reload the page and try again.";
-
-    public const string AntiforgeryFailed = "The request failed antiforgery validation. Reload the page and try again.";
 }

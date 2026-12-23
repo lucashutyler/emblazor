@@ -22,8 +22,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStatusCodePagesWithReExecute("/not-found");
-// The demos show dollars and US dates wherever the gallery runs, whatever the server's own culture.
-app.UseRequestLocalization("en-US");
+// The demos show dollars and US dates wherever the gallery runs, whatever the server's own culture. The tests
+// set Culture to run the pages under another one.
+app.UseRequestLocalization(builder.Configuration["Culture"] ?? "en-US");
 app.UseAntiforgery();
 
 app.MapStaticAssets();

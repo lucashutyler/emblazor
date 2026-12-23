@@ -50,7 +50,7 @@ public abstract class DocumentToolBase : EmblazorComponentBase
     {
         if (action.Single(ChangeRequest.DocumentField) != DocumentId)
         {
-            Reject("This page shows another document now. Reload it.");
+            Reject(Strings.DocumentChanged);
             return;
         }
 
@@ -64,7 +64,7 @@ public abstract class DocumentToolBase : EmblazorComponentBase
 
             if (!CanSave)
             {
-                Reject("This document is read-only.");
+                Reject(Strings.DocumentReadOnly);
                 return;
             }
 

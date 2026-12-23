@@ -124,7 +124,7 @@ public partial class EForm
                 throw new InvalidOperationException(ActionErrors.AntiforgeryMissing);
             }
 
-            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, ActionErrors.AntiforgeryFailed, ActionCodes.Antiforgery));
+            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Strings.AntiforgeryFailed, ActionCodes.Antiforgery));
             return;
         }
 

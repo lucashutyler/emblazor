@@ -27,7 +27,7 @@ public abstract class EmblazorComponentBase : ComponentBase
 
     protected EmblazorTheme Theme => CascadingTheme ?? OptionsAccessor.Value.Theme;
 
-    protected EmblazorStrings Strings => OptionsAccessor.Value.Strings;
+    protected EmblazorStrings Strings => RequestState.Strings;
 
     /// <summary>True while serving an action request, when only the action form and any requested region matter.</summary>
     protected bool IsActionRequest => RequestState.IsAction;
@@ -38,7 +38,7 @@ public abstract class EmblazorComponentBase : ComponentBase
 
     /// <summary>A disabled control renders no way to send its action, but the post can be crafted.</summary>
     private protected void RefuseDisabled() =>
-        PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "This control is disabled."));
+        PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Strings.ControlDisabled));
 
     /// <summary>An attribute the component also sets itself, so what the consumer passed has to be merged, not overwritten.</summary>
     private protected string? Passed(string attribute) => AdditionalAttributes?.GetValueOrDefault(attribute) as string;

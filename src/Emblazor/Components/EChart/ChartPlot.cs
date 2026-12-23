@@ -20,7 +20,7 @@ internal sealed class ChartPlot
     private readonly double _min;
     private readonly double _max;
 
-    public ChartPlot(EChartType type, double height, IReadOnlyList<string> labels, IReadOnlyList<double[]> series, string? axisFormat)
+    public ChartPlot(EChartType type, double height, IReadOnlyList<string> labels, IReadOnlyList<double[]> series, string? axisFormat, EmblazorStrings strings)
     {
         Height = height;
         Labels = labels;
@@ -41,7 +41,7 @@ internal sealed class ChartPlot
             ticks.Add(Math.Round(tick / Step) * Step);
         }
 
-        var tickText = ticks.Select(t => FormatTick(t, axisFormat)).ToList();
+        var tickText = ticks.Select(t => FormatTick(t, axisFormat, strings)).ToList();
         Left = Math.Max(24, tickText.Max(t => t.Length) * CharWidth + 10);
         Right = Width - 12;
         Top = 10;
@@ -217,7 +217,7 @@ internal sealed class ChartPlot
         return nice * magnitude;
     }
 
-    private string FormatTick(double value, string? format)
+    private string FormatTick(double value, string? format, EmblazorStrings strings)
     {
         if (format is not null)
         {
@@ -230,8 +230,9 @@ internal sealed class ChartPlot
             return value.ToString("N" + Decimals(Step), CultureInfo.CurrentCulture);
         }
 
-        var (divisor, suffix) = largest >= 1e9 ? (1e9, "B") : largest >= 1e6 ? (1e6, "M") : (1e3, "K");
-        return (value / divisor).ToString("N" + Decimals(Step / divisor), CultureInfo.CurrentCulture) + suffix;
+        var (divisor, template) = largest >= 1e9 ? (1e9, strings.Billions) : largest >= 1e6 ? (1e6, strings.Millions) : (1e3, strings.Thousands);
+        var scaled = (value / divisor).ToString("N" + Decimals(Step / divisor), CultureInfo.CurrentCulture);
+        return string.Format(CultureInfo.CurrentCulture, template, scaled);
     }
 
     private static int Decimals(double step) => Math.Clamp((int)Math.Ceiling(-Math.Log10(step) - 1e-9), 0, 4);

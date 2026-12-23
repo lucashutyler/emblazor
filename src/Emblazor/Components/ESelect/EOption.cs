@@ -1,5 +1,5 @@
 using Emblazor.Binding;
-using Microsoft.Extensions.Options;
+using Emblazor.Actions;
 
 namespace Emblazor;
 
@@ -22,11 +22,11 @@ public sealed class EOption<TValue> : ComponentBase, IOption, IDisposable
 
     [CascadingParameter] private IOptionHost? Host { get; set; }
 
-    [Inject] private IOptions<EmblazorOptions> Options { get; set; } = default!;
+    [Inject] private EmblazorRequest Request { get; set; } = default!;
 
     string IOption.InputValue => ValueConverter.ToInputValue(Value) ?? "";
 
-    RenderFragment IOption.Text => ChildContent ?? (builder => builder.AddContent(0, ValueConverter.ToDisplay(Value, null, Options.Value.Strings)));
+    RenderFragment IOption.Text => ChildContent ?? (builder => builder.AddContent(0, ValueConverter.ToDisplay(Value, null, Request.Strings)));
 
     bool IOption.Disabled => Disabled;
 

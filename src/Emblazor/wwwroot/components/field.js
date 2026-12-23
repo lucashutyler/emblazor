@@ -1,6 +1,7 @@
 import { actionForm, pending, sendAction } from '../core/action.js';
 import { announce } from '../core/announce.js';
 import { strings } from '../core/dom.js';
+import { validationText } from '../core/format.js';
 import { controlValue, restoreValue, setFieldError } from '../core/fields.js';
 import { latestWins } from '../core/latest.js';
 
@@ -25,7 +26,7 @@ export function init(root) {
             return;
         }
         if (!control.checkValidity()) {
-            setFieldError(root, control, [control.validationMessage]);
+            setFieldError(root, control, [validationText(control, strings())]);
             return;
         }
 

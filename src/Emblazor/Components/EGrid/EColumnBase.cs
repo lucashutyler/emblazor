@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Emblazor.Binding;
-using Microsoft.Extensions.Options;
+using Emblazor.Actions;
 
 namespace Emblazor;
 
@@ -11,7 +11,7 @@ public abstract partial class EColumnBase<TItem> : ComponentBase, IDisposable
 {
     [CascadingParameter] private EGrid<TItem>? Grid { get; set; }
 
-    [Inject] private IOptions<EmblazorOptions> Options { get; set; } = default!;
+    [Inject] private EmblazorRequest Request { get; set; } = default!;
 
     /// <summary>The header text. <see cref="EColumn{TItem, TValue}"/> defaults it from [Display(Name)] or the property name.</summary>
     [Parameter] public string? Title { get; set; }
@@ -40,7 +40,7 @@ public abstract partial class EColumnBase<TItem> : ComponentBase, IDisposable
     /// <summary>Extra classes for this column's header cell.</summary>
     [Parameter] public string? HeaderClass { get; set; }
 
-    private protected EmblazorStrings Strings => Options.Value.Strings;
+    private protected EmblazorStrings Strings => Request.Strings;
 
     /// <summary>The column's name in URLs, posted edits and saved layouts.</summary>
     internal abstract string ColumnName { get; }

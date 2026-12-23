@@ -37,3 +37,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0036](0036-attribute-splatting.md) | Where unmatched attributes go, and which ids are kept |
 | [0037](0037-composite-roles.md) | The runtime adds composite widget roles |
 | [0038](0038-sidebar-dialog-and-dialog-headings.md) | The sidebar stays a dialog, and a dialog title stays an h2 |
+| [0041](0041-localization.md) | Built-in strings follow the request culture, with a singular and a plural |

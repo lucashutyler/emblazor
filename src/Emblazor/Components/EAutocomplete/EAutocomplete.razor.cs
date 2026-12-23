@@ -144,7 +144,7 @@ public partial class EAutocomplete<TValue>
 
         if (action.Type != "search")
         {
-            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "Unknown autocomplete action."));
+            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Strings.UnknownAction));
             return;
         }
 

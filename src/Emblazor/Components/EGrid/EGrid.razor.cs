@@ -431,7 +431,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             "update" => HandleUpdateAsync(action),
             "row" => HandleRowActionAsync(action),
             "select" => HandleSelectAsync(action),
-            _ => Reject("Unknown grid action."),
+            _ => Reject(Strings.UnknownAction),
         };
     }
 
@@ -439,13 +439,13 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     {
         if (!OnRowUpdated.HasDelegate)
         {
-            await Reject("This grid doesn't accept edits.");
+            await Reject(Strings.EditsNotAccepted);
             return;
         }
 
         if (!TryParseKey(action.Key, out var key))
         {
-            await Reject("The row key isn't valid.");
+            await Reject(Strings.InvalidRowKey);
             return;
         }
 
@@ -490,7 +490,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
 
         if (values.Count == 0)
         {
-            await Reject("No editable values were posted.");
+            await Reject(Strings.NoEditableValues);
             return;
         }
 
@@ -534,7 +534,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         var offered = _rowActions.Where(a => a.Name == name && a.Href is null).ToArray();
         if (!OnRowAction.HasDelegate || name is null || offered.Length == 0)
         {
-            await Reject("Unknown row action.");
+            await Reject(Strings.UnknownAction);
             return;
         }
 
@@ -543,7 +543,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             var ticketKey = Tickets.Redeem(name, ticket);
             if (ticketKey is null || (action.Type == "row" && keyText != ticketKey))
             {
-                await Reject("That action isn't available for this row.");
+                await Reject(Strings.RowActionUnavailable);
                 return;
             }
 
@@ -552,7 +552,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
 
         if (!TryParseKey(keyText, out var key))
         {
-            await Reject("The row key isn't valid.");
+            await Reject(Strings.InvalidRowKey);
             return;
         }
 
@@ -580,19 +580,19 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     {
         if (!OnSelectionChanged.HasDelegate || !HasSelection)
         {
-            await Reject("This grid doesn't report selection.");
+            await Reject(Strings.SelectionNotAccepted);
             return;
         }
 
         if (!TryReadSelection(action, out var posted))
         {
-            await Reject("The selection isn't valid.");
+            await Reject(Strings.InvalidSelection);
             return;
         }
 
         if (SelectionMode == ESelectionMode.Single && posted.Count > 1)
         {
-            await Reject("Only one row can be selected.");
+            await Reject(Strings.SingleSelectionOnly);
             return;
         }
 
@@ -601,7 +601,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         {
             if (!TryParseKey(text, out var key))
             {
-                await Reject("A selected row key isn't valid.");
+                await Reject(Strings.InvalidSelection);
                 return;
             }
 
@@ -689,7 +689,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             return "";
         }
 
-        if (!IsClientMode && PageSize is { } size && _totalItems > 0)
+        if (!IsClientMode && PageSize is { } size && _totalItems > 1)
         {
             var first = (_page - 1) * size + 1;
             var last = first + _rows.Count - 1;
@@ -697,9 +697,10 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         }
 
         var shown = _filteredOut.Count(hidden => !hidden);
+        var one = _totalItems == 1;
         return shown == _totalItems || !IsClientMode
-            ? string.Format(CultureInfo.CurrentCulture, Strings.RowCount, _totalItems)
-            : string.Format(CultureInfo.CurrentCulture, Strings.RowsShown, shown, _totalItems);
+            ? string.Format(CultureInfo.CurrentCulture, one ? Strings.OneRow : Strings.RowCount, _totalItems)
+            : string.Format(CultureInfo.CurrentCulture, one ? Strings.OneRowShown : Strings.RowsShown, shown, _totalItems);
     }
 
     private static string? AlignName(ColumnAlign align) => align switch

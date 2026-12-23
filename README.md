@@ -227,6 +227,17 @@ Three things remain yours:
 
 An action request doesn't render a grid's rows or a tree's items, so a button or switch in them couldn't be found again when it posted. A component with a server handler (`EButton OnClick`, `ESwitch OnChange`, `EMenuItem OnClick`, `EChip OnRemove`, an `EForm`, and the like) inside an `EGrid` column, toolbar, empty or error content, or an `ETreeView` item template, therefore fails when the page renders, with an error saying so. In a grid, use an `ERowAction` for per-row actions. Links, client-only components and fields without `OnChange` work anywhere.
 
+### Languages
+
+Built-in text is English until you replace it. For one other language, set `options.Strings`. For an app in several, set `options.StringsFor`, which gets each request's UI culture, as chosen by ASP.NET Core's request localization:
+
+```csharp
+builder.Services.AddEmblazor(options => options.StringsFor = culture =>
+    culture.TwoLetterISOLanguageName == "de" ? German : new EmblazorStrings());
+```
+
+Numbers and dates are shown in `CultureInfo.CurrentCulture`, and `[Display]` names follow each request. See [the decision record](docs/decisions/0041-localization.md) for plurals and what the browser still says in its own language.
+
 ### Requirements
 
 - .NET 10 or later

@@ -1,6 +1,7 @@
 import { actionForm, sendAction } from '../core/action.js';
 import { announce } from '../core/announce.js';
 import { setFlag, strings } from '../core/dom.js';
+import { fill } from '../core/format.js';
 import { latestWins } from '../core/latest.js';
 import { parseElement } from '../core/morph.js';
 
@@ -144,7 +145,8 @@ export function init(tree) {
         globalThis.__emblazor?.settle(group);
         item.removeAttribute('data-e-lazy');
         const loaded = group.querySelectorAll(':scope > [role="treeitem"]').length;
-        announce(strings().itemsLoaded.replace('{0}', loaded));
+        const { oneItemLoaded, itemsLoaded, culture } = strings();
+        announce(loaded === 1 ? oneItemLoaded : fill(itemsLoaded, culture, loaded));
         if (loaded === 0) {
             item.setAttribute('data-e-empty', '');
             item.removeAttribute('aria-expanded');

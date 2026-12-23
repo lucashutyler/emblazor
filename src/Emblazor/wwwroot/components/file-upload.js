@@ -2,18 +2,18 @@ import { actionForm, pending, sendAction } from '../core/action.js';
 import { announce } from '../core/announce.js';
 import { slot, strings } from '../core/dom.js';
 import { setFieldError } from '../core/fields.js';
-
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+import { fill, localeOrDefault, validationText } from '../core/format.js';
 
 function formatSize(bytes) {
+    const { sizeUnits: units, culture } = strings();
     let size = bytes;
     let unit = 0;
-    while (size >= 1024 && unit < UNITS.length - 1) {
+    while (size >= 1024 && unit < units.length - 1) {
         size /= 1024;
         unit++;
     }
-    const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: unit === 0 ? 0 : 1 }).format(size);
-    return `${number} ${UNITS[unit]}`;
+    const number = new Intl.NumberFormat(localeOrDefault(culture), { maximumFractionDigits: unit === 0 ? 0 : 1, useGrouping: false }).format(size);
+    return fill(units[unit], culture, number);
 }
 
 function format(template, ...values) {
@@ -95,7 +95,7 @@ export function init(root) {
         if (errors.length > 0) {
             setFieldError(root, input, errors);
         } else if (root.hasAttribute('data-invalid')) {
-            setFieldError(root, input, input.checkValidity() ? [] : [input.validationMessage]);
+            setFieldError(root, input, input.checkValidity() ? [] : [validationText(input, strings())]);
         }
     }
 

@@ -174,26 +174,26 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     {
         "expand" => HandleExpandAsync(action),
         "select" => HandleSelectAsync(action),
-        _ => Reject("Unknown tree action."),
+        _ => Reject(Strings.UnknownAction),
     };
 
     private async Task HandleExpandAsync(EmblazorAction action)
     {
         if (ChildrenProvider is null)
         {
-            await Reject("This tree doesn't load children.");
+            await Reject(Strings.UnknownAction);
             return;
         }
 
         if (!TryParseKey(action.Key, out var key))
         {
-            await Reject("The node key isn't valid.");
+            await Reject(Strings.InvalidNodeKey);
             return;
         }
 
         if (!int.TryParse(action.Single("e.level"), NumberStyles.None, CultureInfo.InvariantCulture, out var level) || level is < 1 or >= MaxLevel)
         {
-            await Reject("The node level isn't valid.");
+            await Reject(Strings.InvalidNodeKey);
             return;
         }
 
@@ -206,14 +206,14 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     {
         if (!HasSelection || !OnSelectionChanged.HasDelegate)
         {
-            await Reject("This tree doesn't report selection.");
+            await Reject(Strings.SelectionNotAccepted);
             return;
         }
 
         var posted = action.All("e.selected");
         if (SelectionMode == ESelectionMode.Single && posted.Count > 1)
         {
-            await Reject("Only one node can be selected.");
+            await Reject(Strings.SingleSelectionOnly);
             return;
         }
 
@@ -222,7 +222,7 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
         {
             if (!TryParseKey(text, out var key))
             {
-                await Reject("A selected node key isn't valid.");
+                await Reject(Strings.InvalidSelection);
                 return;
             }
 

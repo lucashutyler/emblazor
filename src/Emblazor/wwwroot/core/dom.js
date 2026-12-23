@@ -6,9 +6,11 @@ export function template(name) {
 let cachedStrings;
 
 export function strings() {
-    if (!cachedStrings || !cachedStrings.source?.isConnected) {
-        const source = [...document.querySelectorAll('[data-e-strings]')].pop();
-        cachedStrings = { source, values: source ? JSON.parse(source.dataset.eStrings) : {} };
+    const source = [...document.querySelectorAll('[data-e-strings]')].pop();
+    const json = source?.dataset.eStrings;
+    // Enhanced navigation can keep the element and change what it says, such as to another language.
+    if (!cachedStrings || cachedStrings.json !== json) {
+        cachedStrings = { json, values: json ? JSON.parse(json) : {} };
     }
     return {
         networkError: "The server couldn't be reached.",
@@ -32,6 +34,18 @@ export function strings() {
         uploaded: 'Upload complete',
         rowRemoved: 'Row removed',
         itemsLoaded: '{0} items loaded',
+        oneItemLoaded: '1 item loaded',
+        sizeUnits: ['{0} B', '{0} KB', '{0} MB', '{0} GB', '{0} TB'],
+        required: 'Required',
+        invalidValue: 'Enter a valid value.',
+        minimumValue: 'Enter {0} or more.',
+        maximumValue: 'Enter {0} or less.',
+        stepValue: 'Enter a value in steps of {0}.',
+        earliestValue: 'Enter {0} or later.',
+        latestValue: 'Enter {0} or earlier.',
+        tooShort: 'Enter at least {0} characters.',
+        tooLong: 'Enter no more than {0} characters.',
+        culture: '',
         staticPreviewNotSaved: "This is a static preview with no server, so changes aren't saved. They last until you reload the page.",
         staticPreviewNeedsServer: "This needs a server, and this static preview doesn't have one.",
         ...cachedStrings.values,

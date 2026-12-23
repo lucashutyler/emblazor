@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Emblazor;
 
 /// <summary>Application-wide Emblazor settings, configured through <c>AddEmblazor(options => ...)</c>.</summary>
@@ -8,6 +10,13 @@ public sealed class EmblazorOptions
 
     /// <summary>Built-in text shown by components, for localization.</summary>
     public EmblazorStrings Strings { get; set; } = new();
+
+    /// <summary>
+    /// The built-in text for a request's UI culture, for an app in more than one language. Called once per request,
+    /// with <see cref="System.Globalization.CultureInfo.CurrentUICulture"/> set to the culture it's given, so an
+    /// <c>IStringLocalizer</c> works too. When set, <see cref="Strings"/> isn't used.
+    /// </summary>
+    public Func<CultureInfo, EmblazorStrings>? StringsFor { get; set; }
 
     /// <summary>
     /// For pages exported to a static host, such as a demo on GitHub Pages, where nothing can answer a POST.

@@ -295,7 +295,7 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
         if (IsReadOnly)
         {
-            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, "This field is read-only."));
+            PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Strings.FieldReadOnly));
             return;
         }
 

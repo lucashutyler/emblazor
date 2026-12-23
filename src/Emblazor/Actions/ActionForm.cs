@@ -122,7 +122,7 @@ internal sealed class ActionForm : ComponentBase, IDisposable
                 throw new InvalidOperationException(ActionErrors.AntiforgeryMissing);
             }
 
-            Request.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, ActionErrors.AntiforgeryFailed, ActionCodes.Antiforgery));
+            Request.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Request.Strings.AntiforgeryFailed, ActionCodes.Antiforgery));
             return;
         }
 
@@ -134,7 +134,7 @@ internal sealed class ActionForm : ComponentBase, IDisposable
         }
         catch (Exception ex) when (Request.IsAction && ex is not NavigationException)
         {
-            Request.SetResult(ActionErrors.FromException(ex, Logger, Environment, Options.Value.Strings, FormName));
+            Request.SetResult(ActionErrors.FromException(ex, Logger, Environment, Request.Strings, FormName));
             return;
         }
 

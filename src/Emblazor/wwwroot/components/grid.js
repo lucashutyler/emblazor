@@ -2,12 +2,12 @@ import { actionForm, fetchRegions, pending, readRegion, sendAction } from '../co
 import { announce } from '../core/announce.js';
 import { confirmAction } from '../core/confirm.js';
 import { composing, debounce, setFlag, strings, uid } from '../core/dom.js';
+import { fill, localeOrDefault, validationText } from '../core/format.js';
 import { latestWins } from '../core/latest.js';
 import { morph, parseElement } from '../core/morph.js';
 import { follow } from '../core/popover.js';
 import { showToast } from '../core/toast.js';
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 function readNumber(term, { decimal, group, currency, percent }) {
     const isPercent = term.includes(percent);
@@ -217,6 +217,8 @@ export function init(root) {
         if (type === 'date') {
             return (a, b) => (a < b ? -1 : a > b ? 1 : 0);
         }
+        const language = root.closest('[lang]')?.lang || strings().culture;
+        const collator = new Intl.Collator(localeOrDefault(language), { numeric: true, sensitivity: 'base' });
         return (a, b) => collator.compare(a, b);
     }
 
@@ -322,9 +324,10 @@ export function init(root) {
         if (!summary?.dataset.eFormat) {
             return;
         }
-        const format = shown === total ? summary.dataset.eFormatAll : summary.dataset.eFormat;
+        const { eFormat, eFormatOne, eFormatAll, eFormatAllOne } = summary.dataset;
+        const format = shown === total ? (total === 1 ? eFormatAllOne : eFormatAll) : (total === 1 ? eFormatOne : eFormat);
         const values = shown === total ? [total] : [shown, total];
-        summary.textContent = format.replace(/\{(\d)\}/g, (_, index) => String(values[Number(index)]));
+        summary.textContent = fill(format, strings().culture, ...values);
     }
 
     function filterUrl() {
@@ -509,7 +512,7 @@ export function init(root) {
         }
         const { cell, row, col, editor } = state;
         if (!editor.checkValidity()) {
-            showEditorError(editor.validationMessage);
+            showEditorError(validationText(editor, strings()));
             return;
         }
         const value = readEditor(editor);

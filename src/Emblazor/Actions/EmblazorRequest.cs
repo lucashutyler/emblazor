@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Emblazor.Rendering;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.Options;
 
 namespace Emblazor.Actions;
 
@@ -7,8 +10,9 @@ namespace Emblazor.Actions;
 /// Per-request Emblazor state. Scoped, so it lives exactly as long as one HTTP request and nothing
 /// survives into the next one.
 /// </summary>
-internal sealed partial class EmblazorRequest
+internal sealed partial class EmblazorRequest(IOptions<EmblazorOptions> options, IHttpContextAccessor http)
 {
+    private EmblazorStrings? _strings;
     private readonly Dictionary<string, string> _formOwners = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IdScope> _idScopes = new(StringComparer.Ordinal);
     private int _nextId;
@@ -33,7 +37,32 @@ internal sealed partial class EmblazorRequest
     /// <summary>True once the POST reached the action form it was meant for and passed antiforgery validation.</summary>
     public bool ReachedHandler { get; set; }
 
+    /// <summary>The built-in text in this request's language.</summary>
+    public EmblazorStrings Strings => _strings ??= ResolveStrings();
+
     public void SetResult(ActionResponse result) => Result = result;
+
+    // The middleware asks after request localization has finished, where the current culture is the server's again,
+    // so the request's own culture comes from the feature localization leaves behind.
+    private EmblazorStrings ResolveStrings()
+    {
+        if (options.Value.StringsFor is not { } stringsFor)
+        {
+            return options.Value.Strings;
+        }
+
+        var current = CultureInfo.CurrentUICulture;
+        var culture = http.HttpContext?.Features.Get<IRequestCultureFeature>()?.RequestCulture.UICulture ?? current;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            return stringsFor(culture);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = current;
+        }
+    }
 
     public string NextId(string prefix) => $"{prefix}-{++_nextId}";
 

@@ -4,7 +4,7 @@ using Emblazor.Binding;
 
 namespace Emblazor.Tests;
 
-public sealed class ValueConverterTests
+public class ValueConverterTests
 {
     [Theory]
     [InlineData("42", typeof(int), 42)]

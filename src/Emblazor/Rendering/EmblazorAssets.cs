@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Emblazor.Actions;
 using Emblazor.Theming;
@@ -244,6 +245,18 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         uploaded = Strings.Uploaded,
         rowRemoved = Strings.RowRemoved,
         itemsLoaded = Strings.ItemsLoaded,
+        oneItemLoaded = Strings.OneItemLoaded,
+        sizeUnits = new[] { Strings.Bytes, Strings.Kilobytes, Strings.Megabytes, Strings.Gigabytes, Strings.Terabytes },
+        required = Strings.Required,
+        invalidValue = Strings.InvalidValue,
+        minimumValue = Strings.MinimumValue,
+        maximumValue = Strings.MaximumValue,
+        stepValue = Strings.StepValue,
+        earliestValue = Strings.EarliestValue,
+        latestValue = Strings.LatestValue,
+        tooShort = Strings.TooShort,
+        tooLong = Strings.TooLong,
+        culture = CultureInfo.CurrentCulture.Name,
         staticPreviewNotSaved = Strings.StaticPreviewNotSaved,
         staticPreviewNeedsServer = Strings.StaticPreviewNeedsServer,
     }, EmblazorActionMiddleware.JsonOptions);

@@ -225,7 +225,8 @@
 
             <div class="@Slot(theme.Footer, Classes?.Footer)" data-e-footer>
                 <span class="@Slot(theme.Summary, Classes?.Summary)" aria-live="polite" data-e-summary
-                      data-e-format="@(IsClientMode && !IsLoading ? Strings.RowsShown : null)" data-e-format-all="@(IsClientMode && !IsLoading ? Strings.RowCount : null)">@Summary()</span>
+                      data-e-format="@(IsClientMode && !IsLoading ? Strings.RowsShown : null)" data-e-format-all="@(IsClientMode && !IsLoading ? Strings.RowCount : null)"
+                      data-e-format-one="@(IsClientMode && !IsLoading ? Strings.OneRowShown : null)" data-e-format-all-one="@(IsClientMode && !IsLoading ? Strings.OneRow : null)">@Summary()</span>
                 @if (PageSize is { } pageSize && _totalItems > pageSize)
                 {
                     <EPagination Page="_page" PageSize="pageSize" TotalItems="_totalItems" QueryKey="@_query.PageKey" AriaLabel="@PagerName" Class="@Slot(theme.Pagination, Classes?.Pagination)" />

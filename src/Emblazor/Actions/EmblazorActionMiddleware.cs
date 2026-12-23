@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Emblazor.Actions;
 
@@ -16,7 +15,7 @@ namespace Emblazor.Actions;
 /// named form handler) but discards the page HTML and writes the compact action result instead. For a region
 /// query, a GET of the page for new URL state, it returns only the one component's HTML.
 /// </summary>
-internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<EmblazorOptions> options, ILogger<EmblazorActionMiddleware> logger)
+internal sealed class EmblazorActionMiddleware(RequestDelegate next, ILogger<EmblazorActionMiddleware> logger)
 {
     public const string HeaderName = "Emblazor-Action";
     public const string RegionHeaderName = "Emblazor-Region";
@@ -63,7 +62,7 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<Em
         {
             logger.LogError(ex, "Unhandled exception while processing an Emblazor action for {Path}.", context.Request.Path);
             ActionErrors.Trace(ex);
-            request.SetResult(ActionResponse.Failure(StatusCodes.Status500InternalServerError, options.Value.Strings.ServerError));
+            request.SetResult(ActionResponse.Failure(StatusCodes.Status500InternalServerError, request.Strings.ServerError));
         }
 
         var result = Resolve(context, request, page);
@@ -138,7 +137,7 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<Em
 
         if (response.StatusCode >= 400)
         {
-            return ActionResponse.Failure(response.StatusCode, options.Value.Strings.LoadError);
+            return ActionResponse.Failure(response.StatusCode, response.HttpContext.RequestServices.GetRequiredService<EmblazorRequest>().Strings.LoadError);
         }
 
         var html = RegionMarkers.Html(page);
@@ -164,7 +163,7 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<Em
         {
             // An expired sign-in, usually. Reporting it as done would make the client show a lost change as saved.
             // Blazor overwrites the status with a 400 when a page redirects before rendering the form it was posted to.
-            return ActionResponse.Failure(StatusCodes.Status401Unauthorized, options.Value.Strings.ServerError, ActionCodes.Redirected) with { Redirect = location };
+            return ActionResponse.Failure(StatusCodes.Status401Unauthorized, request.Strings.ServerError, ActionCodes.Redirected) with { Redirect = location };
         }
 
         if (response.StatusCode is >= 300 and < 400 && location.Length > 0)
@@ -174,7 +173,7 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<Em
 
         if (response.StatusCode >= 500 && request.Result is not { Ok: false })
         {
-            return ActionResponse.Failure(response.StatusCode, options.Value.Strings.ServerError);
+            return ActionResponse.Failure(response.StatusCode, request.Strings.ServerError);
         }
 
         if (request.Result is { } result)
@@ -186,32 +185,32 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, IOptions<Em
         {
             // The token is validated by reading the form, so a form over the server's limits fails here too.
             return error?.InnerException is IOException or InvalidDataException
-                ? Unreadable(context, error.InnerException)
-                : ActionResponse.Failure(StatusCodes.Status400BadRequest, ActionErrors.AntiforgeryFailed, ActionCodes.Antiforgery);
+                ? Unreadable(context, request, error.InnerException)
+                : ActionResponse.Failure(StatusCodes.Status400BadRequest, request.Strings.AntiforgeryFailed, ActionCodes.Antiforgery);
         }
 
         var form = context.Features.Get<IFormFeature>()?.Form?["_handler"].ToString();
         if (!request.ReachedHandler && !string.IsNullOrEmpty(form) && !request.HasForm(form))
         {
-            return UnknownForm(context, EmblazorRequest.IsValidId(form) ? form : "(unrecognized)");
+            return UnknownForm(context, request, EmblazorRequest.IsValidId(form) ? form : "(unrecognized)");
         }
 
         return response.StatusCode >= 400
-            ? ActionResponse.Failure(response.StatusCode, "The server rejected the request.")
-            : ActionResponse.Failure(StatusCodes.Status400BadRequest, "No Emblazor component on this page handled the action.");
+            ? ActionResponse.Failure(response.StatusCode, request.Strings.RequestRejected)
+            : ActionResponse.Failure(StatusCodes.Status400BadRequest, request.Strings.ActionNotHandled);
     }
 
-    private ActionResponse Unreadable(HttpContext context, Exception cause)
+    private ActionResponse Unreadable(HttpContext context, EmblazorRequest request, Exception cause)
     {
         logger.LogWarning(cause, "The Emblazor action posted to {Path} couldn't be read.", context.Request.Path);
         var status = cause is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status400BadRequest;
-        return ActionResponse.Failure(status, ActionErrors.UnreadableRequest);
+        return ActionResponse.Failure(status, request.Strings.UnreadableRequest);
     }
 
-    private ActionResponse UnknownForm(HttpContext context, string form)
+    private ActionResponse UnknownForm(HttpContext context, EmblazorRequest request, string form)
     {
         logger.LogWarning("No form named '{FormName}' rendered while handling an Emblazor action for {Path}.", form, context.Request.Path);
-        return ActionResponse.Failure(StatusCodes.Status400BadRequest, string.Format(CultureInfo.InvariantCulture, ActionErrors.UnknownForm, form));
+        return ActionResponse.Failure(StatusCodes.Status400BadRequest, string.Format(CultureInfo.InvariantCulture, request.Strings.UnknownForm, form));
     }
 
     private static async Task WriteAsync(HttpResponse response, ActionResponse result)
