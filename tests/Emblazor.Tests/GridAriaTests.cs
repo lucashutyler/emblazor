@@ -3,7 +3,7 @@ namespace Emblazor.Tests;
 public sealed class GridAriaTests : EmblazorTestContext
 {
     [Fact]
-    public void An_editable_multiselect_grid_says_so_and_marks_the_cells_that_cannot_be_edited()
+    public void An_editable_grid_renders_as_a_plain_table()
     {
         var grid = Render<EGrid<Person>>(p => p
             .Add(g => g.Items, Person.Many())
@@ -12,15 +12,12 @@ public sealed class GridAriaTests : EmblazorTestContext
             .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Editable, true))
             .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Property, x => x.Salary)));
 
-        var table = grid.Find("table");
-        Assert.Equal("true", table.GetAttribute("aria-multiselectable"));
-        Assert.Null(table.GetAttribute("aria-readonly"));
-        Assert.Null(grid.Find("tbody td[data-e-col='Name']").GetAttribute("aria-readonly"));
-        Assert.Equal("true", grid.Find("tbody td[data-e-col='Salary']").GetAttribute("aria-readonly"));
+        Assert.Equal("editable", grid.Find("table").GetAttribute("data-e-grid"));
+        Assert.Empty(grid.FindAll("[role=grid], [aria-multiselectable], [aria-readonly], [aria-selected], td[tabindex]"));
     }
 
     [Fact]
-    public void A_selection_only_grid_is_read_only_and_a_single_selection_is_not_multiselectable()
+    public void A_selection_only_grid_is_left_for_the_runtime_to_mark_read_only()
     {
         var grid = Render<EGrid<Person>>(p => p
             .Add(g => g.Items, Person.Many())
@@ -28,9 +25,7 @@ public sealed class GridAriaTests : EmblazorTestContext
             .Add(g => g.SelectionMode, ESelectionMode.Single)
             .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
-        var table = grid.Find("table");
-        Assert.Equal("true", table.GetAttribute("aria-readonly"));
-        Assert.Null(table.GetAttribute("aria-multiselectable"));
+        Assert.Equal("readonly", grid.Find("table").GetAttribute("data-e-grid"));
     }
 
     [Fact]

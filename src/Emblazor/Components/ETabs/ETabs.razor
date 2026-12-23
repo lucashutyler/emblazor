@@ -15,19 +15,18 @@
         var theme = Theme.Tabs;
         <div @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-e="tabs" data-e-query-key="@QueryKey"
              data-e-default-tab="@_defaultTab?.Name">
-            <div class="@Slot(theme.List, Classes?.List)" role="tablist" aria-label="@AriaLabel">
+            <div class="@Slot(theme.List, Classes?.List)" role="@(AriaLabel is null ? null : "group")" aria-label="@AriaLabel" data-e-tab-list>
                 @foreach (var tab in _tabs)
                 {
                     var selected = tab == _selected;
-                    <a class="@Slot(theme.Tab, Classes?.Tab)" role="tab" id="@TabId(tab)" href="@(tab.Disabled ? null : HrefFor(tab))"
-                       aria-selected="@(selected ? "true" : "false")" aria-controls="@PanelId(tab)" aria-disabled="@(tab.Disabled ? "true" : null)"
-                       data-e-tab="@tab.Name">@tab.Title</a>
+                    <a class="@Slot(theme.Tab, Classes?.Tab)" id="@TabId(tab)" href="@(tab.Disabled ? null : HrefFor(tab))" role="@(tab.Disabled ? "link" : null)"
+                       aria-current="@(selected ? "page" : null)" data-selected="@selected" aria-controls="@PanelId(tab)"
+                       aria-disabled="@(tab.Disabled ? "true" : null)" data-e-tab="@tab.Name">@tab.Title</a>
                 }
             </div>
             @foreach (var tab in _tabs)
             {
-                <div class="@Slot(theme.Panel, Classes?.Panel)" role="tabpanel" id="@PanelId(tab)" aria-labelledby="@TabId(tab)" tabindex="0"
-                     hidden="@(tab != _selected)">
+                <div class="@Slot(theme.Panel, Classes?.Panel)" id="@PanelId(tab)" data-e-tab-panel="@TabId(tab)" hidden="@(tab != _selected)">
                     @tab.ChildContent
                 </div>
             }

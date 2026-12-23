@@ -1574,7 +1574,7 @@ th[aria-sort] .e-grid__sort-icon {
     outline-offset: -2px;
 }
 
-.e-tabs__tab[aria-selected="true"] {
+.e-tabs__tab[data-selected] {
     color: var(--e-fg);
     box-shadow: inset 0 -2px 0 var(--e-primary);
 }

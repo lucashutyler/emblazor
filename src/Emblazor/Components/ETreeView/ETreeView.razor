@@ -17,10 +17,9 @@
 else
 {
     var theme = Theme.TreeView;
-    <ul @attributes="AdditionalAttributes" role="tree" class="@RootClass(theme.Root, Classes?.Root)" data-e="tree" data-e-id="@FormName"
+    <ul @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-e="tree" data-e-id="@FormName"
         data-e-action-form="@(HasActions ? ActionFormId : null)" data-e-selection="@SelectionName"
-        data-e-report-selection="@(HasSelection && OnSelectionChanged.HasDelegate)" data-e-loading="@Strings.Loading"
-        aria-multiselectable="@(SelectionMode == ESelectionMode.Multiple ? "true" : null)">
+        data-e-report-selection="@(HasSelection && OnSelectionChanged.HasDelegate)" data-e-loading="@Strings.Loading">
         @foreach (var item in _roots)
         {
             RenderNode(__builder, item, 1);
@@ -44,8 +43,7 @@ else
         var branch = lazy || children is { Count: > 0 };
         var expanded = branch && !lazy && ((key is not null && _loaded.ContainsKey(key)) || (IsExpanded?.Invoke(item) ?? false));
         var selected = HasSelection && (IsSelected?.Invoke(item) ?? false);
-        <li role="treeitem" class="@Slot(theme.Item, Classes?.Item)" aria-level="@level" aria-expanded="@(branch ? (expanded ? "true" : "false") : null)"
-            aria-selected="@(HasSelection ? (selected ? "true" : "false") : null)" data-e-key="@key" data-e-lazy="@lazy">
+        <li class="@Slot(theme.Item, Classes?.Item)" data-e-node data-e-level="@level" data-e-key="@key" data-e-lazy="@lazy">
             @if (branch)
             {
                 <details class="@Slot(theme.Branch, Classes?.Branch)" open="@expanded">
@@ -54,8 +52,8 @@ else
                     </summary>
                     @if (lazy)
                     {
-                        <ul role="group" class="@Slot(theme.Group, Classes?.Group)" data-e-placeholder>
-                            <li role="none" class="@Slot(theme.Placeholder, Classes?.Placeholder)">
+                        <ul class="@Slot(theme.Group, Classes?.Group)" data-e-group data-e-placeholder>
+                            <li class="@Slot(theme.Placeholder, Classes?.Placeholder)">
                                 <a class="@Slot(theme.LoadLink, Classes?.LoadLink)" href="@OpenHref(key!)" data-e-load>@Strings.ShowChildren</a>
                             </li>
                         </ul>
@@ -77,7 +75,7 @@ else
 
     private void RenderGroup(RenderTreeBuilder __builder, IReadOnlyList<TItem> children, int level)
     {
-        <ul role="group" class="@Slot(Theme.TreeView.Group, Classes?.Group)">
+        <ul class="@Slot(Theme.TreeView.Group, Classes?.Group)" data-e-group>
             @foreach (var child in children)
             {
                 RenderNode(__builder, child, level);

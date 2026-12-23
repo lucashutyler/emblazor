@@ -39,7 +39,34 @@ export function init(tree) {
         });
     }
 
+    // The tree roles promise arrow keys and typeahead, so they appear only once this module provides them.
+    function addTreeRoles(scope) {
+        tree.setAttribute('role', 'tree');
+        if (tree.dataset.eSelection === 'multiple') {
+            tree.setAttribute('aria-multiselectable', 'true');
+        }
+        for (const group of [...(scope.matches('[data-e-group]') ? [scope] : []), ...scope.querySelectorAll('[data-e-group]')]) {
+            group.setAttribute('role', 'group');
+        }
+        for (const placeholder of scope.querySelectorAll('[data-e-placeholder] > li')) {
+            placeholder.setAttribute('role', 'none');
+        }
+        for (const item of scope.querySelectorAll('[data-e-node]')) {
+            item.setAttribute('role', 'treeitem');
+            item.setAttribute('aria-level', item.dataset.eLevel);
+            const branch = branchOf(item);
+            if (branch && !item.hasAttribute('data-e-empty')) {
+                item.setAttribute('aria-expanded', String(branch.open));
+            }
+            const input = selectable ? inputOf(item) : null;
+            if (input) {
+                item.setAttribute('aria-selected', String(input.checked));
+            }
+        }
+    }
+
     function prepare(scope) {
+        addTreeRoles(scope);
         for (const control of scope.querySelectorAll('summary[data-e-row], [data-e-select], [data-e-load]')) {
             control.tabIndex = -1;
         }

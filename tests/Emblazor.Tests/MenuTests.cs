@@ -10,11 +10,12 @@ public sealed class MenuTests : EmblazorTestContext
         var menu = Render<FileMenu>();
 
         var trigger = menu.Find("[data-e-menu-trigger]");
-        var content = menu.Find("[role=menu]");
+        var content = menu.Find("[data-e-menu-content]");
         Assert.Equal("button", trigger.GetAttribute("type"));
         Assert.Equal(content.Id, trigger.GetAttribute("popovertarget"));
         Assert.Equal(content.Id, trigger.GetAttribute("aria-controls"));
-        Assert.Equal("menu", trigger.GetAttribute("aria-haspopup"));
+        Assert.False(trigger.HasAttribute("aria-haspopup"));
+        Assert.Equal("group", content.GetAttribute("role"));
         Assert.True(content.HasAttribute("popover"));
         Assert.Equal(trigger.Id, content.GetAttribute("aria-labelledby"));
         Assert.Equal("File", trigger.TextContent.Trim());
@@ -34,7 +35,7 @@ public sealed class MenuTests : EmblazorTestContext
     {
         var menu = Render<FileMenu>();
 
-        var open = menu.Find("a[role=menuitem]");
+        var open = menu.Find("a[data-e-menu-item]");
         Assert.Equal("/open", open.GetAttribute("href"));
         Assert.Equal("Open", open.TextContent);
     }
@@ -48,7 +49,7 @@ public sealed class MenuTests : EmblazorTestContext
         Assert.Equal("emenu-file-form", form.Id);
         var archive = menu.Find("button[value=archive]");
         Assert.Equal("submit", archive.GetAttribute("type"));
-        Assert.Equal("menuitem", archive.GetAttribute("role"));
+        Assert.False(archive.HasAttribute("role"));
         Assert.Equal("emenu-file-form", archive.GetAttribute("form"));
         Assert.Equal("e.item", archive.GetAttribute("name"));
         Assert.Equal("emenu-file-form", menu.Find("button[value=delete]").GetAttribute("form"));
@@ -59,7 +60,7 @@ public sealed class MenuTests : EmblazorTestContext
     {
         var menu = Render<FileMenu>();
 
-        var share = menu.Find("a[role=menuitem][aria-disabled=true]");
+        var share = menu.Find("a[data-e-menu-item][role=link][aria-disabled=true]");
         Assert.Null(share.GetAttribute("href"));
         var locked = menu.Find("button[value=lock]");
         Assert.True(locked.HasAttribute("disabled"));
@@ -83,8 +84,8 @@ public sealed class MenuTests : EmblazorTestContext
     {
         var menu = Render<FileMenu>();
 
-        Assert.Equal("Document", menu.Find("[role=menu] > [role=none]").TextContent);
-        Assert.Single(menu.FindAll("[role=menu] > [role=separator]"));
+        Assert.Equal("Document", menu.Find("[data-e-menu-content] > [role=none]").TextContent);
+        Assert.Single(menu.FindAll("[data-e-menu-content] > [role=separator]"));
     }
 
     [Fact]
@@ -95,8 +96,8 @@ public sealed class MenuTests : EmblazorTestContext
         var menu = context.Render<FileMenu>(p => p.Add(m => m.Classes, new MenuClasses { Item = "px-4" }));
 
         Assert.Contains("btn-outline-secondary", menu.Find("[data-e-menu-trigger]").ClassList);
-        Assert.Contains("dropdown-menu", menu.Find("[role=menu]").ClassList);
-        Assert.All(menu.FindAll("[role=menuitem]"), item =>
+        Assert.Contains("dropdown-menu", menu.Find("[data-e-menu-content]").ClassList);
+        Assert.All(menu.FindAll("[data-e-menu-item]"), item =>
         {
             Assert.Contains("dropdown-item", item.ClassList);
             Assert.Contains("px-4", item.ClassList);
@@ -128,7 +129,7 @@ public sealed class MenuTests : EmblazorTestContext
         var page = Render<TwoMenus>();
 
         Assert.Empty(page.FindAll("form"));
-        Assert.Equal(2, page.FindAll("[role=menu]").Count);
+        Assert.Equal(2, page.FindAll("[data-e-menu-content]").Count);
     }
 
     [Fact]

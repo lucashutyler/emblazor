@@ -32,5 +32,5 @@ public sealed class LayoutPageTests(SampleApp app)
         Assert.Matches("""<details [^>]*open[^>]*data-active""", shell);
     }
 
-    private static Regex HiddenPanelPattern(string id) => new($"""<div [^>]*role="tabpanel" id="{id}"[^>]*hidden""");
+    private static Regex HiddenPanelPattern(string id) => new($"""<div [^>]*id="{id}" data-e-tab-panel="[^"]*"[^>]*hidden""");
 }

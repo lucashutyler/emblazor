@@ -325,7 +325,7 @@ progress.e-bs-meter:indeterminate::-moz-progress-bar {
     rotate: 0deg;
 }
 
-.e-bs-tabs .nav-link[aria-selected="true"] {
+.e-bs-tabs .nav-link[data-selected] {
     color: var(--bs-nav-tabs-link-active-color);
     background-color: var(--bs-nav-tabs-link-active-bg);
     border-color: var(--bs-nav-tabs-link-active-border-color);

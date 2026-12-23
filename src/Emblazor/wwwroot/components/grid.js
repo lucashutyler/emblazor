@@ -80,8 +80,35 @@ export function init(root) {
     const dataRows = () => rowsIn(body);
     const cellOf = (row, col) => row.querySelector(`:scope > td[data-e-col="${CSS.escape(col)}"]`);
     const filterInputs = () => [...root.querySelectorAll('[data-e-filter]')];
-    const isGrid = () => table.getAttribute('role') === 'grid';
+    const isGrid = () => table.hasAttribute('data-e-grid');
     const reorderable = () => root.hasAttribute('data-e-reorderable');
+
+    // The grid roles promise arrow keys and one tab stop, so they appear only once this module provides them.
+    function addGridRoles() {
+        if (!isGrid()) {
+            return;
+        }
+        table.setAttribute('role', 'grid');
+        if (root.dataset.eSelection === 'multiple') {
+            table.setAttribute('aria-multiselectable', 'true');
+        }
+        if (table.dataset.eGrid === 'readonly') {
+            table.setAttribute('aria-readonly', 'true');
+        }
+        dataRows().forEach(describeRow);
+    }
+
+    function describeRow(row) {
+        const box = row.querySelector('[data-e-select]');
+        if (box) {
+            row.setAttribute('aria-selected', String(box.checked));
+        }
+        if (table.dataset.eGrid === 'editable') {
+            for (const cell of row.querySelectorAll(':scope > td[data-e-col]:not([data-e-editable])')) {
+                cell.setAttribute('aria-readonly', 'true');
+            }
+        }
+    }
 
     function revealScriptedControls() {
         for (const element of root.querySelectorAll('[data-e-columns-button], [data-e-export], [data-e-select-all], [data-e-resize]')) {
@@ -98,6 +125,7 @@ export function init(root) {
             }
             showWidth(th);
         }
+        addGridRoles();
         ensureTabStop();
     }
 
@@ -618,7 +646,6 @@ export function init(root) {
         if (box && nextBox) {
             nextBox.toggleAttribute('checked', box.checked);
             setFlag(next, 'data-selected', box.checked);
-            next.setAttribute('aria-selected', String(box.checked));
         }
         for (const cell of row.querySelectorAll(':scope > td[data-state="pending"]')) {
             cellOf(next, cell.dataset.eCol)?.replaceWith(cell.cloneNode(true));
@@ -634,6 +661,9 @@ export function init(root) {
         }
         morph(row, next);
         globalThis.__emblazor?.settle(row);
+        if (isGrid()) {
+            describeRow(row);
+        }
 
         for (const cell of row.querySelectorAll(':scope > td[data-e-col]')) {
             const rejection = rejected.get(cell);

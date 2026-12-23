@@ -2,13 +2,13 @@ namespace Emblazor;
 
 public sealed record TreeViewClasses
 {
-    /// <summary>The <c>role="tree"</c> list.</summary>
+    /// <summary>The outermost list, which is <c>role="tree"</c> once the runtime starts.</summary>
     public string? Root { get; init; }
 
     /// <summary>A nested <c>role="group"</c> list of child nodes.</summary>
     public string? Group { get; init; }
 
-    /// <summary>A <c>role="treeitem"</c>. It takes focus, but the visible focus ring belongs on <see cref="Row"/>.</summary>
+    /// <summary>A node, <c>role="treeitem"</c> once the runtime starts. It takes focus, but the visible focus ring belongs on <see cref="Row"/>.</summary>
     public string? Item { get; init; }
 
     /// <summary>The <c>details</c> element of a node with children.</summary>

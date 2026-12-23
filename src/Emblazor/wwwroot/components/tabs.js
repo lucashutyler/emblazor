@@ -5,12 +5,27 @@ import { roving } from '../core/focus.js';
  * history.replaceState, and adds arrow-key, Home and End navigation that selects as it moves.
  */
 export function init(root) {
-    const list = root.querySelector(':scope > [role="tablist"]');
+    const list = root.querySelector(':scope > [data-e-tab-list]');
     const queryKey = root.dataset.eQueryKey;
     const defaultTab = root.dataset.eDefaultTab;
-    const tabs = () => [...list.querySelectorAll(':scope > [role="tab"]')];
+    const tabs = () => [...list.querySelectorAll(':scope > [data-e-tab]')];
     const panelOf = tab => root.querySelector(`:scope > #${CSS.escape(tab.getAttribute('aria-controls'))}`);
     const isSelected = tab => tab.getAttribute('aria-selected') === 'true';
+
+    // The tab roles promise arrow keys, so the links and their panels get them only once this module provides those.
+    function addTabRoles() {
+        list.setAttribute('role', 'tablist');
+        for (const tab of tabs()) {
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-selected', String(tab.hasAttribute('data-selected')));
+            tab.removeAttribute('aria-current');
+        }
+        for (const panel of root.querySelectorAll(':scope > [data-e-tab-panel]')) {
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-labelledby', panel.dataset.eTabPanel);
+            panel.tabIndex = 0;
+        }
+    }
 
     function syncTabStops() {
         for (const tab of tabs()) {
@@ -25,6 +40,7 @@ export function init(root) {
         for (const other of tabs()) {
             const selected = other === tab;
             other.setAttribute('aria-selected', String(selected));
+            other.toggleAttribute('data-selected', selected);
             other.tabIndex = selected ? 0 : -1;
             const panel = panelOf(other);
             if (panel) {
@@ -58,13 +74,17 @@ export function init(root) {
         }
     };
 
+    addTabRoles();
     const keyboard = roving(list, '[role="tab"]', { orientation: 'horizontal', onMove: select });
     syncTabStops();
     list.addEventListener('click', onClick);
     list.addEventListener('keydown', onKeyDown);
 
     return {
-        update: syncTabStops,
+        update() {
+            addTabRoles();
+            syncTabStops();
+        },
         dispose() {
             keyboard.dispose();
             list.removeEventListener('click', onClick);

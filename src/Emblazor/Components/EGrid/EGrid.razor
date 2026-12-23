@@ -77,9 +77,8 @@
             }
 
             <div class="@Slot(theme.TableWrapper, Classes?.TableWrapper)" data-e-table-wrapper>
-                <table class="@Slot(theme.Table, Classes?.Table)" role="@(IsInteractiveGrid ? "grid" : null)" data-e-table
-                       aria-multiselectable="@(SelectionMode == ESelectionMode.Multiple ? "true" : null)"
-                       aria-readonly="@(IsInteractiveGrid && !HasEditing ? "true" : null)">
+                <table class="@Slot(theme.Table, Classes?.Table)" data-e-table
+                       data-e-grid="@(IsInteractiveGrid ? (HasEditing ? "editable" : "readonly") : null)">
                     @if (Caption is not null)
                     {
                         <caption class="@Slot(theme.Caption, Classes?.Caption)">@Caption</caption>
@@ -288,7 +287,7 @@
         var key = _key is null ? null : KeyText(item);
         var selected = IsRowSelected?.Invoke(item) ?? false;
         <tr class="@Css.Join(Slot(theme.Row, Classes?.Row), RowClass?.Invoke(item))" data-e-key="@key" hidden="@hidden"
-            data-selected="@(HasSelection && selected)" aria-selected="@(HasSelection ? (selected ? "true" : "false") : null)">
+            data-selected="@(HasSelection && selected)">
             @if (HasSelection)
             {
                 <td class="@Slot(theme.SelectCell, Classes?.SelectCell)" data-e-select-col>
@@ -304,8 +303,7 @@
                     data-e-value="@(column.IsEditable || Exportable ? column.RawValue(item) : null)"
                     data-e-text="@(column.HasTemplate && column.CanFilter ? column.DisplayText(item) : null)"
                     data-e-match="@(IsClientMode && column.CanFilter ? column.MatchValue(item) : null)"
-                    data-e-editable="@column.IsEditable" data-e-template="@column.HasTemplate" tabindex="@(IsInteractiveGrid ? "-1" : null)"
-                    aria-readonly="@(HasEditing && !column.IsEditable ? "true" : null)">
+                    data-e-editable="@column.IsEditable" data-e-template="@column.HasTemplate">
                     @column.CellContent(item)
                 </td>
             }

@@ -58,7 +58,7 @@
             </Passthrough>
         </EMenu>);
 
-        var formId = menu.Find("button[role=menuitem]").GetAttribute("form");
+        var formId = menu.Find("button[data-e-menu-item]").GetAttribute("form");
         Assert.NotNull(menu.Find($"form#{formId}"));
     }
 }

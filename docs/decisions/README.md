@@ -35,3 +35,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0034](0034-public-type-names.md) | Public types with general names take the E prefix, and duplicate enums are one |
 | [0035](0035-common-parameters.md) | Common parameters and their names |
 | [0036](0036-attribute-splatting.md) | Where unmatched attributes go, and which ids are kept |
+| [0037](0037-composite-roles.md) | The runtime adds composite widget roles |

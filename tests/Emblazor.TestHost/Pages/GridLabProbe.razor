@@ -8,6 +8,7 @@
     <EColumn Property="v => v.Name" Editable />
     <EColumn Property="v => v.Due" Editable />
     <EColumn Property="v => v.Created" Editable />
+    <EColumn Property="v => v.Id" />
 </EGrid>
 
 <EGrid TItem="Person" Name="few" Items="People.Query().Take(2)" ItemKey="p => p.Id" OnRowAction="Remove">

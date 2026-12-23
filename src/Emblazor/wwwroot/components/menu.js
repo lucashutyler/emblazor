@@ -14,6 +14,12 @@ const TYPEAHEAD_RESET = 600;
 export function init(root) {
     const trigger = root.querySelector('[data-e-menu-trigger]');
     const menu = root.querySelector('[data-e-menu-content]');
+    // The menu roles promise arrow keys and typeahead, so they appear only once this module provides them.
+    trigger.setAttribute('aria-haspopup', 'menu');
+    menu.setAttribute('role', 'menu');
+    for (const item of menu.querySelectorAll('[data-e-menu-item]')) {
+        item.setAttribute('role', 'menuitem');
+    }
     const rove = roving(menu, ITEM);
     const unfollow = follow(menu, trigger, { placement: 'bottom-start' });
     let typed = '';

@@ -26,7 +26,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
         Assert.Equal(3, grid.FindAll("tbody tr").Count);
         var cells = grid.FindAll("tbody tr:nth-child(2) td").Select(td => td.TextContent.Trim());
         Assert.Equal(["Grace", "On leave", "2019-05-06"], cells);
-        Assert.Null(grid.Find("table").GetAttribute("role"));
+        Assert.Null(grid.Find("table").GetAttribute("data-e-grid"));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
         var salary = Row(grid, 1).QuerySelector("td[data-e-col='Salary']")!;
         Assert.Equal("300", salary.GetAttribute("data-e-value"));
         Assert.True(salary.HasAttribute("data-e-editable"));
-        Assert.Equal("grid", grid.Find("table").GetAttribute("role"));
+        Assert.Equal("editable", grid.Find("table").GetAttribute("data-e-grid"));
 
         var nameEditor = EditorMarkup(grid, "Name");
         Assert.Contains("required", nameEditor);
@@ -206,7 +206,7 @@ public sealed class GridRenderingTests : EmblazorTestContext
         var input = Row(grid, 3).QuerySelector("input[data-e-select]")!;
         Assert.Equal("checkbox", input.GetAttribute("type"));
         Assert.True(input.HasAttribute("checked"));
-        Assert.Equal("true", Row(grid, 3).GetAttribute("aria-selected"));
+        Assert.True(Row(grid, 3).HasAttribute("data-selected"));
         Assert.False(Row(grid, 1).QuerySelector("input[data-e-select]")!.HasAttribute("checked"));
     }
 

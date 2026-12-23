@@ -4,12 +4,12 @@
 
 @if (Href is not null)
 {
-    <a @attributes="AdditionalAttributes" class="@ItemClass" role="menuitem" href="@(Disabled ? null : Href)"
+    <a @attributes="AdditionalAttributes" class="@ItemClass" role="@(Disabled ? "link" : null)" href="@(Disabled ? null : Href)" data-e-menu-item
        aria-disabled="@(Disabled ? "true" : null)" data-variant="@(Danger ? "danger" : null)">@ChildContent</a>
 }
 else
 {
-    <button @attributes="AdditionalAttributes" type="@(IsAction ? "submit" : "button")" class="@ItemClass" role="menuitem"
+    <button @attributes="AdditionalAttributes" type="@(IsAction ? "submit" : "button")" class="@ItemClass" data-e-menu-item
             form="@(IsAction ? Menu!.ActionFormId : null)" name="@(IsAction ? EMenu.ItemField : null)" value="@(IsAction ? Name : null)"
             disabled="@Disabled" aria-disabled="@(Disabled ? "true" : null)" data-variant="@(Danger ? "danger" : null)"
             data-e-menu-action="@(IsAction ? Name : null)" data-e-confirm="@(IsAction ? Confirm : null)">@ChildContent</button>
