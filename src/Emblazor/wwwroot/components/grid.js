@@ -621,6 +621,7 @@ export function init(root) {
             editing = null;
         }
         morph(row, next);
+        globalThis.__emblazor?.settle(row);
 
         for (const cell of row.querySelectorAll(':scope > td[data-e-col]')) {
             const rejection = rejected.get(cell);

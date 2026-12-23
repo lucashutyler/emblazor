@@ -318,6 +318,16 @@ The result is a SPA-like feel without SignalR or WebAssembly, and your code stay
 
 Because every interaction is a standalone request, there's no circuit to lose, persist or drain.
 
+## Browser support
+
+Chrome and Edge 114, Firefox 125 and Safari 17.4, or later.
+
+In a browser without the [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API), menus, tooltips,
+autocompletes and the spreadsheet, document editor and presentation aren't enhanced: they stay as the HTML the server
+rendered, so a menu lists its items in the page and an autocomplete is a select or a text input. The spreadsheet,
+document editor and presentation need JavaScript to do anything. Invoker commands (`commandfor`) are filled in where
+they're missing, and `<details name>` only loses its one-open-at-a-time behavior.
+
 ## Design principles
 
 1. **The component is the whole API.** Consumers never map endpoints, write JavaScript or add script tags.

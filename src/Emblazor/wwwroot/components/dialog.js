@@ -1,6 +1,12 @@
 export function init(dialog) {
     const dismissible = dialog.hasAttribute('data-e-dismissible');
 
+    // Enhanced navigation can remove the open attribute from a modal dialog, which leaves it hidden but still
+    // modal, with the rest of the page inert. It can only be closed once the attribute is back.
+    if (dialog.matches(':modal') && !dialog.open) {
+        dialog.setAttribute('open', '');
+        dialog.close();
+    }
     if (dialog.hasAttribute('data-e-show-modal') && !dialog.matches(':modal')) {
         dialog.close();
         dialog.showModal();

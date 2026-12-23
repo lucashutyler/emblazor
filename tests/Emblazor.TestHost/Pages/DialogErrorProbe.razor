@@ -1,0 +1,23 @@
+@page "/probe/dialog-error"
+
+<PageTitle>Dialog error probe</PageTitle>
+
+<EButton OpenDialog="broken">Open</EButton>
+
+<EDialog Name="broken" Title="A form that fails">
+    <EForm Model="Input" Name="fail" OnValidSubmit="Fail">
+        <ETextField @bind-Value="Input.Name" />
+        <EButton Type="ButtonType.Submit">Send</EButton>
+    </EForm>
+</EDialog>
+
+@code {
+    private FailInput Input { get; } = new();
+
+    private static void Fail(FormSubmission submission) => throw new InvalidOperationException("Kaboom");
+
+    public sealed class FailInput
+    {
+        public string? Name { get; set; }
+    }
+}

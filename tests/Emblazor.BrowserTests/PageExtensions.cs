@@ -10,6 +10,22 @@ public static class PageExtensions
         await page.EvaluateAsync("() => globalThis.__emblazor.ready()");
     }
 
+    /// <summary>Goes to a URL with Blazor's enhanced navigation and waits for the runtime to have caught up.</summary>
+    public static async Task EnhancedNavigateAsync(this IPage page, string url)
+    {
+        await page.EvaluateAsync("""
+            url => new Promise(done => {
+                const loaded = () => {
+                    Blazor.removeEventListener('enhancedload', loaded);
+                    done();
+                };
+                Blazor.addEventListener('enhancedload', loaded);
+                Blazor.navigateTo(url);
+            })
+            """, url);
+        await page.EvaluateAsync("() => globalThis.__emblazor.ready()");
+    }
+
     /// <summary>Lets the page finish what it has already queued, and hand over what it has logged.</summary>
     public static Task SettleAsync(this IPage page) => page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => setTimeout(done)))");
 

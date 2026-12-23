@@ -110,6 +110,7 @@ export function init(tree) {
 
         prepare(group);
         placeholder.replaceWith(group);
+        globalThis.__emblazor?.settle(group);
         item.removeAttribute('data-e-lazy');
         if (!group.querySelector('[role="treeitem"]')) {
             item.setAttribute('data-e-empty', '');
