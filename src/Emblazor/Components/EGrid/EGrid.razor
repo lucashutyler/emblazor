@@ -66,6 +66,7 @@
                 </div>
             }
 
+            @Confirmation
             @if (HasFilters)
             {
                 <form id="@FilterFormId" method="get" data-e-filter-form>
@@ -73,7 +74,8 @@
                     {
                         <input type="hidden" name="@key" value="@value" />
                     }
-                    <button type="submit" tabindex="-1" data-e-sr-only>@Strings.ApplyFilters</button>
+                    <button type="submit" tabindex="-1" aria-hidden="true" data-e-sr-only>@Strings.ApplyFilters</button>
+                    <noscript><button type="submit" class="@NestedButtonClass(ButtonVariant.Outline, ESize.Small, theme.ToolbarButton, Classes?.ToolbarButton)">@Strings.ApplyFilters</button></noscript>
                 </form>
             }
 

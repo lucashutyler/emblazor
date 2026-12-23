@@ -23,6 +23,7 @@
             @ChildContent
         </CascadingValue>
     </div>
+    @Confirmation
 </div>
 @DeferredFragment(() => Task.CompletedTask, RenderActionForm)
 
@@ -123,6 +124,7 @@
             return Task.CompletedTask;
         }
 
-        return item.OnClick.InvokeAsync();
+        var step = item.Confirm is null ? null : new ConfirmationStep(ActionFormId, null, item.Confirm, item.Danger, [(ItemField, name)]);
+        return HoldForConfirmation(action, step) ? Task.CompletedTask : item.OnClick.InvokeAsync();
     }
 }

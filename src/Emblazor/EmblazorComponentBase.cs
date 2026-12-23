@@ -25,6 +25,10 @@ public abstract class EmblazorComponentBase : ComponentBase
 
     [Inject] private EmblazorRequest RequestState { get; set; } = default!;
 
+    [Inject] private NavigationManager CurrentPage { get; set; } = default!;
+
+    private ConfirmationStep? _confirmation;
+
     protected EmblazorTheme Theme => CascadingTheme ?? OptionsAccessor.Value.Theme;
 
     protected EmblazorStrings Strings => RequestState.Strings;
@@ -39,6 +43,75 @@ public abstract class EmblazorComponentBase : ComponentBase
     /// <summary>A disabled control renders no way to send its action, but the post can be crafted.</summary>
     private protected void RefuseDisabled() =>
         PageRequest.SetResult(ActionResponse.Failure(StatusCodes.Status400BadRequest, Strings.ControlDisabled));
+
+    /// <summary>
+    /// The runtime asks before it posts. A plain post means nothing has asked (no JavaScript, or its script didn't
+    /// run), so the action is held and <see cref="Confirmation"/> renders the question. True when it was held.
+    /// </summary>
+    private protected bool HoldForConfirmation(EmblazorAction action, ConfirmationStep? step)
+    {
+        if (action.IsAction || step is null || action.Form.ContainsKey(ConfirmationStep.ConfirmedField))
+        {
+            return false;
+        }
+
+        _confirmation = step;
+        RequestState.AwaitingConfirmation = true;
+        return true;
+    }
+
+    private protected RenderFragment? Confirmation => _confirmation is not { } step ? null : builder =>
+    {
+        var id = step.FormId + "-confirm";
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "class", Css.Join(Theme.Alert.Root, Theme.Alert.Warning));
+        builder.AddAttribute(2, "data-level", "warning");
+        builder.AddAttribute(3, "role", "group");
+        builder.AddAttribute(4, "aria-labelledby", id);
+        builder.AddAttribute(5, "data-e-confirm-step");
+        builder.OpenElement(10, "div");
+        builder.AddAttribute(11, "class", Theme.Alert.Content);
+        builder.AddAttribute(12, "id", id);
+        if (step.Title is not null)
+        {
+            builder.OpenElement(13, "strong");
+            builder.AddAttribute(14, "class", Theme.Alert.Title);
+            builder.AddContent(15, step.Title);
+            builder.CloseElement();
+        }
+
+        builder.OpenElement(16, "p");
+        builder.AddAttribute(17, "class", Theme.Alert.Description);
+        builder.AddContent(18, step.Message);
+        builder.CloseElement();
+        builder.CloseElement();
+
+        foreach (var (name, value) in step.Fields)
+        {
+            builder.OpenElement(20, "input");
+            builder.AddAttribute(21, "type", "hidden");
+            builder.AddAttribute(22, "form", step.FormId);
+            builder.AddAttribute(23, "name", name);
+            builder.AddAttribute(24, "value", value);
+            builder.CloseElement();
+        }
+
+        builder.OpenElement(30, "button");
+        builder.AddAttribute(31, "type", "submit");
+        builder.AddAttribute(32, "form", step.FormId);
+        builder.AddAttribute(33, "name", ConfirmationStep.ConfirmedField);
+        builder.AddAttribute(34, "value", "true");
+        builder.AddAttribute(35, "class", NestedButtonClass(step.Danger ? ButtonVariant.Danger : ButtonVariant.Primary, ESize.Small, null, null));
+        builder.AddContent(36, Strings.Confirm);
+        builder.CloseElement();
+        builder.OpenElement(40, "a");
+        builder.AddAttribute(41, "class", NestedButtonClass(ButtonVariant.Outline, ESize.Small, null, null));
+        builder.AddAttribute(42, "href", CurrentPage.Uri);
+        builder.AddAttribute(43, "autofocus", true);
+        builder.AddContent(44, Strings.Cancel);
+        builder.CloseElement();
+        builder.CloseElement();
+    };
 
     /// <summary>An attribute the component also sets itself, so what the consumer passed has to be merged, not overwritten.</summary>
     private protected string? Passed(string attribute) => AdditionalAttributes?.GetValueOrDefault(attribute) as string;

@@ -32,7 +32,7 @@ else
     /// <summary>Runs on the server when the item is chosen. Without JavaScript it's a plain form post through the menu's form.</summary>
     [Parameter] public EventCallback OnClick { get; set; }
 
-    /// <summary>Asks for confirmation before <see cref="OnClick"/> runs. Needs JavaScript; without it the action runs directly.</summary>
+    /// <summary>Asks for confirmation before <see cref="OnClick"/> runs. Without JavaScript the page asks after the item posts.</summary>
     [Parameter] public string? Confirm { get; set; }
 
     /// <summary>Styles the item as destructive.</summary>

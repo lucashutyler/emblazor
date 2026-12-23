@@ -165,7 +165,12 @@ public sealed class GridActionTests(SampleApp app)
     {
         var session = await OpenGridAsync();
 
-        var response = await session.PlainPostAsync(Form, ("e.row", "delete:33"));
+        var asked = await session.PlainPostAsync(Form, ("e.row", "delete:33"));
+
+        Assert.Contains("name=\"e.row\" value=\"delete:33\"", await asked.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.NotNull(app.Data.People.Find(33));
+
+        var response = await session.PlainPostAsync(Form, ("e.row", "delete:33"), ("e.confirmed", "true"));
 
         Assert.Equal(HttpStatusCode.Found, response.StatusCode);
         Assert.Equal("/probe/grid", response.Headers.Location?.AbsolutePath);

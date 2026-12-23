@@ -84,6 +84,9 @@ public sealed record EmblazorStrings
     public string Navigation { get; init; } = "Navigation";
     public string CloseNavigation { get; init; } = "Close navigation";
 
+    /// <summary>A server search without JavaScript got text that isn't exactly one option's.</summary>
+    public string TypeAnOption { get; init; } = "Type the full name of one option.";
+
     public string SearchFailed { get; init; } = "The search couldn't be completed.";
     public string TooManyFiles { get; init; } = "Too many files. The limit is {0}.";
     public string FileTypeNotAllowed { get; init; } = "{0} isn't an accepted file type.";

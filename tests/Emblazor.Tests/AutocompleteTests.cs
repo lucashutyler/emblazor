@@ -144,7 +144,7 @@ public sealed class AutocompleteTests : EmblazorTestContext
         Assert.Equal("Model.OwnerId", root.QuerySelector("[data-e-value]")!.GetAttribute("name"));
         Assert.Equal("7", root.QuerySelector("[data-e-value]")!.GetAttribute("value"));
         Assert.Equal("Grace Hopper", root.QuerySelector("[role=combobox]")!.GetAttribute("value"));
-        Assert.True(root.QuerySelector("[role=combobox]")!.HasAttribute("required"));
+        Assert.False(root.QuerySelector("[role=combobox]")!.HasAttribute("required"), "A hidden required control would block the form without JavaScript.");
         Assert.Equal("Owner", root.QuerySelector("label")!.TextContent.Replace("*", "").Trim());
         Assert.True(root.HasAttribute("data-required"));
     }

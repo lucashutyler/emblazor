@@ -149,7 +149,7 @@ internal sealed class ActionForm : ComponentBase, IDisposable
         }
 
         var alreadyRedirecting = http.Response.StatusCode is >= 300 and < 400;
-        if (RefreshAfterPlainPost && !alreadyRedirecting && Request.Result is not { Ok: false })
+        if (RefreshAfterPlainPost && !alreadyRedirecting && !Request.AwaitingConfirmation && Request.Result is not { Ok: false })
         {
             Navigation.Refresh();
         }

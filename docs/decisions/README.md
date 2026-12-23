@@ -39,3 +39,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0038](0038-sidebar-dialog-and-dialog-headings.md) | The sidebar stays a dialog, and a dialog title stays an h2 |
 | [0041](0041-localization.md) | Built-in strings follow the request culture, with a singular and a plural |
 | [0042](0042-autocomplete-complex-options.md) | Autocomplete binds whole objects by key; multi-select is declined |
+| [0043](0043-without-javascript.md) | What Confirm, server search and grid filters do without JavaScript |

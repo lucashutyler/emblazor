@@ -48,6 +48,8 @@ export function init(root) {
         fallback.hidden = true;
         fallback.removeAttribute('name');
         input.hidden = false;
+        // Not in the server's HTML: a required control that is hidden would stop the form submitting without JavaScript.
+        input.required = root.hasAttribute('data-required');
         const label = root.querySelector(`label[for="${CSS.escape(fallbackId)}"]`);
         if (label) {
             label.htmlFor = input.id;

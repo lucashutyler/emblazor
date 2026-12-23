@@ -14,7 +14,8 @@ namespace Emblazor;
 /// </summary>
 /// <remarks>
 /// Without JavaScript a static list is a native select (a text input with a datalist when
-/// <see cref="AllowCustomValue"/> is set), and a server search is a plain text input that posts what was typed.
+/// <see cref="AllowCustomValue"/> is set), and a server search is a plain text input. It posts what was typed, which
+/// without <see cref="AllowCustomValue"/> has to be the full text of exactly one option.
 /// </remarks>
 public partial class EAutocomplete<TValue>
 {
@@ -75,7 +76,11 @@ public partial class EAutocomplete<TValue>
 
     private string DatalistId => InputId + "-options";
 
+    // A control character can't be typed into a text input or be a key.
+    private const string NoSuchOption = "\u0001";
+
     private TValue? _found;
+    private string? _typedKey;
 
     private string SearchFormName => InputFormName.For("eautocomplete-search", InputName);
 
@@ -126,7 +131,33 @@ public partial class EAutocomplete<TValue>
     private protected override async Task PrepareParseAsync(StringValues posted)
     {
         var key = posted.Count > 0 ? posted[0] : null;
+        _typedKey = null;
+        var typed = !PageRequest.IsAction && IsServerSearch && !AllowCustomValue && !string.IsNullOrWhiteSpace(key);
+        if (typed)
+        {
+            _typedKey = key = await KeyForTextAsync(key!.Trim());
+        }
+
         _found = FindValue is null || string.IsNullOrEmpty(key) || TryMatch(key, out _) ? default : await FindValue(key);
+    }
+
+    // Without JavaScript a server search is a text input, so what it posts is an option's text, not its key. Only a
+    // text that names exactly one option stands for it; otherwise the text stays, and is refused.
+    private async Task<string> KeyForTextAsync(string text)
+    {
+        if (Value is not null && text == TextFor(Value))
+        {
+            return FormatValue(Value) ?? "";
+        }
+
+        var search = new AutocompleteSearch(text, typeof(TValue), value => FormatValue((TValue)value));
+        if (text.Length >= MinSearchLength)
+        {
+            await OnSearch.InvokeAsync(search);
+        }
+
+        var named = search.Options.Where(option => option.Text.Trim().Equals(text, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        return named.Count == 1 ? named[0].Value : NoSuchOption;
     }
 
     private bool TryMatch(string key, out TValue? match)
@@ -147,7 +178,14 @@ public partial class EAutocomplete<TValue>
     // Posted values are untrusted: only what the field offered binds, which includes the value it already had.
     protected override bool TryParse(StringValues posted, out TValue? value, out string? error)
     {
-        var input = posted.Count > 0 ? posted[0] : null;
+        var input = _typedKey ?? (posted.Count > 0 ? posted[0] : null);
+        if (input == NoSuchOption)
+        {
+            value = default;
+            error = Strings.TypeAnOption;
+            return false;
+        }
+
         if (OptionValue is not null)
         {
             error = null;
@@ -170,7 +208,7 @@ public partial class EAutocomplete<TValue>
         if (AllowCustomValue || Options is null || string.IsNullOrEmpty(input)
             || input == FormatValue(Value) || Options.Any(option => FormatValue(option) == input))
         {
-            return base.TryParse(posted, out value, out error);
+            return base.TryParse(input, out value, out error);
         }
 
         value = default;

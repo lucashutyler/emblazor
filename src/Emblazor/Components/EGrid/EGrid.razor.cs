@@ -556,6 +556,13 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             return;
         }
 
+        var declared = offered[0];
+        var step = declared.Confirm is null ? null : new ConfirmationStep(ActionFormId, null, declared.Confirm, declared.Danger, [("e.row", action.Single("e.row") ?? "")]);
+        if (HoldForConfirmation(action, step))
+        {
+            return;
+        }
+
         var rowAction = new RowAction<TItem>(name, key);
         await OnRowAction.InvokeAsync(rowAction);
         if (rowAction.Error is { } error)

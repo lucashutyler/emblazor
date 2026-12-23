@@ -34,6 +34,9 @@ internal sealed partial class EmblazorRequest(IOptions<EmblazorOptions> options,
 
     public ActionResponse? Result { get; private set; }
 
+    /// <summary>True when a plain post's action was held to be confirmed, so the page has to show the question.</summary>
+    public bool AwaitingConfirmation { get; set; }
+
     /// <summary>True once the POST reached the action form it was meant for and passed antiforgery validation.</summary>
     public bool ReachedHandler { get; set; }
 
