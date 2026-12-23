@@ -47,6 +47,13 @@ tests/
   Emblazor.IntegrationTests/   WebApplicationFactory: real POSTs through the action pipeline
   Emblazor.BrowserTests/       Playwright: client runtime behavior, performance budgets, clipboard corpus
   Emblazor.ScriptTests/        Node: the runtime's pure functions (formulas, parsers, models)
+  Emblazor.TestHost/           Probe pages and per-test data that turn the gallery into the tests' app
+tools/
+  Emblazor.BuildRules/         Analyzers for building this repo only, never packed
+  Emblazor.StaticSite/         Exports the running gallery as static pages for GitHub Pages
+  Emblazor.ThemeManifest/      Writes the Tailwind class manifest
+  PackageSmokeTest/            Installs the packed package into a fresh app
+  release/                     Scripts for the release workflow
 docs/
   decisions/                   Short architecture decision records (ADRs)
 ```
@@ -162,7 +169,7 @@ dotnet test --project tests/Emblazor.BrowserTests   # requires: pwsh tests/Embla
 3. Add server actions through the shared action pipeline. Don't create a one-off POST mechanism.
 4. Add the client enhancement module in `wwwroot/components/`.
 5. Define the component's classes record and fill every slot in all built-in themes. Expose state as `data-` attributes.
-6. Add a page to the Default sample that exercises every parameter and event, and the same component to the Bootstrap, Tailwind and Shadcn samples. Check that it looks right in each, in light and dark mode.
+6. Add a page to the Default sample that exercises every parameter and event. Its theme switcher shows the page in all four themes: check that it looks right in each, in light and dark mode. The Bootstrap, Tailwind and Shadcn samples show how to integrate a framework, not every component, so add to them only when the component needs something from the integration.
 7. Add integration tests for each action and browser tests for the client behavior.
 8. List the component in the README under "What's in the box".
 
