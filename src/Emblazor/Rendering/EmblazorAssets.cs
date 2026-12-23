@@ -209,7 +209,6 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.AddAttribute(43, "class", ButtonClass(ButtonVariant.Primary));
         builder.AddAttribute(44, "data-e-danger-class", ButtonClass(ButtonVariant.Danger));
         builder.AddAttribute(45, "data-e-slot", "confirm");
-        builder.AddAttribute(46, "autofocus", true);
         builder.AddContent(47, Strings.Confirm);
         builder.CloseElement();
         builder.CloseElement();
