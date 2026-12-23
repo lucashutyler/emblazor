@@ -1,0 +1,9 @@
+Kind,Value
+number,"1,234.50"
+money,$5
+percent,12.5%
+date,2024-02-29
+flag,TRUE
+kept as text,'007
+formula,=SUM(B2:B3)
+empty,

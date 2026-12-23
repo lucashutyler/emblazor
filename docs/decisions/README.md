@@ -37,3 +37,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0036](0036-attribute-splatting.md) | Where unmatched attributes go, and which ids are kept |
 | [0037](0037-composite-roles.md) | The runtime adds composite widget roles |
 | [0038](0038-sidebar-dialog-and-dialog-headings.md) | The sidebar stays a dialog, and a dialog title stays an h2 |
+| [0045](0045-file-and-clipboard-corpus.md) | What the file and clipboard corpus covers, and how files are read |

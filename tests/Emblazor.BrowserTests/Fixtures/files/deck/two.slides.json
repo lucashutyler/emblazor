@@ -1,0 +1,21 @@
+{
+ "format": "emblazor-slides",
+ "version": 1,
+ "slides": [
+  {
+   "id": "s1",
+   "background": "#ffeecc",
+   "notes": "Say hello first.",
+   "elements": [
+    { "id": "t1", "kind": "text", "box": { "x": 60, "y": 40, "width": 840, "height": 70 }, "text": [ { "id": "b1", "kind": "heading", "level": 1, "text": [ { "text": "Welcome" } ] } ] },
+    { "id": "t2", "kind": "text", "box": { "x": 60, "y": 140, "width": 400, "height": 200 }, "text": [ { "id": "b2", "kind": "listItem", "list": "bullet", "text": [ { "text": "bold", "bold": true }, { "text": " and plain" } ] } ] }
+   ]
+  },
+  {
+   "id": "s2",
+   "elements": [
+    { "id": "r1", "kind": "shape", "box": { "x": 200, "y": 150, "width": 300, "height": 180 }, "style": { "shape": "ellipse", "fill": "#0d6efd" } }
+   ]
+  }
+ ]
+}

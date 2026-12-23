@@ -1,0 +1,5 @@
+never-closed-quote: 26 columns, 2 rows, frozen 0/0
+A1 "a"
+B1 "b"
+A2 1
+B2 "open\n2,3\n"

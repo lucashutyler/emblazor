@@ -1,0 +1,7 @@
+semicolon-decimal-comma: 26 columns, 3 rows, frozen 0/0
+A1 "Name"
+B1 "Betrag"
+A2 "Miete"
+B2 "1250,50"
+A3 "Strom; Gas"
+B3 "88,10"
