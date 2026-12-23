@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Emblazor.Sample.Data;
 using Emblazor.Sample.Gallery;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Emblazor.IntegrationTests;
@@ -159,6 +161,30 @@ public sealed class GalleryTests(SampleApp app)
             Assert.DoesNotContain("@code", source);
             Assert.DoesNotContain("@inject", source);
         }
+    }
+
+    [Theory]
+    [InlineData("true", "https://fancy-space-5180.app.github.dev/")]
+    [InlineData("false", "http://localhost/")]
+    public async Task Only_in_a_codespace_are_links_built_from_the_forwarded_address(string codespaces, string origin)
+    {
+        using var gallery = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseSetting("CODESPACES", codespaces));
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/components/tabs");
+        request.Headers.Add("X-Forwarded-Host", "fancy-space-5180.app.github.dev");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+
+        var response = await gallery.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
+
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains($"href=\"{origin}components/tabs?tab=billing\"", html);
+    }
+
+    [Fact]
+    public async Task The_gallery_links_to_the_playground()
+    {
+        var html = await app.Open().GetAsync("/components/grid");
+
+        Assert.Contains($"href=\"{GalleryLinks.Playground}\"", html);
     }
 
     private static string EmbeddedSource(string fileName)
