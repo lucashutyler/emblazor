@@ -1,0 +1,18 @@
+typed-values: 26 columns, 9 rows, frozen 0/0
+A1 "Kind"
+B1 "Value"
+A2 "number"
+B2 1234.5 number:Number decimals:2
+A3 "money"
+B3 5 number:Currency
+A4 "percent"
+B4 0.125 number:Percent decimals:1
+A5 "date"
+B5 45351 number:Date
+A6 "flag"
+B6 True
+A7 "kept as text"
+B7 "007"
+A8 "formula"
+B8 "=SUM(B2:B3)"
+A9 "empty"

@@ -358,6 +358,8 @@ class DocumentEditor {
             const document = files.find(file => /\.(md|markdown|txt|html?)$/i.test(file.name));
             if (document) {
                 void this.#import(document);
+            } else {
+                this.shell.tell(fill(this.text.fileNotRead, files[0].name));
             }
             return document !== undefined;
         }

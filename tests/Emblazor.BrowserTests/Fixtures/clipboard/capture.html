@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Capture a clipboard fixture</title>
+<p>Copy in the program, then paste here. Save each box as the fixture's .txt and .html file, and copy only content made
+for this purpose: whatever is pasted ends up in the repository.</p>
+<div contenteditable="true" style="border: 1px solid; padding: 1em">Paste here</div>
+<div id="found"></div>
+<script>
+    addEventListener('paste', event => {
+        event.preventDefault();
+        const found = document.getElementById('found');
+        found.replaceChildren(...[...event.clipboardData.types].map(type => {
+            const section = document.createElement('section');
+            const heading = document.createElement('h2');
+            const content = document.createElement('textarea');
+            heading.textContent = type;
+            content.rows = 10;
+            content.style.width = '100%';
+            content.value = event.clipboardData.getData(type);
+            const save = document.createElement('a');
+            save.textContent = 'Save';
+            save.download = type === 'text/plain' ? 'fixture.txt' : type === 'text/html' ? 'fixture.html' : 'fixture.bin';
+            save.href = URL.createObjectURL(new Blob([content.value]));
+            section.append(heading, content, save);
+            return section;
+        }));
+    });
+</script>

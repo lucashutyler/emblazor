@@ -1,0 +1,7 @@
+slide #ffeecc Say hello first.
+Text 60,40 840x70
+Heading 1: Welcome
+Text 60,140 400x200
+ListItem Bullet: [bold bold] and plain
+slide
+Shape 200,150 300x180 shape:Ellipse fill:#0d6efd

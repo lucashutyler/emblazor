@@ -1,0 +1,8 @@
+quotes-and-line-breaks: 26 columns, 4 rows, frozen 0/0
+A1 "id"
+B1 "comment"
+A2 1
+B2 "She said "no", twice"
+A3 2
+B3 "first line\nsecond line"
+A4 3

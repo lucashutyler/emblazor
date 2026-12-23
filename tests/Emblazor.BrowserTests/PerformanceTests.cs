@@ -223,6 +223,20 @@ public sealed class PerformanceTests(SampleServer server, ITestOutputHelper outp
             }
             """);
         CheckTime("sheet: reading a CSV file of 100,000 rows", csv, 1000);
+
+        var firstRows = await sheet.EvaluateAsync<double>("""
+            async () => {
+                const data = new DataTransfer();
+                data.items.add(new File([Array.from({ length: 500000 }, (_, r) => `${r},"name ${r}",${r / 4},2024-01-01,x`).join('\n')], 'large.csv'));
+                const cell = document.querySelector('[data-e-sheet-cell]');
+                const { left, top } = cell.getBoundingClientRect();
+                const start = performance.now();
+                cell.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true, clientX: left + 1, clientY: top + 1 }));
+                while (document.querySelector('[data-e-sheet-cell][aria-colindex="3"]')?.textContent !== 'name 0') await new Promise(requestAnimationFrame);
+                return performance.now() - start;
+            }
+            """);
+        CheckTime("sheet: first rows of a 20 MB CSV file", firstRows, 1000);
     }
 
     private static async Task<double> KeyToPaintAsync(IPage page)

@@ -693,10 +693,19 @@ class Presentation {
 
     #addFiles(files, at = null) {
         const images = imagesIn(files);
-        if (images.length > 0 && this.#canAddImages()) {
-            void this.#upload(images, at);
+        if (images.length > 0) {
+            if (this.#canAddImages()) {
+                void this.#upload(images, at);
+            }
+            return true;
         }
-        return images.length > 0;
+        const deck = files.find(file => /\.json$/i.test(file.name));
+        if (deck) {
+            void this.#import(deck);
+        } else {
+            this.shell.tell(fill(this.text.fileNotRead, files[0].name));
+        }
+        return deck !== undefined;
     }
 
     async #upload(files, at) {

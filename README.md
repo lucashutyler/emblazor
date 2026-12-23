@@ -148,7 +148,9 @@ few seconds, still over ordinary posts to the page. You store one value, and the
 - **Make `Revision` a concurrency token,** so that two saves at the same moment can't overwrite each other.
 - **Large spreadsheets** implement `IWorkbookStore` over your database, so only the rows near the view are read. The
   sample's [`LedgerStore`](https://github.com/lucashutyler/emblazor/blob/main/samples/Emblazor.Sample/Data/LedgerStore.cs) is a complete one with a million rows.
-- **Files.** The spreadsheet opens and exports CSV, the document Markdown. Excel, Word and PowerPoint files can't be
+- **Files** can be chosen or dropped. The spreadsheet opens CSV and exports CSV and its own format, the document opens
+  Markdown, HTML and plain text and exports Markdown, and the presentation exports and reopens its own format. Columns
+  and text beyond what a sheet can hold are left out, and the person is told. Excel, Word and PowerPoint files can't be
   opened, but what's copied from those programs can be pasted.
 
 The [performance budgets](https://github.com/lucashutyler/emblazor/blob/main/docs/performance.md) say how large documents can be, and
