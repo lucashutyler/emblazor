@@ -54,7 +54,7 @@ public sealed record ButtonClasses
         Root = "btn d-inline-flex align-items-center justify-content-center gap-2",
         Primary = "btn-primary",
         Secondary = "btn-secondary",
-        Outline = "btn-outline-secondary",
+        Outline = "btn-outline-secondary e-bs-btn-outline",
         Danger = "btn-danger",
         Ghost = "btn-link e-bs-btn-ghost text-decoration-none",
         Link = "btn-link",
@@ -67,10 +67,10 @@ public sealed record ButtonClasses
     internal static readonly ButtonClasses Tailwind = new()
     {
         Root = "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:pointer-events-none disabled:opacity-50 data-[pending]:cursor-wait data-[pending]:opacity-80",
-        Primary = "bg-blue-600 text-white shadow-sm hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400",
+        Primary = "bg-blue-600 text-white shadow-sm hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700",
         Secondary = "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700",
         Outline = "border border-zinc-300 bg-white text-zinc-900 shadow-sm hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
-        Danger = "bg-red-600 text-white shadow-sm hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-400",
+        Danger = "bg-red-600 text-white shadow-sm hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700",
         Ghost = "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
         Link = "text-blue-600 underline-offset-4 hover:underline dark:text-blue-400",
         Small = "h-8 px-3 text-xs",

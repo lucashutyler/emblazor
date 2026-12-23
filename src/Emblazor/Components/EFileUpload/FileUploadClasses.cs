@@ -44,7 +44,7 @@ public sealed record FileUploadClasses
     {
         DropZone = "e-bs-dropzone rounded-3 p-3 text-center",
         Prompt = "small text-body-secondary",
-        PromptAction = "link-primary fw-semibold",
+        PromptAction = "text-primary-emphasis fw-semibold",
         List = "list-group mt-2",
         Item = "list-group-item d-flex align-items-center gap-2",
         FileName = "text-truncate flex-grow-1",

@@ -19,7 +19,7 @@ public sealed class ETemplateColumn<TItem> : EColumnBase<TItem>
 
     internal override string ColumnName => Name ?? Slug(Header ?? "");
 
-    internal override string? HeaderText => Header;
+    internal override string? HeaderText => Header ?? (Sortable ? Name : null);
 
     internal override bool CanSort => Sortable && SortBy is not null;
 

@@ -931,3 +931,9 @@ html:has([data-e-shell-sidebar]:modal) {
         break-inside: avoid;
     }
 }
+
+/* The sheet tabs list is a box of its own so the add button can sit outside it. */
+[data-e-slot="tabs"] > [role="tablist"] {
+    display: flex;
+    gap: inherit;
+}

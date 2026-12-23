@@ -71,7 +71,7 @@ public sealed record DocumentClasses
         Quote = "blockquote border-start border-4 ps-3 mb-3 text-body-secondary e-bs-document-block",
         CodeBlock = "bg-body-tertiary border rounded p-3 mb-3 e-bs-document-block",
         InlineCode = "bg-body-tertiary rounded px-1",
-        Link = "link-primary",
+        Link = "e-bs-link",
         Figure = "mb-3 e-bs-document-block",
         Image = "img-fluid rounded",
         Table = "table table-bordered mb-3 e-bs-document-block",

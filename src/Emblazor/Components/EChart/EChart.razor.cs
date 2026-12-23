@@ -114,6 +114,7 @@ public partial class EChart<TItem> : EmblazorComponentBase
         return new()
         {
             ["data-e-mark"] = "",
+            ["role"] = "img",
             ["data-e-i"] = category,
             ["data-e-s"] = series,
             ["data-e-category"] = _labels[category],

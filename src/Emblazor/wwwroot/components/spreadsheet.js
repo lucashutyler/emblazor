@@ -517,7 +517,11 @@ class Spreadsheet {
         }
         tabs.eDrawn = key;
         const focused = tabs.contains(document.activeElement);
-        tabs.replaceChildren(...this.model.sheets.map(sheet => {
+        // The add button isn't a tab, so it sits beside the tab list rather than in it.
+        const list = document.createElement('div');
+        list.setAttribute('role', 'tablist');
+        list.setAttribute('aria-label', this.text.sheets);
+        list.append(...this.model.sheets.map(sheet => {
             const tab = button(sheet.name, this.classes.tab, () => this.#open(sheet));
             const open = sheet === this.sheet;
             tab.setAttribute('role', 'tab');
@@ -527,6 +531,7 @@ class Spreadsheet {
             tab.addEventListener('dblclick', () => this.#renameSheet(sheet));
             return tab;
         }));
+        tabs.replaceChildren(list);
         if (!this.readOnly) {
             const add = button('+', this.classes.tab, () => this.#addSheet());
             add.setAttribute('aria-label', this.text.addSheet);

@@ -885,3 +885,30 @@ a.e-bs-stepper__link:hover {
     scale: -1 1;
 }
 
+
+/*
+ * Contrast. Bootstrap's gray outline buttons, its dark-mode danger text and links on tinted surfaces
+ * fall short of 4.5:1.
+ */
+.btn.e-bs-btn-outline,
+.btn.e-bs-editor-button,
+.btn.e-bs-editor-color {
+    --bs-btn-color: var(--bs-secondary-color);
+}
+
+[data-bs-theme="dark"] [data-e="menu"] .dropdown-item[data-variant="danger"] {
+    color: var(--bs-danger-text-emphasis);
+}
+
+[data-bs-theme="dark"] .e-bs-grid .btn[data-variant="danger"] {
+    --bs-btn-color: var(--bs-danger-text-emphasis);
+}
+
+[data-e="alert"] a:not(.btn) {
+    color: inherit;
+    font-weight: 600;
+}
+
+[data-e-card-footer] a:not(.btn) {
+    color: var(--bs-link-hover-color);
+}

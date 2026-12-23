@@ -51,7 +51,7 @@ public sealed record BadgeClasses
     internal static readonly BadgeClasses Tailwind = new()
     {
         Root = "inline-flex w-fit shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        Primary = "border-transparent bg-blue-600 text-white dark:bg-blue-500",
+        Primary = "border-transparent bg-blue-600 text-white",
         Secondary = "border-transparent bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100",
         Outline = "border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300",
         Success = "border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
@@ -67,7 +67,7 @@ public sealed record BadgeClasses
         Secondary = "border-transparent bg-secondary text-secondary-foreground",
         Outline = "text-foreground",
         Success = "border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-        Warning = "border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-400",
+        Warning = "border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-400",
         Danger = "border-transparent bg-destructive text-white dark:bg-destructive/60",
         Info = "border-transparent bg-sky-500/15 text-sky-700 dark:text-sky-400",
     };

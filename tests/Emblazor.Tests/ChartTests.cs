@@ -74,6 +74,15 @@ public sealed partial class ChartTests : EmblazorTestContext
     }
 
     [Fact]
+    public void Marks_and_toggling_legend_items_are_elements_that_may_carry_their_aria()
+    {
+        var chart = RenderChart(ChartType.Bar, twoSeries: true);
+
+        Assert.All(chart.FindAll("path[data-e-mark]"), mark => Assert.Equal("img", mark.GetAttribute("role")));
+        Assert.All(chart.FindAll("[data-e-legend-item]"), item => Assert.Equal("SPAN", item.TagName));
+    }
+
+    [Fact]
     public void A_single_series_has_no_legend()
     {
         Assert.Empty(RenderChart(ChartType.Line).FindAll("[data-e-legend]"));

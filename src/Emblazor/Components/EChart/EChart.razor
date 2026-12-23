@@ -165,28 +165,31 @@
     {
         var theme = Theme.Chart;
         var shape = Type == ChartType.Line ? "line" : null;
-        <ul class="@Slot(theme.Legend, Classes?.Legend)" data-e-legend data-e-toggles="@(!plot.IsRound)">
-            @if (plot.IsRound)
-            {
-                for (var i = 0; i < _labels.Count; i++)
+        if (plot.IsRound)
+        {
+            <ul class="@Slot(theme.Legend, Classes?.Legend)" data-e-legend>
+                @for (var i = 0; i < _labels.Count; i++)
                 {
                     <li class="@Slot(theme.LegendItem, Classes?.LegendItem)">
                         <span class="@Slot(theme.Swatch, Classes?.Swatch)" data-e-color="@Palette(i)" aria-hidden="true"></span>
                         @_labels[i]
                     </li>
                 }
-            }
-            else
-            {
-                for (var s = 0; s < _series.Count; s++)
+            </ul>
+        }
+        else
+        {
+            @* Not a list: the runtime gives each item the button role, which a list item can't take. *@
+            <div class="@Slot(theme.Legend, Classes?.Legend)" data-e-legend data-e-toggles>
+                @for (var s = 0; s < _series.Count; s++)
                 {
-                    <li class="@Slot(theme.LegendItem, Classes?.LegendItem)" data-e-legend-item="@(s + 1)">
+                    <span class="@Slot(theme.LegendItem, Classes?.LegendItem)" data-e-legend-item="@(s + 1)">
                         <span class="@Slot(theme.Swatch, Classes?.Swatch)" style="@SwatchStyle(s)" data-e-color="@PaletteSlot(s)" data-shape="@shape" aria-hidden="true"></span>
                         @_series[s].Title
-                    </li>
+                    </span>
                 }
-            }
-        </ul>
+            </div>
+        }
     }
 
     private void RenderTable(RenderTreeBuilder __builder)

@@ -150,7 +150,7 @@ public sealed record GridClasses
         SelectCell = "w-10 px-3",
         Checkbox = "size-4 rounded border-zinc-300 accent-blue-600",
         ActionsCell = "px-3 py-1 text-end whitespace-nowrap",
-        ActionButton = "data-[variant=danger]:text-red-600 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:data-[variant=danger]:text-red-400 cursor-pointer",
+        ActionButton = "data-[variant=danger]:text-red-700 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:data-[variant=danger]:text-red-400 cursor-pointer",
         Empty = "px-3 py-10 text-center text-zinc-500 dark:text-zinc-400",
         LoadError = "rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
         Footer = "flex flex-wrap items-center justify-between gap-2",

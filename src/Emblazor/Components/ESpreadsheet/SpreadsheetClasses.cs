@@ -68,7 +68,7 @@ public sealed record SpreadsheetClasses
         TableWrapper = "table-responsive",
         Table = "table table-sm table-bordered mb-0 small",
         Pager = "d-flex flex-wrap gap-3 p-2 small text-body-secondary",
-        PagerLink = "link-primary",
+        PagerLink = "e-bs-link",
     };
 
     internal static readonly SpreadsheetClasses Tailwind = new()
@@ -77,7 +77,7 @@ public sealed record SpreadsheetClasses
         CellName = "w-20 shrink-0 border-e border-zinc-200 px-2 py-1 text-center text-zinc-500 dark:border-zinc-800 dark:text-zinc-400",
         FormulaInput = "min-w-0 flex-1 bg-transparent px-2 py-1 focus:outline-hidden",
         Grid = "h-[32rem] bg-white text-sm dark:bg-zinc-950",
-        HeaderCell = "border-e border-b border-zinc-200 bg-zinc-100 px-1 text-center text-xs leading-7 font-normal text-zinc-500 data-selected:bg-blue-100 data-selected:text-blue-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:data-selected:bg-blue-950 dark:data-selected:text-blue-200",
+        HeaderCell = "border-e border-b border-zinc-200 bg-zinc-100 px-1 text-center text-xs leading-7 font-normal text-zinc-600 data-selected:bg-blue-100 data-selected:text-blue-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:data-selected:bg-blue-950 dark:data-selected:text-blue-200",
         Row = "data-[state=loading]:after:pointer-events-none data-[state=loading]:after:absolute data-[state=loading]:after:inset-0 data-[state=loading]:after:z-2 data-[state=loading]:after:animate-[e-sheet-wipe_1.6s_ease-in-out_150ms_infinite_backwards] data-[state=loading]:after:bg-linear-to-r data-[state=loading]:after:from-transparent data-[state=loading]:after:from-25% data-[state=loading]:after:via-zinc-950/10 dark:data-[state=loading]:after:via-white/10 data-[state=loading]:after:to-transparent data-[state=loading]:after:to-75% motion-reduce:data-[state=loading]:after:animate-none",
         Cell = "border-e border-b border-zinc-200 bg-white px-1.5 leading-7 whitespace-nowrap data-[align=center]:text-center data-[align=right]:text-end data-bold:font-bold data-italic:italic data-underline:underline data-selected:bg-blue-50 data-active:outline-2 data-active:-outline-offset-2 data-active:outline-blue-600 data-taken:outline-2 data-taken:-outline-offset-2 data-taken:outline-amber-500 data-stale:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:data-selected:bg-blue-950",
         CellEditor = "border-2 border-blue-600 bg-white px-1 text-sm leading-6 shadow-lg focus:outline-hidden dark:bg-zinc-900",

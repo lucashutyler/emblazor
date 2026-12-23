@@ -54,7 +54,7 @@
                 <input type="text" class="@Slot(theme.FormulaInput, Classes?.FormulaInput)" aria-label="@Text.CellContent" autocomplete="off" spellcheck="false" readonly="@(!CanSave)" data-e-slot="formula" />
             </div>
             <div class="@Slot(theme.Grid, Classes?.Grid)" data-e-slot="grid"></div>
-            <div class="@Slot(theme.Tabs, Classes?.Tabs)" role="tablist" aria-label="@Text.Sheets" data-e-slot="tabs"></div>
+            <div class="@Slot(theme.Tabs, Classes?.Tabs)" data-e-slot="tabs"></div>
         </div>
         <div class="@Slot(editor.Notice, own?.Notice)" role="alert" hidden data-permanent="@(FormName + "-notice")" data-e-slot="notice"></div>
         <div data-e-slot="static">

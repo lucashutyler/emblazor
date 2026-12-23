@@ -88,7 +88,7 @@
                 <EColumn Field="p => p.Email" Visible="false" />
                 <EColumn Field="p => p.Department" Sortable />
                 <EColumn Field="p => p.HiredOn" Header="Start date" Format="d" Align="ColumnAlign.Center" Sortable />
-                <ETemplateColumn Name="Tenure" SortBy="p => p.HiredOn" Sortable Class="demo-muted" HeaderClass="demo-muted">
+                <ETemplateColumn Name="Tenure" Header="Tenure" SortBy="p => p.HiredOn" Sortable Class="demo-muted" HeaderClass="demo-muted">
                     @Tenure(context)
                 </ETemplateColumn>
             </ChildContent>
