@@ -225,6 +225,9 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
         _registration.Disabled = Disabled || IsReadOnly;
     }
 
+    /// <summary>Looks up whatever parsing the posted value needs to wait for, such as the object a key stands for.</summary>
+    private protected virtual Task PrepareParseAsync(StringValues posted) => Task.CompletedTask;
+
     /// <summary>Converts this field's part of a posted form. File fields read <see cref="IFormCollection.Files"/>.</summary>
     private protected virtual bool TryParsePosted(IFormCollection form, out TValue? value, out string? error) =>
         TryParse(form[InputName!], out value, out error);
@@ -252,6 +255,7 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
 
     private async Task<string?> BindToModelAsync(IFormCollection form)
     {
+        await PrepareParseAsync(form[InputName!]);
         if (!TryParsePosted(form, out var value, out var error))
         {
             return error ?? Strings.InvalidValue;
@@ -304,6 +308,7 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
         _standaloneAttempt = posted.Count > 0 ? posted[0] : null;
 
         IReadOnlyList<string> errors;
+        await PrepareParseAsync(posted);
         if (!TryParse(posted, out var value, out var conversionError))
         {
             errors = [conversionError ?? Strings.InvalidValue];

@@ -174,7 +174,7 @@ public sealed class AutocompleteTests : EmblazorTestContext
     [Fact]
     public void Search_results_must_be_of_the_field_value_type()
     {
-        var search = new AutocompleteSearch("ada", typeof(int?));
+        var search = new AutocompleteSearch("ada", typeof(int?), value => value.ToString());
 
         search.Add(7, "Ada");
 
@@ -196,5 +196,47 @@ public sealed class AutocompleteTests : EmblazorTestContext
         Assert.Contains("form-control", rendered.Find("[role=combobox]").ClassList);
         Assert.Contains("dropdown-menu", rendered.Find("[data-e-popup]").ClassList);
         Assert.All(rendered.FindAll("[role=option]"), o => Assert.Equal(["dropdown-item", "rounded-1", "py-2"], o.ClassList));
+    }
+
+    private sealed record Product(string Sku, string Name);
+
+    private static readonly Product[] Products = [new("A-1", "Anvil"), new("B-2", "Bellows")];
+
+    [Fact]
+    public void Complex_options_post_their_option_value_and_show_their_option_text()
+    {
+        var rendered = Render<EAutocomplete<Product>>(p => p
+            .Add(a => a.Name, "product")
+            .Add(a => a.Options, Products)
+            .Add(a => a.OptionValue, product => product.Sku)
+            .Add(a => a.OptionText, product => product.Name)
+            .Add(a => a.Value, Products[1]));
+
+        var options = rendered.FindAll("select option").Skip(1).ToList();
+        Assert.Equal(["A-1", "B-2"], options.Select(o => o.GetAttribute("value")));
+        Assert.Equal("Bellows", options.Single(o => o.HasAttribute("selected")).TextContent);
+        Assert.Equal("B-2", rendered.Find("[data-e-value]").GetAttribute("value"));
+        Assert.Equal("Bellows", rendered.Find("[data-e-combobox]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Complex_options_without_an_option_value_fail_with_what_to_set()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render<EAutocomplete<Product>>(p => p
+            .Add(a => a.Name, "product")
+            .Add(a => a.Options, Products)));
+
+        Assert.Contains("OptionValue", error.Message);
+    }
+
+    [Fact]
+    public void A_server_search_over_complex_values_needs_a_way_to_find_them()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render<EAutocomplete<Product>>(p => p
+            .Add(a => a.Name, "product")
+            .Add(a => a.OptionValue, product => product.Sku)
+            .Add(a => a.OnSearch, _ => { })));
+
+        Assert.Contains("FindValue", error.Message);
     }
 }

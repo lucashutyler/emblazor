@@ -9,7 +9,8 @@ namespace Emblazor;
 /// <summary>
 /// A text input that suggests options as the user types (the WAI-ARIA combobox pattern). Options come from a
 /// static list, filtered in the browser, or from the server through <see cref="OnSearch"/>. The chosen option's
-/// value posts under the field's name while the input shows the option's text.
+/// value posts under the field's name while the input shows the option's text. Options can be any type: a type
+/// that can't be read back from a string needs <see cref="OptionValue"/>.
 /// </summary>
 /// <remarks>
 /// Without JavaScript a static list is a native select (a text input with a datalist when
@@ -26,6 +27,20 @@ public partial class EAutocomplete<TValue>
 
     /// <summary>The text shown for a value. Defaults to the value's display text (an enum's [Display] name, for example).</summary>
     [Parameter] public Func<TValue, string?>? OptionText { get; set; }
+
+    /// <summary>
+    /// The key a value posts as, such as <c>product => product.Sku</c>, for values that are whole objects. It has to
+    /// be unique among the options and stable between requests. The posted key binds the option that has it, or the
+    /// current value.
+    /// </summary>
+    [Parameter] public Func<TValue, string?>? OptionValue { get; set; }
+
+    /// <summary>
+    /// With <see cref="OnSearch"/> and <see cref="OptionValue"/>: the value that has a key, since a server search
+    /// leaves no list to look it up in. Return nothing for a key the user may not choose; the posted value is
+    /// untrusted.
+    /// </summary>
+    [Parameter] public Func<string, Task<TValue?>>? FindValue { get; set; }
 
     /// <summary>
     /// Searches on the server as the user types: add matching options to the <see cref="AutocompleteSearch"/>.
@@ -60,6 +75,8 @@ public partial class EAutocomplete<TValue>
 
     private string DatalistId => InputId + "-options";
 
+    private TValue? _found;
+
     private string SearchFormName => InputFormName.For("eautocomplete-search", InputName);
 
     private string? SaveButtonClass => Css.Join(Theme.Button.Root, Theme.Button.Secondary, Theme.Button.Small);
@@ -83,13 +100,73 @@ public partial class EAutocomplete<TValue>
             throw new InvalidOperationException("An EAutocomplete takes either Options or OnSearch, not both.");
         }
 
+        if (OptionValue is not null)
+        {
+            if (AllowCustomValue)
+            {
+                throw new InvalidOperationException("An EAutocomplete with AllowCustomValue takes the typed text as its value, so it can't have an OptionValue.");
+            }
+
+            if (OnSearch.HasDelegate && FindValue is null)
+            {
+                throw new InvalidOperationException("An EAutocomplete with OnSearch and OptionValue needs FindValue, to turn a posted key back into its value.");
+            }
+        }
+        else if ((Options is not null || OnSearch.HasDelegate) && !ValueConverter.CanConvert(typeof(TValue)))
+        {
+            throw new InvalidOperationException($"An EAutocomplete can't read a {typeof(TValue).Name} back from a posted string. Set OptionValue to a unique key of each option.");
+        }
+
         base.OnParametersSet();
+    }
+
+    protected override string? FormatValue(TValue? value) =>
+        value is null || OptionValue is null ? base.FormatValue(value) : OptionValue(value);
+
+    private protected override async Task PrepareParseAsync(StringValues posted)
+    {
+        var key = posted.Count > 0 ? posted[0] : null;
+        _found = FindValue is null || string.IsNullOrEmpty(key) || TryMatch(key, out _) ? default : await FindValue(key);
+    }
+
+    private bool TryMatch(string key, out TValue? match)
+    {
+        foreach (var option in (Options ?? []).Append(Value).Append(_found))
+        {
+            if (option is not null && FormatValue(option) == key)
+            {
+                match = option;
+                return true;
+            }
+        }
+
+        match = default;
+        return false;
     }
 
     // Posted values are untrusted: only what the field offered binds, which includes the value it already had.
     protected override bool TryParse(StringValues posted, out TValue? value, out string? error)
     {
         var input = posted.Count > 0 ? posted[0] : null;
+        if (OptionValue is not null)
+        {
+            error = null;
+            if (string.IsNullOrEmpty(input) && default(TValue) is null)
+            {
+                value = default;
+                return true;
+            }
+
+            if (!string.IsNullOrEmpty(input) && TryMatch(input, out value))
+            {
+                return true;
+            }
+
+            value = default;
+            error = Strings.InvalidValue;
+            return false;
+        }
+
         if (AllowCustomValue || Options is null || string.IsNullOrEmpty(input)
             || input == FormatValue(Value) || Options.Any(option => FormatValue(option) == input))
         {
@@ -148,7 +225,7 @@ public partial class EAutocomplete<TValue>
             return;
         }
 
-        var search = new AutocompleteSearch((action.Single("e.query") ?? "").Trim(), typeof(TValue));
+        var search = new AutocompleteSearch((action.Single("e.query") ?? "").Trim(), typeof(TValue), value => FormatValue((TValue)value));
         if (search.Query.Length >= MinSearchLength)
         {
             await OnSearch.InvokeAsync(search);

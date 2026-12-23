@@ -110,6 +110,15 @@ internal static class ValueConverter
         return ParserFor(type) is { } parse && parse(input, out value);
     }
 
+    /// <summary>Whether some posted string can become a value of this type.</summary>
+    public static bool CanConvert(Type targetType)
+    {
+        var type = Nullable.GetUnderlyingType(targetType) ?? targetType;
+        return type.IsEnum || Type.GetTypeCode(type) != TypeCode.Object
+            || type == typeof(DateOnly) || type == typeof(TimeOnly) || type == typeof(DateTimeOffset) || type == typeof(TimeSpan) || type == typeof(Guid)
+            || ParserFor(type) is not null;
+    }
+
     private delegate bool Parser(string input, out object? value);
 
     // Keyed by the types components declare, never by anything in a request, so it stays bounded.

@@ -38,3 +38,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0037](0037-composite-roles.md) | The runtime adds composite widget roles |
 | [0038](0038-sidebar-dialog-and-dialog-headings.md) | The sidebar stays a dialog, and a dialog title stays an h2 |
 | [0041](0041-localization.md) | Built-in strings follow the request culture, with a singular and a plural |
+| [0042](0042-autocomplete-complex-options.md) | Autocomplete binds whole objects by key; multi-select is declined |

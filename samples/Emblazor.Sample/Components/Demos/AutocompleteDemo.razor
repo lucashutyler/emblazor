@@ -43,6 +43,13 @@
         @* /snippet *@
     </DemoSection>
 
+    <DemoSection Title="Whole objects" Description="Options can be any type. OptionValue is the key each one posts as, and the handler gets the object back. With OnSearch, add FindValue to look a posted key up." Snippet="objects">
+        @* snippet:objects *@
+        <EAutocomplete TValue="Plan" Name="plan" Label="Plan" Options="Plans" OptionValue="plan => plan.Code"
+                       OptionText="plan => plan.Name" OnChange="SavePlan" />
+        @* /snippet *@
+    </DemoSection>
+
     <DemoSection Title="Disabled" Snippet="disabled">
         @* snippet:disabled *@
         <EAutocomplete Name="locked" Label="Locked" Options="Countries" Value="@("Norway")" Disabled />
@@ -61,6 +68,8 @@
     ];
 
     private static readonly string[] Cities = ["Amsterdam", "Berlin", "Lisbon", "Paris", "São Paulo", "Zürich"];
+
+    private static readonly Plan[] Plans = [new("solo", "Solo"), new("team", "Team"), new("org", "Organization")];
 
     private AssignmentInput Assignment { get; } = new();
 
@@ -90,6 +99,10 @@
 
         Toasts.Success($"Team set to {change.Value}.");
     }
+
+    private void SavePlan(ValueChange<Plan> change) => Toasts.Success($"Plan set to {change.Value?.Name}.");
+
+    private sealed record Plan(string Code, string Name);
 
     private void Assign(FormSubmission submission) =>
         Toasts.Success($"{PersonName(Assignment.PersonId)} joins {Assignment.Department} in {(string.IsNullOrEmpty(Assignment.City) ? "an undecided city" : Assignment.City)}.");

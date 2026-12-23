@@ -1,0 +1,47 @@
+@page "/probe/complex-autocomplete"
+@using System.Globalization
+@inject PeopleStore People
+@inject EmblazorToasts Toasts
+
+<PageTitle>Complex autocomplete probe</PageTitle>
+
+<EForm Model="Input" Name="assign" OnValidSubmit="Submit">
+    <EAutocomplete @bind-Value="Input.Product" Options="Products" OptionValue="product => product!.Sku" OptionText="product => product!.Name" />
+    <EAutocomplete @bind-Value="Input.Owner" OnSearch="SearchPeople" OptionValue="KeyOf" OptionText="person => person?.Name" FindValue="FindPerson" />
+    <EButton Type="ButtonType.Submit">Save</EButton>
+</EForm>
+
+<EAutocomplete TValue="Product" Name="spare" Label="Spare" Options="Products" OptionValue="product => product.Sku"
+               OptionText="product => product.Name" OnChange="Saved" />
+
+@code {
+    private static readonly Product[] Products = [new("A-1", "Anvil"), new("B-2", "Bellows")];
+
+    private AssignInput Input { get; } = new();
+
+    private static string? KeyOf(Person? person) => person?.Id.ToString(CultureInfo.InvariantCulture);
+
+    private Task<Person?> FindPerson(string key) =>
+        Task.FromResult(int.TryParse(key, CultureInfo.InvariantCulture, out var id) ? People.Find(id) : null);
+
+    private void SearchPeople(AutocompleteSearch search)
+    {
+        foreach (var person in People.Query().Where(p => p.Name.Contains(search.Query, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Name).Take(8))
+        {
+            search.Add(person, person.Name);
+        }
+    }
+
+    private void Submit() => Toasts.Success($"Saved {Input.Product?.Name} for {Input.Owner?.Name}.");
+
+    private void Saved(ValueChange<Product> change) => Toasts.Success($"Spare is {change.Value?.Name}.");
+
+    public sealed record Product(string Sku, string Name);
+
+    public sealed class AssignInput
+    {
+        public Product? Product { get; set; }
+
+        public Person? Owner { get; set; }
+    }
+}
