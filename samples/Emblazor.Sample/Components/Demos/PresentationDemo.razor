@@ -6,13 +6,13 @@
 <DemoPage>
     <DemoSection Title="Editing" Description="Drag, resize and turn what's on a slide, or select it and press Enter to write. Drag a slide in the list to reorder it, paste a spreadsheet range as a table, and press Present to show it full screen." Snippet="editing">
         @* snippet:editing *@
-        <EPresentation Name="kickoff" DocumentId="kickoff" Label="Kickoff" DocumentProvider="OpenAsync" OnSave="Save" OnImageUpload="Images.ReceiveAsync" />
+        <EPresentation Name="kickoff" DocumentId="kickoff" AriaLabel="Kickoff" DocumentProvider="OpenAsync" OnSave="Save" OnImageUpload="Images.ReceiveAsync" />
         @* /snippet *@
     </DemoSection>
 
     <DemoSection Title="Read-only" Description="Without OnSave nothing can be edited. It can still be presented, and what others change still shows." Snippet="readonly">
         @* snippet:readonly *@
-        <EPresentation Name="kickoff-view" DocumentId="kickoff" Label="Kickoff, read-only" DocumentProvider="OpenAsync" />
+        <EPresentation Name="kickoff-view" DocumentId="kickoff" AriaLabel="Kickoff, read-only" DocumentProvider="OpenAsync" />
         @* /snippet *@
     </DemoSection>
 </DemoPage>

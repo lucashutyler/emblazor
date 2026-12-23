@@ -3,7 +3,7 @@
 @inject ImageStore Images
 
 <PageTitle>Document probe</PageTitle>
-<EDocumentEditor DocumentId="@Doc" EditorName="@Editor" DocumentProvider="OpenAsync" OnSave="Save" OnImageUpload="Images.ReceiveAsync" Label="Probe" />
+<EDocumentEditor DocumentId="@Doc" EditorName="@Editor" DocumentProvider="OpenAsync" OnSave="Save" OnImageUpload="Images.ReceiveAsync" AriaLabel="Probe" />
 <a href="/probe">Elsewhere</a>
 
 @code {

@@ -9,13 +9,13 @@
 
 <ETabs Name="documents">
     <ETab Name="budget" Title="Budget">
-        <ESpreadsheet DocumentId="budget" Label="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
+        <ESpreadsheet DocumentId="budget" AriaLabel="Department budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
     </ETab>
     <ETab Name="proposal" Title="Proposal">
-        <EDocumentEditor DocumentId="proposal" Label="Proposal" DocumentProvider="OpenProposalAsync" OnSave="SaveProposal" OnImageUpload="Images.ReceiveAsync" />
+        <EDocumentEditor DocumentId="proposal" AriaLabel="Proposal" DocumentProvider="OpenProposalAsync" OnSave="SaveProposal" OnImageUpload="Images.ReceiveAsync" />
     </ETab>
     <ETab Name="kickoff" Title="Kickoff">
-        <EPresentation DocumentId="kickoff" Label="Kickoff" DocumentProvider="OpenKickoffAsync" OnSave="SaveKickoff" OnImageUpload="Images.ReceiveAsync" />
+        <EPresentation DocumentId="kickoff" AriaLabel="Kickoff" DocumentProvider="OpenKickoffAsync" OnSave="SaveKickoff" OnImageUpload="Images.ReceiveAsync" />
     </ETab>
 </ETabs>
 

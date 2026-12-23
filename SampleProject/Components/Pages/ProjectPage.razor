@@ -27,10 +27,10 @@
         <TaskGrid ProjectId="Id" />
     </ETab>
     <ETab Name="brief" Title="Brief">
-        <EDocumentEditor DocumentId="@Workspace.BriefOf(Id)" Label="Brief" DocumentProvider="OpenBriefAsync" OnSave="SaveBrief" />
+        <EDocumentEditor DocumentId="@Workspace.BriefOf(Id)" AriaLabel="Brief" DocumentProvider="OpenBriefAsync" OnSave="SaveBrief" />
     </ETab>
     <ETab Name="budget" Title="Budget">
-        <ESpreadsheet DocumentId="@Workspace.BudgetOf(Id)" Label="Budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
+        <ESpreadsheet DocumentId="@Workspace.BudgetOf(Id)" AriaLabel="Budget" DocumentProvider="OpenBudgetAsync" OnSave="SaveBudget" />
     </ETab>
     <ETab Name="details" Title="Details">
         <div class="narrow">
