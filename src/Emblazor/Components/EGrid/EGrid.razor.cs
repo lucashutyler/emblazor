@@ -1,3 +1,4 @@
+using System.Text;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -92,6 +93,12 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     /// <summary>A caption that names the table for assistive technology.</summary>
     [Parameter] public string? Caption { get; set; }
 
+    /// <summary>
+    /// Names the table and, on a paged grid, its page links. Defaults to the <see cref="Caption"/>. Set one or the
+    /// other on every grid of a page that has several.
+    /// </summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
     /// <summary>Extra classes for a row.</summary>
     [Parameter] public Func<TItem, string?>? RowClass { get; set; }
 
@@ -125,6 +132,13 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     private string FilterFormId => FormName + "-filters";
 
     private string PickerId => FormName + "-columns";
+
+    private string? PagerName => (AriaLabel ?? Caption) is { } name ? string.Format(Strings.PaginationOf, name) : null;
+
+    private EColumnBase<TItem>? NamingColumn => _columns.FirstOrDefault(c => c.Visible);
+
+    // Keys may hold characters an id may not.
+    private string SelectId(string key) => $"{FormName}-select-{Convert.ToHexString(Encoding.UTF8.GetBytes(key))}";
 
     private string QueryPrefix => GridQuery.PrefixFor(Name);
 

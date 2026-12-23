@@ -50,6 +50,7 @@ public sealed record EmblazorStrings
     public string RowsShown { get; init; } = "{0} of {1} rows";
 
     public string Pagination { get; init; } = "Pagination";
+    public string PaginationOf { get; init; } = "{0} pagination";
     public string PreviousPage { get; init; } = "Previous";
     public string NextPage { get; init; } = "Next";
     public string FirstPage { get; init; } = "First";

@@ -9,16 +9,7 @@
             @Header
             @if (Title is not null)
             {
-                <h3 class="@Slot(Theme.Card.Title, Classes?.Title)">
-                    @if (Href is not null)
-                    {
-                        <a href="@Href" class="@Slot(Theme.Card.Link, Classes?.Link)" data-e-card-link>@Title</a>
-                    }
-                    else
-                    {
-                        @Title
-                    }
-                </h3>
+                @Heading
             }
             @if (Description is not null)
             {
@@ -46,6 +37,9 @@
 
     [Parameter] public string? Description { get; set; }
 
+    /// <summary>The level of the title's heading, 1 to 6, to fit the outline of the page around the card.</summary>
+    [Parameter] public int HeadingLevel { get; set; } = 3;
+
     /// <summary>Extra content at the top of the header, before the title, such as an icon or a badge.</summary>
     [Parameter] public RenderFragment? Header { get; set; }
 
@@ -66,8 +60,25 @@
 
     [Parameter] public CardClasses? Classes { get; set; }
 
+    private RenderFragment Heading => builder =>
+    {
+        builder.OpenElement(0, $"h{HeadingLevel}");
+        builder.AddAttribute(1, "class", Slot(Theme.Card.Title, Classes?.Title));
+        builder.AddContent(2, TitleText);
+        builder.CloseElement();
+    };
+
+    private RenderFragment TitleText => Href is null
+        ? @<text>@Title</text>
+        : @<a href="@Href" class="@Slot(Theme.Card.Link, Classes?.Link)" data-e-card-link>@Title</a>;
+
     protected override void OnParametersSet()
     {
+        if (HeadingLevel is < 1 or > 6)
+        {
+            throw new ArgumentOutOfRangeException(nameof(HeadingLevel), HeadingLevel, "ECard's HeadingLevel is 1 to 6.");
+        }
+
         if (Href is not null && Title is null)
         {
             throw new InvalidOperationException("ECard needs a Title when it has an Href: the title is the link's text.");

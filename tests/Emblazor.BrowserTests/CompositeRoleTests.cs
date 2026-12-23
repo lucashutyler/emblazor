@@ -53,4 +53,19 @@ public sealed class CompositeRoleTests(SampleServer server)
         await Assertions.Expect(mixed.Locator("tbody td[data-e-col=Id]").First).ToHaveAttributeAsync("aria-readonly", "true");
         await Assertions.Expect(mixed.Locator("tbody td[data-e-editable][aria-readonly]")).ToHaveCountAsync(0);
     }
+
+    [Fact]
+    public async Task A_chips_remove_button_is_at_least_24_pixels_in_every_theme()
+    {
+        foreach (var theme in EmblazorThemes.All)
+        {
+            await using var context = await server.NewContextAsync(new());
+            var page = await context.NewPageAsync();
+            await page.GotoReadyAsync($"/gallery/preferences?theme={theme.Name}&mode=light&returnUrl=%2Fprobe%2Foverlays");
+
+            var box = (await page.Locator("[data-e-chip-remove]").First.BoundingBoxAsync())!;
+
+            Assert.True(box.Width >= 24 && box.Height >= 24, $"{theme.Name}: {box.Width} by {box.Height}");
+        }
+    }
 }

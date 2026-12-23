@@ -139,7 +139,7 @@ public sealed partial class ChartTests : EmblazorTestContext
         var chart = RenderChart(EChartType.Bar, twoSeries: true);
 
         var svg = chart.Find("svg[data-e-plot]");
-        Assert.Equal("img", svg.GetAttribute("role"));
+        Assert.Equal("group", svg.GetAttribute("role"));
         Assert.Equal("Units by region", chart.Find($"title#{svg.GetAttribute("aria-labelledby")}").TextContent);
         var table = chart.Find("table[data-e-chart-table]");
         Assert.True(table.HasAttribute("data-e-sr-only"));

@@ -22,6 +22,9 @@ public partial class ETreeView<TItem> : EmblazorComponentBase
     private string[] _openKeys = [];
     private (IReadOnlyList<TItem> Children, int Level)? _region;
 
+    /// <summary>Names the tree for assistive technology.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
     /// <summary>The root nodes. Never enumerated while the tree answers a server action.</summary>
     [Parameter] public IEnumerable<TItem>? Items { get; set; }
 

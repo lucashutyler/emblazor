@@ -18,7 +18,7 @@
 else
 {
     var theme = Theme.TreeView;
-    <ul @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-e="tree" data-e-id="@FormName"
+    <ul @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-e="tree" data-e-id="@FormName" aria-label="@(AriaLabel ?? Passed("aria-label"))"
         data-e-action-form="@(HasActions ? ActionFormId : null)" data-e-selection="@SelectionName"
         data-e-report-selection="@(HasSelection && OnSelectionChanged.HasDelegate)" data-e-loading="@Strings.Loading">
         @foreach (var item in _roots)

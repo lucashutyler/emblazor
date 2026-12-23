@@ -29,7 +29,7 @@
                 var titleId = NewId("echart-title");
                 var descriptionId = NewId("echart-desc");
                 <div class="@Slot(theme.Canvas, Classes?.Canvas)" data-e-chart-canvas>
-                    <svg class="@Slot(theme.Svg, Classes?.Svg)" viewBox="0 0 @ChartPlot.Width @ChartPlot.F(Height)" role="img" aria-labelledby="@titleId"
+                    <svg class="@Slot(theme.Svg, Classes?.Svg)" viewBox="0 0 @ChartPlot.Width @ChartPlot.F(Height)" role="group" aria-labelledby="@titleId"
                          aria-describedby="@(Description is null ? null : descriptionId)" data-e-plot data-e-left="@ChartPlot.F(plot.Left)" data-e-band="@ChartPlot.F(plot.Band)"
                          font-size="@ChartPlot.FontSize" font-family="inherit">
                         <title id="@titleId">@Title</title>

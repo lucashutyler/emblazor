@@ -6,7 +6,7 @@
 <DemoPage>
     <DemoSection Title="Basic" Description="Branches are details elements, so they open and close without JavaScript. With it, focus the tree and use the arrow keys, Home, End, or type a name." Snippet="basic">
         @* snippet:basic *@
-        <ETreeView TItem="OrgNode" Name="org" Items="_chart" ChildrenOf="n => n.Children" ItemText="n => n.Name"
+        <ETreeView TItem="OrgNode" Name="org" Items="_chart" ChildrenOf="n => n.Children" ItemText="n => n.Name" AriaLabel="Organization"
                    IsExpanded="n => n == _chart[0]" />
         @* /snippet *@
     </DemoSection>

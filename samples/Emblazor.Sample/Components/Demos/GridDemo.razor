@@ -37,7 +37,7 @@
     <DemoSection Title="Server paging" Snippet="paged"
                  Description="Set PageSize and the grid sorts, filters and pages in the query you pass it, so a database only returns one page. Filters apply as you type.">
         @* snippet:paged *@
-        <EGrid TItem="Person" Name="paged" Items="People.Query()" ItemKey="p => p.Id" PageSize="8">
+        <EGrid TItem="Person" Name="paged" Items="People.Query()" ItemKey="p => p.Id" PageSize="8" AriaLabel="Everyone">
             <EColumn Property="p => p.Name" Sortable Filterable />
             <EColumn Property="p => p.Email" Filterable />
             <EColumn Property="p => p.Department" Sortable Filterable />
@@ -49,7 +49,7 @@
     <DemoSection Title="Items provider" Snippet="provider"
                  Description="To run the query yourself, or to load from a remote API, supply ItemsProvider. It receives the page, sort and filters and returns one page plus the total count. ApplyFilters and ApplySorting apply them to an IQueryable.">
         @* snippet:provider *@
-        <EGrid TItem="Person" Name="provider" ItemsProvider="LoadPageAsync" ItemKey="p => p.Id" PageSize="5">
+        <EGrid TItem="Person" Name="provider" ItemsProvider="LoadPageAsync" ItemKey="p => p.Id" PageSize="5" AriaLabel="People from the provider">
             <EColumn Property="p => p.Name" Sortable Filterable />
             <EColumn Property="p => p.Salary" Format="C0" Sortable />
         </EGrid>
