@@ -54,7 +54,16 @@ public sealed class ThemeAccessibilityScanTests(SampleServer server)
         {
             var page = await context.NewPageAsync();
             await page.GotoReadyAsync(route);
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            try
+            {
+                await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            }
+            catch (TimeoutException)
+            {
+                // On a loaded runner Firefox sometimes never reports a quiet network. The page is up and set up by
+                // now, so it is scanned as it stands.
+            }
+
             // axe waits for every frame to answer, and in WebKit a lazy one that was never scrolled to doesn't.
             await page.EvaluateAsync("""
                 () => Promise.all([...document.querySelectorAll('iframe[loading=lazy]')].map(frame => new Promise(loaded => {

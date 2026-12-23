@@ -53,7 +53,7 @@ No `@rendermode`. No circuit. No API controller. No JavaScript to write.
 | **Layout and navigation** | [App shell](https://lucashutyler.github.io/emblazor/components/app-shell) · [Nav menu](https://lucashutyler.github.io/emblazor/components/nav-menu) · [Tabs](https://lucashutyler.github.io/emblazor/components/tabs) · [Accordion](https://lucashutyler.github.io/emblazor/components/accordion) · [Card](https://lucashutyler.github.io/emblazor/components/card) · [Breadcrumbs](https://lucashutyler.github.io/emblazor/components/breadcrumbs) · [Pagination and region](https://lucashutyler.github.io/emblazor/components/pagination) · [Stepper](https://lucashutyler.github.io/emblazor/components/stepper) |
 
 Every component renders accessible HTML that works before JavaScript loads, and ships with four themes (Default,
-Bootstrap, Tailwind and shadcn), each in light and dark. [Accessibility](docs/accessibility.md) lists what each does
+Bootstrap, Tailwind and shadcn), each in light and dark. [Accessibility](https://github.com/lucashutyler/emblazor/blob/main/docs/accessibility.md) lists what each does
 for keyboard and screen-reader users.
 
 ## Why
@@ -246,7 +246,7 @@ builder.Services.AddEmblazor(options => options.StringsFor = culture =>
     culture.TwoLetterISOLanguageName == "de" ? German : new EmblazorStrings());
 ```
 
-Numbers and dates are shown in `CultureInfo.CurrentCulture`, and `[Display]` names follow each request. See [the decision record](docs/decisions/0041-localization.md) for plurals and what the browser still says in its own language.
+Numbers and dates are shown in `CultureInfo.CurrentCulture`, and `[Display]` names follow each request. See [the decision record](https://github.com/lucashutyler/emblazor/blob/main/docs/decisions/0041-localization.md) for plurals and what the browser still says in its own language.
 
 ### Requirements
 
