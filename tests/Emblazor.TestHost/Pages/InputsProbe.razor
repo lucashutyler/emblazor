@@ -37,6 +37,9 @@
 <ERadioGroup TValue="Department" Name="team" Label="Team" Value="Person.Department" OnChange="SaveDepartment" Orientation="EOrientation.Horizontal" />
 <ENumericField TValue="decimal" @bind-Value="Person.Salary" Label="Salary" OnChange="SaveSalary" />
 <EDateField TValue="DateOnly" Name="hired" Label="Hired" Value="Person.HiredOn" OnChange="SaveHired" />
+<EDateTimeField TValue="DateTime" Name="reviewed" Label="Reviewed" OnChange="SavedReview" />
+<ETimeField TValue="TimeOnly" Name="shift" Label="Shift" OnChange="SavedShift" />
+<ETextField Name="motto" Label="Motto" OnChange="SavedMotto" />
 
 @code {
     public const int PersonId = 50;
@@ -68,6 +71,13 @@
     private void SaveSalary(ValueChange<decimal> change) => Save(change, p => p.Salary = change.Value);
 
     private void SaveHired(ValueChange<DateOnly> change) => Save(change, p => p.HiredOn = change.Value);
+
+    private void SavedReview(ValueChange<DateTime> change) =>
+        Toasts.Info(string.Create(CultureInfo.InvariantCulture, $"Reviewed {change.Value:yyyy-MM-ddTHH:mm}."));
+
+    private void SavedShift(ValueChange<TimeOnly> change) => Toasts.Info(string.Create(CultureInfo.InvariantCulture, $"Shift {change.Value:HH:mm}."));
+
+    private void SavedMotto(ValueChange<string> change) => Toasts.Info($"Motto {change.Value}.");
 
     private void Acknowledge(ValueChange<bool> change) => Toasts.Info($"{change.Name} is {change.Value}.");
 

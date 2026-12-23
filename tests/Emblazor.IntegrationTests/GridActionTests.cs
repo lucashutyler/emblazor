@@ -190,6 +190,45 @@ public sealed class GridActionTests(SampleApp app)
         Assert.Contains("3 selected: 1, 2, 3", result.Body);
     }
 
+    [Theory]
+    [InlineData("e.selected", "not-a-key")]
+    [InlineData("e.keys", "[\"1\",\"not-a-key\"]")]
+    [InlineData("e.keys", "not json")]
+    public async Task A_selection_with_keys_that_do_not_convert_is_rejected_before_the_handler(string field, string value)
+    {
+        var session = await OpenGridAsync();
+
+        var result = await session.ActionAsync(Form, ("e.action", "select"), (field, value));
+
+        Assert.False(result.Ok);
+        Assert.DoesNotContain(" selected:", result.Body);
+    }
+
+    [Fact]
+    public async Task A_single_selection_grid_rejects_several_keys()
+    {
+        var session = app.Open();
+        await session.GetAsync("/probe/grid-lab");
+
+        var one = await session.ActionAsync("egrid-single", ("e.action", "select"), ("e.selected", "1"));
+        var several = await session.ActionAsync("egrid-single", ("e.action", "select"), ("e.selected", "1"), ("e.selected", "2"));
+
+        Assert.Contains("1 selected: 1", one.Body);
+        Assert.False(several.Ok);
+        Assert.DoesNotContain("2 selected", several.Body);
+    }
+
+    [Fact]
+    public async Task Without_javascript_the_selection_posts_as_a_form_and_comes_back()
+    {
+        var session = await OpenGridAsync();
+
+        var response = await session.PlainPostAsync(Form, ("e.action", "select"), ("e.selected", "1"), ("e.selected", "2"));
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Contains("2 selected: 1, 2", await session.GetAsync("/probe/grid"));
+    }
+
     [Fact]
     public async Task Actions_without_a_valid_antiforgery_token_are_rejected()
     {

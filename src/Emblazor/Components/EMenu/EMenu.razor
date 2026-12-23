@@ -5,7 +5,7 @@
 <div @attributes="AdditionalAttributes" class="@RootClass(Theme.Menu.Root, Classes?.Root)" data-e="menu" data-disabled="@Disabled">
     <button type="button" id="@_triggerId" class="@TriggerClass" popovertarget="@_contentId" aria-controls="@_contentId"
             aria-label="@AriaLabel" disabled="@Disabled" data-variant="@Variant.ToString().ToLowerInvariant()" data-e-menu-trigger>
-        <span class="@Slot(Theme.Button.Spinner, Classes?.Spinner)" data-e-spinner aria-hidden="true"></span>
+        <span class="@Slot(Css.Join(Theme.Button.Spinner, Theme.Menu.Spinner), Classes?.Spinner)" data-e-spinner aria-hidden="true"></span>
         @if (Trigger is not null)
         {
             @Trigger

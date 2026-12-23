@@ -40,6 +40,10 @@
     <ERowAction Name="open" Label="Open" Href="/people/{0}" IsDisabled="p => p.Id == 1" />
 </EGrid>
 
+<EGrid TItem="Person" Name="single" Items="People.Query().Take(3)" ItemKey="p => p.Id" SelectionMode="ESelectionMode.Single" OnSelectionChanged="Selected">
+    <EColumn Property="p => p.Name" />
+</EGrid>
+
 <EGrid TItem="string" Name="keyless" Items="@(new[] { "pear", "apple", "plum" }.AsQueryable())">
     <ETemplateColumn Name="Fruit" SortBy="f => f" Sortable Filterable>@context</ETemplateColumn>
 </EGrid>

@@ -1,0 +1,104 @@
+@inherits EmblazorTestContext
+
+@* The rows of the state table in docs/theming.md that the server renders. The runtime's are in the browser suite, and data-invalid in the integration tests, since only a submit sets it. *@
+
+@code {
+    private bool _checked;
+
+    [Fact]
+    public void A_disabled_field_says_so()
+    {
+        var rendered = Render(
+            @<div>
+                <ETextField Label="Off" Disabled />
+                <ENumericField TValue="int" Label="Off" Disabled />
+                <EDateField TValue="DateOnly" Label="Off" Disabled />
+                <ESelect TValue="Status" Label="Off" Disabled />
+                <ECheckbox @bind-Value="_checked" Label="Off" Disabled />
+                <ESwitch @bind-Value="_checked" Label="Off" Disabled />
+                <ERadioGroup TValue="Status" Label="Off" Disabled />
+            </div>);
+
+        var fields = rendered.FindAll("[data-e-field]");
+        Assert.Equal(7, fields.Count);
+        Assert.All(fields, field =>
+        {
+            Assert.True(field.HasAttribute("data-disabled"));
+            Assert.False(field.HasAttribute("data-invalid"));
+            Assert.True(field.QuerySelector("input, select")!.HasAttribute("disabled") || field.HasAttribute("disabled"));
+        });
+    }
+
+    [Fact]
+    public void Buttons_badges_alerts_and_cards_carry_their_variant_level_and_actions()
+    {
+        var rendered = Render(
+            @<div>
+                <EButton Variant="ButtonVariant.Danger" Disabled>b</EButton>
+                <EBadge Variant="BadgeVariant.Success">b</EBadge>
+                <EAlert Level="EMessageLevel.Warning">a</EAlert>
+                <ECard Title="t"><Actions>a</Actions></ECard>
+            </div>);
+
+        Assert.Equal("danger", rendered.Find("button").GetAttribute("data-variant"));
+        Assert.True(rendered.Find("button").HasAttribute("disabled"));
+        Assert.Equal("success", rendered.Find("[data-variant=success]").GetAttribute("data-variant"));
+        Assert.Equal("warning", rendered.Find("[data-level]").GetAttribute("data-level"));
+        Assert.Single(rendered.FindAll("[data-actions]"));
+    }
+
+    [Fact]
+    public void Selected_rows_aligned_cells_and_tree_rows_say_so()
+    {
+        var rendered = Render(
+            @<div>
+                <EGrid TItem="Person" Name="g" Items="Person.Many()" ItemKey="p => p.Id" SelectionMode="ESelectionMode.Multiple" IsRowSelected="p => p.Id == 1">
+                    <EColumn Property="p => p.Salary" Align="ColumnAlign.End" />
+                </EGrid>
+                <ETreeView TItem="Person" Name="t" Items="Person.Many().Take(2)" ItemKey="p => p.Id" ChildrenOf="p => Array.Empty<Person>()"
+                           SelectionMode="ESelectionMode.Single" IsSelected="p => p.Id == 1" />
+            </div>);
+
+        Assert.Single(rendered.FindAll("tbody tr[data-selected]"));
+        Assert.NotEmpty(rendered.FindAll("th[data-align=end], td[data-align=end]"));
+        Assert.Single(rendered.FindAll("[data-e=tree] [data-e-row][data-selected]"));
+    }
+
+    [Fact]
+    public void Current_items_open_disclosures_and_steps_say_where_they_stand()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("?s.step=two&p=2");
+        var rendered = Render(
+            @<div>
+                <EPagination Page="2" PageSize="10" TotalItems="30" />
+                <EStepper Name="s">
+                    <EStep Title="One" Name="one">1</EStep>
+                    <EStep Title="Two" Name="two">2</EStep>
+                    <EStep Title="Three" Name="three">3</EStep>
+                </EStepper>
+                <EAccordion><EAccordionItem Title="t" Open>body</EAccordionItem></EAccordion>
+                <EDialog Name="d" Title="t" Open>body</EDialog>
+                <EProgress />
+                <EProgress Value="3" />
+                <ERadioGroup TValue="Status" Label="r" Orientation="EOrientation.Horizontal" />
+            </div>);
+
+        Assert.Equal("2", rendered.Find("[aria-current=page]").TextContent.Trim());
+        Assert.Equal(["complete", "current", "upcoming"], rendered.FindAll("[data-e-steps] li").Select(li => li.GetAttribute("data-state")));
+        Assert.True(rendered.Find("details").HasAttribute("open"));
+        Assert.True(rendered.Find("dialog").HasAttribute("open"));
+        Assert.Equal(["indeterminate", "determinate"], rendered.FindAll("progress").Select(bar => bar.ParentElement!.GetAttribute("data-state")));
+        Assert.Single(rendered.FindAll("[data-orientation=horizontal]"));
+    }
+
+    [Fact]
+    public void Editor_toolbar_buttons_name_their_command()
+    {
+        var rendered = Render<EPresentation>(p => p
+            .Add(s => s.DocumentId, "d")
+            .Add(s => s.DocumentProvider, _ => Task.FromResult(new Deck().Add(new Slide())))
+            .Add(s => s.OnSave, (DeckChanges _) => { }));
+
+        Assert.All(rendered.FindAll("[role=toolbar] button[data-e-command]"), button => Assert.Equal(button.GetAttribute("data-e-command"), button.GetAttribute("data-command")));
+    }
+}
