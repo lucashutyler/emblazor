@@ -31,6 +31,6 @@ Without OnSave nothing can be edited. It can still be presented, and what others
 | `AriaLabel` | `string` |  | What the document is, for assistive technology. |
 | `Class` | `string` |  | Extra classes for the component's root element, added to the theme's. |
 | `EditorName` | `string` |  | The name other people see on what this person is editing. Read on the server for every request. |
-| `MaxImageSize` | `Int64` |  | The largest image accepted, in bytes. |
+| `MaxImageSize` | `long` | `10485760` | The largest image accepted, in bytes. |
 | `Name` | `string` |  | Identifies the component on the page. Required when a page has more than one of the same type. |
 | `OnImageUpload` | `EventCallback<ImageUpload>` |  | Receives an image someone chose, dropped or pasted. Store it and call Accept with the address to show it from. Without it, images can't be added. |

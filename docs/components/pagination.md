@@ -13,7 +13,7 @@ Every page is a plain link, so paging works without JavaScript and each page has
     <ul class="demo-list">
         @foreach (var person in People.Query().OrderBy(p => p.Name).Skip((Page - 1) * PageSize).Take(PageSize))
         {
-            <li>@person.Name <span class="demo-muted">· @person.Department</span></li>
+            <li>@person.Name <span class="demo-muted">· @OrgNode.DisplayName(person.Department)</span></li>
         }
     </ul>
 </ERegion>

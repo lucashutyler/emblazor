@@ -53,7 +53,7 @@ Color pins a series to a color, here the theme's third chart color, so it stays 
 Pie and donut charts plot the first series, with a legend of categories, and the donut shows the total in the middle. Charts side by side with the same categories can share a legend: ShowLegend hides the pie's.
 
 ```razor
-<div class="demo-row">
+<div class="demo-grid">
     <EChart Items="_departments" Type="EChartType.Pie" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department" Height="240"
             ShowLegend="false">
         <EChartSeries Title="People" Value="d => d.Headcount" />
@@ -84,7 +84,7 @@ With no items, the chart says so instead of drawing empty axes.
 | `ChildContent` | `RenderFragment` |  | The chart's EChartSeries children. |
 | `Classes` | `ChartClasses` |  | Classes added to the theme's, per slot. |
 | `Description` | `string` |  | A longer description read after the title, e.g. the takeaway. |
-| `Height` | `int` | `300` | The height in pixels when the chart is 640 pixels wide. The chart scales with its container and keeps this aspect ratio. |
+| `Height` | `int` | `300` | The height in pixels when the chart is 640 pixels wide. The chart scales with its container, and in one narrower than 520 pixels it switches to a taller layout with the same text size. |
 | `Items` | `IEnumerable<object>` |  | One item per category (or slice). Never enumerated while the page answers a server action. |
 | `LabelTitle` | `string` |  | The heading of the category column in the data table, e.g. Department. |
 | `ShowLegend` | `bool` | `true` | Shows a legend for charts with several series, and for pie and donut charts. |

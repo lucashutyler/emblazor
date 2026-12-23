@@ -32,7 +32,7 @@
                disabled="@Disabled" aria-invalid="@(errors.Count > 0 ? "true" : null)" aria-describedby="@DescribedBy"
                class="@Css.Join(Slot(theme.Input ?? Theme.Field.Input, Classes?.Input), InputExtraClass)" />
         <span class="@Slot(theme.Prompt, Classes?.Prompt)" aria-hidden="true" data-e-prompt hidden>
-            <span class="@Slot(theme.PromptAction, Classes?.PromptAction)">@Strings.ChooseFile</span> @Strings.DropFiles
+            <span class="@Slot(theme.PromptAction, Classes?.PromptAction)">@(Multiple ? Strings.ChooseFile : Strings.ChooseOneFile)</span> @(Multiple ? Strings.DropFiles : Strings.DropOneFile)
         </span>
     </div>
     <ul class="@Slot(theme.List, Classes?.List)" data-e-files hidden></ul>

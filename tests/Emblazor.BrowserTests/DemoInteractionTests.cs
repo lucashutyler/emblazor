@@ -4,7 +4,7 @@ namespace Emblazor.BrowserTests;
 [Collection(nameof(SampleServer))]
 public sealed class DemoInteractionTests(SampleServer server)
 {
-    [Fact(Skip = DemoRoutes.Issue + "137")]
+    [Fact]
     public async Task The_link_among_the_button_sizes_stays_on_the_page()
     {
         var page = await server.OpenAsync("/components/button");
@@ -16,7 +16,7 @@ public sealed class DemoInteractionTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 137, new[] { "/components/breadcrumbs", "/components/nav-menu" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task A_demos_links_lead_to_pages_that_have_the_gallerys_navigation(string route)
     {
         var page = await server.OpenAsync(route);
@@ -38,7 +38,7 @@ public sealed class DemoInteractionTests(SampleServer server)
         Assert.Empty(stranded);
     }
 
-    [Theory(Skip = DemoRoutes.Issue + "134")]
+    [Theory]
     [InlineData("Not yet")]
     [InlineData("Publish")]
     public async Task Either_footer_button_closes_the_publish_dialog(string button)
@@ -50,8 +50,8 @@ public sealed class DemoInteractionTests(SampleServer server)
 
         await dialog.GetByRole(AriaRole.Button, new() { Name = button, Exact = true }).ClickAsync();
 
-        await Assertions.Expect(page.Locator("[data-e-toast]")).ToBeVisibleAsync();
         await Assertions.Expect(dialog).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("[data-e-toast]")).ToHaveCountAsync(button == "Publish" ? 1 : 0);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class DemoInteractionTests(SampleServer server)
         await Assertions.Expect(page.Locator("dialog#edialog-welcome")).ToBeVisibleAsync();
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "135")]
+    [Fact]
     public async Task Reloading_with_the_dialog_open_shows_it_again_after_it_was_closed()
     {
         var page = await server.OpenAsync("/components/dialog?welcome=1");
@@ -78,15 +78,7 @@ public sealed class DemoInteractionTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.WithSidebarSkipping), 138, new[]
-    {
-        "/components", "/components/accordion", "/components/alert", "/components/app-shell",
-        "/components/badge", "/components/breadcrumbs", "/components/button", "/components/card",
-        "/components/dialog", "/components/menu", "/components/nav-menu", "/components/pagination",
-        "/components/presentation", "/components/progress", "/components/select", "/components/spinner",
-        "/components/stepper", "/components/tabs", "/components/text-field", "/components/toast",
-        "/components/tooltip",
-    }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.WithSidebar), MemberType = typeof(DemoRoutes))]
     public async Task The_sidebar_shows_the_link_of_the_page_it_is_on(string route)
     {
         var page = await server.OpenAsync(route);
@@ -103,7 +95,7 @@ public sealed class DemoInteractionTests(SampleServer server)
     ];
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 144, new[] { "/components", "/components/card", "/components/tooltip" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task Every_button_in_a_demo_does_something(string route)
     {
         const string Buttons = ".demo-section__preview button:not(:disabled), .sink-tile button:not(:disabled)";

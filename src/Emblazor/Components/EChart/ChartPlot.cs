@@ -4,12 +4,13 @@ namespace Emblazor;
 
 /// <summary>
 /// Where everything goes in a chart's <c>viewBox</c>: the value axis with 1-2-5 ticks, category bands, bars,
-/// line and area paths and pie slices. The SVG scales with its container, so the layout is computed once,
-/// in viewBox units, and labels are rotated or thinned here so they never overlap at any size.
+/// line and area paths and pie slices. The SVG scales with its container, so a layout is computed in viewBox units,
+/// once for wide containers and once for narrow ones, and labels are rotated or thinned here so they never overlap.
 /// </summary>
 internal sealed class ChartPlot
 {
-    public const double Width = 640;
+    public const double WideWidth = 640;
+    public const double CompactWidth = 360;
     public const double FontSize = 12;
 
     private const double CharWidth = FontSize * 0.6;
@@ -20,8 +21,9 @@ internal sealed class ChartPlot
     private readonly double _min;
     private readonly double _max;
 
-    public ChartPlot(EChartType type, double height, IReadOnlyList<string> labels, IReadOnlyList<double[]> series, string? axisFormat, EmblazorStrings strings)
+    public ChartPlot(EChartType type, double width, double height, IReadOnlyList<string> labels, IReadOnlyList<double[]> series, string? axisFormat, EmblazorStrings strings)
     {
+        Width = width;
         Height = height;
         Labels = labels;
         Series = series;
@@ -66,6 +68,8 @@ internal sealed class ChartPlot
         Ticks = ticks.Select((t, i) => new ChartTick(t, Y(t), tickText[i])).ToList();
         BaselineY = Y(Math.Clamp(0, _min, _max));
     }
+
+    public double Width { get; }
 
     public double Height { get; }
 

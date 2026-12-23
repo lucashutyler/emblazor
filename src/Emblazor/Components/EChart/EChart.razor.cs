@@ -40,7 +40,10 @@ public partial class EChart<TItem> : EmblazorComponentBase
     /// <summary>A format string for axis ticks, e.g. <c>$#,##0,K</c>. Defaults to <see cref="ValueFormat"/>, or compact numbers (10K) on axes past 10,000.</summary>
     [Parameter] public string? AxisFormat { get; set; }
 
-    /// <summary>The height in pixels when the chart is 640 pixels wide. The chart scales with its container and keeps this aspect ratio.</summary>
+    /// <summary>
+    /// The height in pixels when the chart is 640 pixels wide. The chart scales with its container, and in one narrower
+    /// than 520 pixels it switches to a taller layout with the same text size.
+    /// </summary>
     [Parameter] public int Height { get; set; } = 300;
 
     /// <summary>Shows a legend for charts with several series, and for pie and donut charts.</summary>
@@ -74,11 +77,9 @@ public partial class EChart<TItem> : EmblazorComponentBase
         return Task.CompletedTask;
     }
 
-    /// <summary>Reads labels and values from the items, and lays them out. Null when there's nothing to plot.</summary>
-    private ChartPlot? BuildPlot()
+    /// <summary>The layout for a chart of the given size, or null when there's nothing to plot.</summary>
+    private ChartPlot? BuildPlot(double width, double height)
     {
-        _labels = _rows.Select(row => Label(row) ?? "").ToList();
-        _values = _series.Select(series => _rows.Select(row => Finite(series.ValueOf(row))).ToArray()).ToArray();
         if (_rows.Count == 0 || _series.Count == 0)
         {
             return null;
@@ -86,10 +87,16 @@ public partial class EChart<TItem> : EmblazorComponentBase
 
         if (Type is EChartType.Pie or EChartType.Donut)
         {
-            return _values[0].Any(v => v > 0) ? new ChartPlot(Type, Height, _labels, [_values[0]], AxisFormat, Strings) : null;
+            return _values[0].Any(v => v > 0) ? new ChartPlot(Type, width, height, _labels, [_values[0]], AxisFormat, Strings) : null;
         }
 
-        return new ChartPlot(Type, Height, _labels, _values, AxisFormat, Strings);
+        return new ChartPlot(Type, width, height, _labels, _values, AxisFormat, Strings);
+    }
+
+    private void ReadValues()
+    {
+        _labels = _rows.Select(row => Label(row) ?? "").ToList();
+        _values = _series.Select(series => _rows.Select(row => Finite(series.ValueOf(row))).ToArray()).ToArray();
     }
 
     private static double Finite(double value) => double.IsFinite(value) ? value : 0;

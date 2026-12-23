@@ -31,12 +31,11 @@ export class SlideList {
                 this.#drawThumbnail(target.dataset.eDeckItem);
             }
         }, { root: element, rootMargin: '100%' });
-        this.stopScaling = keepScale(element, () => element.querySelector('[data-e-deck-thumbnail]')?.clientWidth ?? 0);
         this.#listen();
     }
 
     dispose() {
-        this.stopScaling();
+        this.stopScaling?.();
         this.observer.disconnect();
         this.#abort.abort();
     }
@@ -46,8 +45,19 @@ export class SlideList {
         this.current = id;
         this.draw();
         if (changed) {
-            this.#items.get(id)?.item.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            this.#reveal(this.#items.get(id)?.item);
         }
+    }
+
+    // Not scrollIntoView, which would scroll the page to the list as well.
+    #reveal(item) {
+        if (!item) {
+            return;
+        }
+        const view = this.element.getBoundingClientRect();
+        const box = item.getBoundingClientRect();
+        const past = (start, end, from, to) => (start < from ? start - from : Math.max(0, Math.min(end - to, start - from)));
+        this.element.scrollBy({ top: past(box.top, box.bottom, view.top, view.bottom), left: past(box.left, box.right, view.left, view.right) });
     }
 
     draw() {
@@ -77,6 +87,10 @@ export class SlideList {
             }
             this.#drawThumbnail(slide.id);
         });
+        if (slides.length > 0) {
+            // Measures a thumbnail, so it can't start before there is one.
+            this.stopScaling ??= keepScale(this.element, () => this.element.querySelector('[data-e-deck-thumbnail]')?.clientWidth ?? 0);
+        }
         const open = this.#items.get(this.current)?.item;
         open ? this.element.setAttribute('aria-activedescendant', open.id) : this.element.removeAttribute('aria-activedescendant');
     }

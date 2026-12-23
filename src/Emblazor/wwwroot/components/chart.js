@@ -6,22 +6,23 @@ import { setFlag, slot } from '../core/dom.js';
  * their series. The chart is complete without this; it only adds the hover layer.
  */
 export function init(root) {
-    const svg = root.querySelector('svg[data-e-plot]');
+    // One drawing for wide containers and one for narrow ones; the stylesheet shows the one that fits.
+    const drawings = [...root.querySelectorAll('svg[data-e-plot]')];
     const tooltip = root.querySelector('[data-e-chart-tooltip]');
-    if (!svg || !tooltip) {
+    if (drawings.length === 0 || !tooltip) {
         return {};
     }
     const canvas = root.querySelector('[data-e-chart-canvas]');
-    const crosshair = svg.querySelector('[data-e-crosshair]');
+    const shown = () => drawings.find(drawing => drawing.getClientRects().length > 0) ?? drawings[0];
     const rowTemplate = tooltip.querySelector('template[data-e-chart-tooltip-row]');
     const type = root.dataset.eType;
     const columns = type === 'line' || type === 'area';
-    const left = Number(svg.dataset.eLeft);
-    const band = Number(svg.dataset.eBand);
     let active = [];
+    let crosshair = null;
     let pointerInside = false;
 
-    const visibleMarks = () => [...svg.querySelectorAll('[data-e-mark]')].filter(mark => !mark.closest('[data-state="hidden"]'));
+    const marksOf = drawing => [...drawing.querySelectorAll('[data-e-mark]')].filter(mark => !mark.closest('[data-state="hidden"]'));
+    const visibleMarks = () => marksOf(shown());
     const indexOf = mark => ({ i: Number(mark.dataset.eI), s: Number(mark.dataset.eS) });
     const markAt = (i, s) => visibleMarks().find(mark => Number(mark.dataset.eI) === i && Number(mark.dataset.eS) === s);
     const groupFor = mark => (columns ? visibleMarks().filter(other => other.dataset.eI === mark.dataset.eI) : [mark]);
@@ -66,6 +67,7 @@ export function init(root) {
         slot(tooltip, 'label').textContent = mark.dataset.eCategory;
         slot(tooltip, 'rows').replaceChildren(...group.map(row));
         tooltip.hidden = false;
+        crosshair = shown().querySelector('[data-e-crosshair]');
         if (crosshair) {
             crosshair.setAttribute('x1', mark.getAttribute('cx'));
             crosshair.setAttribute('x2', mark.getAttribute('cx'));
@@ -92,8 +94,9 @@ export function init(root) {
         if (type === 'pie' || type === 'donut') {
             return event.target.closest?.('[data-e-mark]') ?? null;
         }
+        const svg = shown();
         const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
-        const category = Math.floor((point.x - left) / band);
+        const category = Math.floor((point.x - Number(svg.dataset.eLeft)) / Number(svg.dataset.eBand));
         const candidates = visibleMarks().filter(mark => Number(mark.dataset.eI) === category);
         if (candidates.length === 0) {
             return null;
@@ -110,14 +113,14 @@ export function init(root) {
         const mark = markNear(event);
         if (mark) {
             show(mark);
-        } else if (!svg.contains(document.activeElement)) {
+        } else if (!canvas.contains(document.activeElement)) {
             hide();
         }
     }
 
     function onPointerLeave() {
         pointerInside = false;
-        if (!svg.contains(document.activeElement)) {
+        if (!canvas.contains(document.activeElement)) {
             hide();
         }
     }
@@ -125,15 +128,17 @@ export function init(root) {
     // ── Keyboard: one tab stop; arrows move between categories, and between series on bar and line charts ──
 
     function resetTabStop() {
-        const marks = visibleMarks().sort((a, b) => indexOf(a).i - indexOf(b).i || indexOf(a).s - indexOf(b).s);
-        const current = marks.find(mark => mark.tabIndex === 0) ?? marks[0];
-        for (const mark of svg.querySelectorAll('[data-e-mark]')) {
-            mark.tabIndex = mark === current ? 0 : -1;
+        for (const drawing of drawings) {
+            const marks = marksOf(drawing).sort((a, b) => indexOf(a).i - indexOf(b).i || indexOf(a).s - indexOf(b).s);
+            const current = marks.find(mark => mark.tabIndex === 0) ?? marks[0];
+            for (const mark of drawing.querySelectorAll('[data-e-mark]')) {
+                mark.tabIndex = mark === current ? 0 : -1;
+            }
         }
     }
 
     function focusMark(mark) {
-        for (const other of svg.querySelectorAll('[data-e-mark][tabindex="0"]')) {
+        for (const other of mark.closest('svg').querySelectorAll('[data-e-mark][tabindex="0"]')) {
             other.tabIndex = -1;
         }
         mark.tabIndex = 0;
@@ -179,7 +184,7 @@ export function init(root) {
     }
 
     function onFocusOut(event) {
-        if (!svg.contains(event.relatedTarget) && !pointerInside) {
+        if (!canvas.contains(event.relatedTarget) && !pointerInside) {
             hide();
         }
     }
@@ -189,13 +194,14 @@ export function init(root) {
     const legendItems = [...root.querySelectorAll('[data-e-legend][data-e-toggles] [data-e-legend-item]')];
 
     function toggle(item) {
-        const shown = item.getAttribute('aria-pressed') !== 'true';
-        item.setAttribute('aria-pressed', String(shown));
-        const series = svg.querySelector(`[data-e-series="${CSS.escape(item.dataset.eLegendItem)}"]`);
-        if (shown) {
-            series?.removeAttribute('data-state');
-        } else {
-            series?.setAttribute('data-state', 'hidden');
+        const pressed = item.getAttribute('aria-pressed') !== 'true';
+        item.setAttribute('aria-pressed', String(pressed));
+        for (const series of canvas.querySelectorAll(`[data-e-series="${CSS.escape(item.dataset.eLegendItem)}"]`)) {
+            if (pressed) {
+                series.removeAttribute('data-state');
+            } else {
+                series.setAttribute('data-state', 'hidden');
+            }
         }
         hide();
         resetTabStop();
@@ -223,20 +229,20 @@ export function init(root) {
     }
     resetTabStop();
 
-    svg.addEventListener('pointermove', onPointerMove);
-    svg.addEventListener('pointerleave', onPointerLeave);
-    svg.addEventListener('keydown', onKeyDown);
-    svg.addEventListener('focusin', onFocusIn);
-    svg.addEventListener('focusout', onFocusOut);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerleave', onPointerLeave);
+    canvas.addEventListener('keydown', onKeyDown);
+    canvas.addEventListener('focusin', onFocusIn);
+    canvas.addEventListener('focusout', onFocusOut);
     root.addEventListener('click', onLegendClick);
     root.addEventListener('keydown', onLegendKeyDown);
     return {
         dispose() {
-            svg.removeEventListener('pointermove', onPointerMove);
-            svg.removeEventListener('pointerleave', onPointerLeave);
-            svg.removeEventListener('keydown', onKeyDown);
-            svg.removeEventListener('focusin', onFocusIn);
-            svg.removeEventListener('focusout', onFocusOut);
+            canvas.removeEventListener('pointermove', onPointerMove);
+            canvas.removeEventListener('pointerleave', onPointerLeave);
+            canvas.removeEventListener('keydown', onKeyDown);
+            canvas.removeEventListener('focusin', onFocusIn);
+            canvas.removeEventListener('focusout', onFocusOut);
             root.removeEventListener('click', onLegendClick);
             root.removeEventListener('keydown', onLegendKeyDown);
         },

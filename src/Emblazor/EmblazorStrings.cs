@@ -71,6 +71,8 @@ public sealed record EmblazorStrings
     public string Searching { get; init; } = "Searching…";
     public string ChooseFile { get; init; } = "Choose files";
     public string DropFiles { get; init; } = "or drop them here";
+    public string ChooseOneFile { get; init; } = "Choose a file";
+    public string DropOneFile { get; init; } = "or drop it here";
     public string Uploading { get; init; } = "Uploading…";
     public string FileTooLarge { get; init; } = "{0} is larger than {1}.";
     public string StepOf { get; init; } = "Step {0} of {1}";

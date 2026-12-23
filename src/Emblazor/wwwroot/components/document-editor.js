@@ -64,9 +64,9 @@ class DocumentEditor {
         this.surface.element.hidden = false;
         slot(this.root, 'static').hidden = true;
         if (this.toolbar) {
-            this.toolbar.hidden = false;
+            this.toolbar.removeAttribute('data-e-reserved');
         }
-        this.shell.status.hidden = false;
+        this.shell.showStatus();
         this.page.removeAttribute('tabindex');
     }
 

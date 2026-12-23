@@ -21,7 +21,7 @@ The link for this page has aria-current="page", and its group is expanded becaus
         <ENavGroup Title="Layout" Icon="DemoIcons.Inbox">
             <ENavLink Href="/components/accordion">Accordion</ENavLink>
             <ENavGroup Title="More">
-                <ENavLink Href="/components/app-shell/preview">Shell preview</ENavLink>
+                <ENavLink Href="/components/card">Card</ENavLink>
             </ENavGroup>
         </ENavGroup>
         <ENavGroup Title="Actions" Icon="DemoIcons.Settings" Open>

@@ -284,7 +284,7 @@ html.dark[data-gallery-theme="tailwind"] {
 
 .gallery-sidebar[popover] {
     display: block;
-    inset: auto;
+    inset: var(--g-header-height) auto auto;
     position: sticky;
     width: auto;
     margin: 0;
@@ -960,6 +960,38 @@ html.dark[data-gallery-theme="tailwind"] {
 
 .demo-dialog-narrow {
     max-width: 24rem;
+}
+
+.demo-narrow {
+    max-width: 14rem;
+}
+
+.demo-strong {
+    color: var(--g-accent-text, var(--g-accent));
+    font-weight: 700;
+}
+
+.demo-mono {
+    font-family: var(--g-mono);
+}
+
+.demo-wide {
+    width: 4rem;
+}
+
+.demo-summary {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0 0 1rem;
+}
+
+.demo-summary dt {
+    color: var(--g-muted-fg);
+}
+
+.demo-summary dd {
+    margin: 0;
 }
 
 /* ── Kitchen sink ── */

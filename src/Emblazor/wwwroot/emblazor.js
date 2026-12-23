@@ -1,5 +1,6 @@
 import { initToasts } from './core/toast.js';
 import { installCommandPolyfill } from './core/commands.js';
+import { explainQueryLink } from './core/preview.js';
 
 // The module can be evaluated twice when the inline <script> and the JS initializer resolve to different
 // URLs (fingerprinted vs. plain), so all state lives on one shared runtime object.
@@ -156,6 +157,7 @@ function createRuntime(baseUrl) {
         }
         started = true;
         installCommandPolyfill();
+        document.addEventListener('click', explainQueryLink);
         adoptStylesheets();
         initToasts();
         scan();

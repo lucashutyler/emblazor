@@ -37,18 +37,22 @@ An EForm inside closes the dialog after a successful submit (CloseOnSubmit). Ser
 
 ## Footer, custom title and no dismiss
 
-Setting Dismissible to false hides the close button and ignores Escape and backdrop clicks, so the footer buttons are the only way out.
+Setting Dismissible to false hides the close button and ignores Escape and backdrop clicks, so the footer buttons are the only way out. Cancelling is a plain form with method=dialog, which the browser handles, and publishing is an EForm, which closes the dialog when it succeeds.
 
 ```razor
 <EButton OpenDialog="publish" Variant="ButtonVariant.Danger">Publish release</EButton>
-<EDialog Name="publish" Dismissible="false" CloseOnSubmit="false" Classes="@(new DialogClasses { Panel = "demo-dialog-narrow" })">
+<EDialog Name="publish" Dismissible="false" Classes="@(new DialogClasses { Panel = "demo-dialog-narrow" })">
     <TitleContent>Publish <code>v1.0.0</code>?</TitleContent>
     <ChildContent>
         <p>Everyone watching the repository will be notified.</p>
     </ChildContent>
     <Footer>
-        <EButton Variant="ButtonVariant.Outline" Name="publish-cancel" OnClick="CancelPublish">Not yet</EButton>
-        <EButton Variant="ButtonVariant.Danger" Name="publish-confirm" OnClick="Publish">Publish</EButton>
+        <form method="dialog">
+            <EButton Type="ButtonType.Submit" Variant="ButtonVariant.Outline">Not yet</EButton>
+        </form>
+        <EForm Model="Release" Name="publish-form" OnValidSubmit="Publish">
+            <EButton Type="ButtonType.Submit" Variant="ButtonVariant.Danger">Publish</EButton>
+        </EForm>
     </Footer>
 </EDialog>
 ```
@@ -58,7 +62,7 @@ Setting Dismissible to false hides the close button and ignores Escape and backd
 Open renders the dialog already open, for example to show the result of a plain form post.
 
 ```razor
-<EButton Href="/components/dialog?welcome=1#open-on-load" Variant="ButtonVariant.Outline">Reload with the dialog open</EButton>
+<EButton Href="/components/dialog?welcome=1" Variant="ButtonVariant.Outline">Reload with the dialog open</EButton>
 <EDialog Name="welcome" Title="Welcome back" Open="ShowWelcome">
     <p>This dialog was open in the HTML the server sent.</p>
 </EDialog>

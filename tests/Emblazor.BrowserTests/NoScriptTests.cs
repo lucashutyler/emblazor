@@ -66,4 +66,22 @@ public sealed class NoScriptTests(SampleServer server)
 
         await Assertions.Expect(page.GetByText($"Saved {name} in")).ToBeVisibleAsync();
     }
+
+    [Theory]
+    [InlineData("/components/document-editor")]
+    [InlineData("/components/presentation")]
+    public async Task A_document_tool_shows_no_controls_and_leaves_no_gap_for_them(string route)
+    {
+        await using var context = await server.NewContextAsync(new() { JavaScriptEnabled = false });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(route);
+
+        var reserved = page.Locator("[data-e-reserved]");
+        Assert.NotEqual(0, await reserved.CountAsync());
+        foreach (var element in await reserved.AllAsync())
+        {
+            Assert.Null(await element.BoundingBoxAsync());
+        }
+        await Assertions.Expect(page.Locator("[data-e-slide-page], [data-e='document-editor'] article").First).ToBeVisibleAsync();
+    }
 }

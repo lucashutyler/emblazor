@@ -12,7 +12,7 @@
     <DemoSection Title="Template" Description="ChildContent renders each node. The template is any markup; the tree keeps the roles and keyboard behavior." Snippet="template">
         @* snippet:template *@
         <ETreeView TItem="OrgNode" Name="directory" Items="_chart" ChildrenOf="n => n.Children">
-            <span class="demo-tree-node">
+            <span>
                 <strong>@context.Name</strong>
                 @if (context.Detail is not null)
                 {

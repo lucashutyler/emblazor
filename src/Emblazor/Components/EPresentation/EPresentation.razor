@@ -13,7 +13,7 @@
     <section @attributes="AdditionalAttributes" class="@RootClass(editor.Root, own?.Root)" aria-label="@(AriaLabel ?? Passed("aria-label") ?? Text.Presentation)" data-e="presentation" data-e-id="@FormName"
              data-e-action-form="@ActionForm.IdFor(FormName)" data-e-document="@DocumentId" data-e-readonly="@(!CanSave)" data-e-images="@CanUploadImages"
              data-e-text="@ToJson(Text)" data-e-classes="@ToJson(ClientClasses())">
-        <div hidden data-permanent="@FormName" data-e-slot="app">
+        <div data-e-reserved data-permanent="@FormName" data-e-slot="app">
             <div class="@Slot(editor.Toolbar, own?.Toolbar)" role="toolbar" aria-label="@Text.Toolbar" data-e-slot="toolbar">
                 @if (CanSave)
                 {
@@ -90,7 +90,7 @@
             }
         </div>
         <div class="@Slot(editor.Notice, own?.Notice)" role="alert" hidden data-permanent="@(FormName + "-notice")" data-e-slot="notice"></div>
-        <p class="@Slot(editor.Status, own?.Status)" role="status" hidden data-permanent="@(FormName + "-status")" data-e-slot="status"></p>
+        <p class="@Slot(editor.Status, own?.Status)" role="status" data-e-reserved data-permanent="@(FormName + "-status")" data-e-slot="status"></p>
         <div hidden data-e-slot="data">@EmbeddedContent()</div>
     </section>
 }

@@ -7,7 +7,7 @@
 
 <PageTitle>Components · Emblazor</PageTitle>
 <article class="demo-page">
-    <header class="demo-page__header">
+    <header>
         <h1 class="demo-page__title">Kitchen sink</h1>
         <p class="demo-page__lead">Every component on one page, all of them live. Follow a title for that component's options, code and API.</p>
     </header>
@@ -130,8 +130,8 @@
             </EMenu>
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(TooltipDemo)">
-            <ETooltip Text="Copies the page's link to the clipboard">
-                <EButton Variant="ButtonVariant.Outline">Copy link</EButton>
+            <ETooltip Text="Moves the conversation out of your inbox">
+                <EButton Name="sink-archive" OnClick="Archive" Variant="ButtonVariant.Outline">Archive</EButton>
             </ETooltip>
         </KitchenSinkTile>
     </div>
@@ -168,7 +168,7 @@
         <KitchenSinkTile Demo="typeof(CardDemo)">
             <ECard Title="Team plan" Description="Billed yearly">
                 <ChildContent>Up to 25 seats and priority support.</ChildContent>
-                <Footer><EButton Size="ESize.Small">Upgrade</EButton></Footer>
+                <Footer><EButton Name="sink-upgrade" OnClick="Upgrade" Size="ESize.Small">Upgrade</EButton></Footer>
             </ECard>
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(AccordionDemo)">
@@ -283,6 +283,10 @@
     private void Uploaded(FileUpload upload) => Toasts.Success(upload.Files[0].FileName, "Uploaded");
 
     private void Greet() => Toasts.Success("Hello from the server.");
+
+    private void Archive() => Toasts.Success("Conversation archived.");
+
+    private void Upgrade() => Toasts.Success("You're on the business plan now.");
 
     private void Publish() => Toasts.Success("Published.");
 

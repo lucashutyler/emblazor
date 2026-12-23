@@ -23,6 +23,9 @@ the page already shows the change and the server only confirms it:
   actions, button and menu actions, and form submits. They fail with a warning that the action needs a server,
   through each component's usual failure path, so input is kept and nothing claims to be saved.
 
+A link that only changes the query string, and that no component handles, says that it needs a server too: a static
+host would answer with the page as it is.
+
 Both messages are `EmblazorStrings`, so they can be localized.
 
 ## Consequences

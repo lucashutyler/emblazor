@@ -29,8 +29,8 @@ public sealed record CheckboxClasses
     internal static readonly CheckboxClasses Tailwind = new()
     {
         Control = "flex items-center gap-2",
-        Input = "size-4 shrink-0 cursor-pointer rounded accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline-2 aria-invalid:outline-red-500",
-        Label = "text-sm font-medium text-zinc-900 select-none dark:text-zinc-100",
+        Input = "peer size-4 shrink-0 cursor-pointer rounded accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:outline-2 aria-invalid:outline-red-500",
+        Label = "text-sm font-medium text-zinc-900 select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50 dark:text-zinc-100",
     };
 
     internal static readonly CheckboxClasses Shadcn = new()

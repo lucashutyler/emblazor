@@ -55,13 +55,12 @@
     </DemoSection>
 
     <DemoSection Title="Row actions and selection" Snippet="actions"
-                 Description="Row actions run on the server and can remove or refresh their row, and can be hidden or disabled row by row. Selection posts the selected keys; here it decides who is on call.">
+                 Description="Row actions run on the server and can remove or refresh their row, and can be hidden or disabled row by row. Selection posts the selected keys; here the checked people are on call.">
         @* snippet:actions *@
         <EGrid TItem="Person" Name="actions" Items="People.Query().Take(10)" ItemKey="p => p.Id" OnRowAction="RunActionAsync"
                SelectionMode="ESelectionMode.Multiple" IsRowSelected="p => p.OnCall" OnSelectionChanged="SetOnCall">
             <EColumn Property="p => p.Name" />
             <EColumn Property="p => p.Salary" Format="C0" />
-            <EColumn Property="p => p.OnCall" />
             <ERowAction Name="raise" Label="Give a raise" IsDisabled="p => p.Salary >= 400000" />
             <ERowAction Name="profile" Label="Profile" Href="/components/grid?person={0}#row-actions-and-selection" />
             <ERowAction Name="remove" Label="Remove" Danger Confirm="Remove this person from the team?" />

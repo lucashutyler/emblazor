@@ -36,7 +36,7 @@ public sealed class DemoPageTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 132, new[] { "/components", "/components/presentation" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task A_page_stays_at_the_top_while_it_loads(string route)
     {
         var page = await LoadWatchedAsync(route);
@@ -46,7 +46,7 @@ public sealed class DemoPageTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 141, new[] { "/components", "/components/document-editor", "/components/presentation" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task A_page_doesnt_move_its_content_while_it_loads(string route)
     {
         TestBrowser.RequireChromium("Only Chromium reports layout shifts.");
@@ -92,13 +92,13 @@ public sealed class DemoPageTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 133, new[] { "/components", "/components/card", "/components/grid", "/components/menu" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task A_popover_is_in_place_as_soon_as_it_opens(string route)
     {
         var page = await server.OpenAsync(route);
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        // Where a popover is right after the click is where the next frame would paint it.
+        // Where a popover is when the next frame's callbacks have run is where that frame paints it.
         Assert.Empty(await page.EvaluateAsync<string[]>("""
             async () => {
                 const moved = [];
@@ -110,6 +110,7 @@ public sealed class DemoPageTests(SampleServer server)
                     }
                     trigger.scrollIntoView({ block: 'center' });
                     trigger.click();
+                    await new Promise(requestAnimationFrame);
                     const first = where(popover);
                     await new Promise(done => requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(done))));
                     const settled = where(popover);
@@ -124,7 +125,7 @@ public sealed class DemoPageTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 132, new[] { "/components", "/components/presentation" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task Following_a_link_to_a_page_starts_it_at_the_top(string route)
     {
         var page = await server.OpenAsync(route == "/components/grid" ? "/components/chart" : "/components/grid");

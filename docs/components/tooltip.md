@@ -10,8 +10,8 @@ Wrap the element the tooltip describes. It shows after a short delay and hides o
 
 ```razor
 <div class="demo-row">
-    <ETooltip Text="Copies the page's link to the clipboard">
-        <EButton Variant="ButtonVariant.Outline">Copy link</EButton>
+    <ETooltip Text="Moves the conversation out of your inbox">
+        <EButton Name="archive" OnClick="Archive" Variant="ButtonVariant.Outline">Archive</EButton>
     </ETooltip>
     <ETooltip Text="Opens the button gallery">
         <a href="/components/button">Buttons</a>
