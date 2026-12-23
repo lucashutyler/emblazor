@@ -42,3 +42,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0043](0043-without-javascript.md) | What Confirm, server search and grid filters do without JavaScript |
 | [0044](0044-stepper-data.md) | A stepper carries its data encrypted in the URL |
 | [0045](0045-file-and-clipboard-corpus.md) | What the file and clipboard corpus covers, and how files are read |
+| [0046](0046-playground.md) | The playground is a GitHub Codespace |
