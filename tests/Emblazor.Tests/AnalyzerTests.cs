@@ -4,6 +4,7 @@ using Emblazor.Tests.Fixtures.Analyzers;
 using Microsoft.AspNetCore.Components;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Emblazor.Tests;
@@ -118,8 +119,8 @@ public sealed class AnalyzerTests
         var cancellation = Xunit.TestContext.Current.CancellationToken;
         var fixtures = Path.Combine(AppContext.BaseDirectory, "AnalyzerFixtures");
         var sources = Directory.GetFiles(fixtures, "*.cs")
-            .Where(path => !path.EndsWith("_razor.g.cs") || Path.GetFileName(path) == "_Imports_razor.g.cs" || Path.GetFileName(path) == $"{component}_razor.g.cs")
             .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path, cancellationToken: cancellation))
+            .Where(tree => BelongsTo(tree, component, cancellation))
             .Append(CSharpSyntaxTree.ParseText(
                 "global using System; global using System.Collections.Generic; global using System.Linq; global using System.Threading.Tasks;",
                 cancellationToken: cancellation));
@@ -131,7 +132,7 @@ public sealed class AnalyzerTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         var errors = compilation.GetDiagnostics(cancellation).Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors.Select(e => $"{e}").Prepend(string.Join(' ', Directory.GetFiles(fixtures).Select(Path.GetFileName)))));
         Assert.Contains(compilation.GetSymbolsWithName(component, SymbolFilter.Type, cancellation), _ => true);
 
         var analysis = compilation.WithAnalyzers([new StateAcrossRequestsAnalyzer(), new RenderModeAnalyzer()]);
@@ -139,6 +140,11 @@ public sealed class AnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "AD0001");
         return [.. diagnostics.Where(d => d.Id.StartsWith("EMB", StringComparison.Ordinal))];
     }
+
+    // By the class a generated file declares, not its name: how many files Razor writes for a component depends on the SDK.
+    private static bool BelongsTo(SyntaxTree tree, string component, CancellationToken cancellation) =>
+        !tree.FilePath.EndsWith(".g.cs", StringComparison.Ordinal)
+        || tree.GetRoot(cancellation).DescendantNodes().OfType<ClassDeclarationSyntax>().Any(c => c.Identifier.Text == component || c.Identifier.Text == "_Imports");
 
     private static IEnumerable<MetadataReference> References()
     {

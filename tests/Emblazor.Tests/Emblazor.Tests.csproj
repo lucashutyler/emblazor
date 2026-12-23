@@ -31,7 +31,7 @@
 
   <Target Name="CopyAnalyzerFixtures" AfterTargets="CoreCompile">
     <ItemGroup>
-      <AnalyzerFixture Include="$(CompilerGeneratedFilesOutputPath)\**\Fixtures\Analyzers\*_razor.g.cs" />
+      <AnalyzerFixture Include="$(CompilerGeneratedFilesOutputPath)\**\Fixtures\Analyzers\**\*.cs" />
     </ItemGroup>
     <Copy SourceFiles="@(AnalyzerFixture)" DestinationFolder="$(OutDir)AnalyzerFixtures" SkipUnchangedFiles="true" />
   </Target>
