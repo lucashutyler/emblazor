@@ -60,7 +60,7 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, ILogger<Emb
         }
         catch (Exception ex) when (!context.RequestAborted.IsCancellationRequested)
         {
-            logger.LogError(ex, "Unhandled exception while processing an Emblazor action for {Path}.", context.Request.Path);
+            logger.LogError(ex, "Unhandled exception while processing an Emblazor action for {Path}.", ForLog(context.Request.Path));
             ActionErrors.Trace(ex);
             request.SetResult(ActionResponse.Failure(StatusCodes.Status500InternalServerError, request.Strings.ServerError));
         }
@@ -100,7 +100,7 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, ILogger<Emb
         }
         catch (Exception ex) when (!context.RequestAborted.IsCancellationRequested)
         {
-            logger.LogError(ex, "Unhandled exception while rendering the {Regions} regions of {Path}.", string.Join(' ', targets), context.Request.Path);
+            logger.LogError(ex, "Unhandled exception while rendering the {Regions} regions of {Path}.", ForLog(string.Join(' ', targets)), ForLog(context.Request.Path));
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         }
 
@@ -200,16 +200,19 @@ internal sealed class EmblazorActionMiddleware(RequestDelegate next, ILogger<Emb
             : ActionResponse.Failure(StatusCodes.Status400BadRequest, request.Strings.ActionNotHandled);
     }
 
+    // A path is URL-decoded, so it can hold line breaks that would forge log entries.
+    private static string ForLog(string? value) => (value ?? "").Replace("\r", "").Replace("\n", "");
+
     private ActionResponse Unreadable(HttpContext context, EmblazorRequest request, Exception cause)
     {
-        logger.LogWarning(cause, "The Emblazor action posted to {Path} couldn't be read.", context.Request.Path);
+        logger.LogWarning(cause, "The Emblazor action posted to {Path} couldn't be read.", ForLog(context.Request.Path));
         var status = cause is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status400BadRequest;
         return ActionResponse.Failure(status, request.Strings.UnreadableRequest);
     }
 
     private ActionResponse UnknownForm(HttpContext context, EmblazorRequest request, string form)
     {
-        logger.LogWarning("No form named '{FormName}' rendered while handling an Emblazor action for {Path}.", form, context.Request.Path);
+        logger.LogWarning("No form named '{FormName}' rendered while handling an Emblazor action for {Path}.", ForLog(form), ForLog(context.Request.Path));
         return ActionResponse.Failure(StatusCodes.Status400BadRequest, string.Format(CultureInfo.InvariantCulture, request.Strings.UnknownForm, form));
     }
 

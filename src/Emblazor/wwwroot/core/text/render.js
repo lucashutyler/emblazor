@@ -3,6 +3,7 @@ import { isImage, isLink } from './url.js';
 import { join } from './runs.js';
 
 const TAGS = { paragraph: 'p', quote: 'blockquote', code: 'pre' };
+const HEADING_TAGS = { 1: 'h1', 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5', 6: 'h6' };
 const MARK_TAGS = [['bold', 'strong'], ['italic', 'em'], ['underline', 'u'], ['strike', 's']];
 const READ_TAGS = { STRONG: 'bold', B: 'bold', EM: 'italic', I: 'italic', U: 'underline', S: 'strike', STRIKE: 'strike', DEL: 'strike', CODE: 'code' };
 
@@ -40,7 +41,7 @@ export function renderBlock(block, classes, { doc = document, label = '' } = {})
         root.contentEditable = 'false';
         const picture = make('img', 'picture');
         if (isImage(block.image.source)) {
-            picture.src = block.image.source;
+            picture.src = block.image.source.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/"/g, '%22');
         }
         picture.alt = block.image.alt ?? '';
         picture.loading = 'lazy';
@@ -73,7 +74,7 @@ export function renderBlock(block, classes, { doc = document, label = '' } = {})
             body.append(row);
         });
     } else {
-        root = make(block.kind === 'heading' ? `h${block.level}` : TAGS[block.kind], block.kind);
+        root = make(block.kind === 'heading' ? HEADING_TAGS[block.level] : TAGS[block.kind], block.kind);
         if (block.kind === 'heading') {
             root.dataset.level = block.level;
         }

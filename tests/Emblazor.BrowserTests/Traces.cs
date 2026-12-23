@@ -37,6 +37,8 @@ public static class Traces
         }
 
         Open[context] = (test.UniqueID, traced);
+        // A test that closes its own context leaves nothing to stop or save.
+        context.Close += (_, _) => Open.TryRemove(context, out _);
     }
 
     public static async Task CloseFinishedAsync()

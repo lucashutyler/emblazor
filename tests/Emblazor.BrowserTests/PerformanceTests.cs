@@ -109,12 +109,28 @@ public sealed class PerformanceTests(SampleServer server, ITestOutputHelper outp
         await Expect(page.Locator("[data-e-sheet-cell]").First).ToBeVisibleAsync();
         await Expect(page.Locator("[data-e-sheet-row][data-state=loading]")).ToHaveCountAsync(0);
         await page.SettleAsync();
+        // Opening the sheet can leave a read of its own still to be sent, which isn't one the scroll caused.
+        await page.WaitForFunctionAsync("() => performance.now() - Math.max(...performance.getEntriesByType('resource').map(e => e.responseEnd)) > 500");
         var reads = 0;
         page.Request += (_, request) => reads += request.PostData?.Contains("\"e.action\"\r\n\r\nrange", StringComparison.Ordinal) == true ? 1 : 0;
 
-        var frames = await page.Locator("[data-e-sheet-scroll]").EvaluateAsync<double[]>(FramesWhile("i => { element.scrollTop += 3000; }"));
+        // Counted in the page at the last step: by the time the frames are back here, the scroll may have been over long
+        // enough for the sheet to have rightly asked for where it stopped.
+        await page.EvaluateAsync("""
+            () => {
+                const send = window.fetch;
+                window.reads = 0;
+                window.fetch = (address, options) => {
+                    window.reads += options?.body?.get?.('e.action') === 'range' ? 1 : 0;
+                    return send(address, options);
+                };
+            }
+            """);
 
-        Check("sheet: reads during a fast scroll", reads, 0, "requests");
+        var frames = await page.Locator("[data-e-sheet-scroll]").EvaluateAsync<double[]>(FramesWhile("i => { window.readsWhileScrolling = window.reads; element.scrollTop += 3000; }"));
+
+        // A frame a loaded machine holds back this long is a real pause, after which the sheet is right to ask.
+        Check("sheet: reads during a fast scroll", await page.EvaluateAsync<int>("() => window.readsWhileScrolling"), frames.Count(frame => frame >= 150), "requests");
         CheckTime("sheet: 95th percentile frame while scrolling", Percentile(frames, 0.95), 25);
         await Expect(page.Locator("[data-e-sheet-row][data-state=loading]")).ToHaveCountAsync(0);
         Assert.NotEqual(0, reads);
