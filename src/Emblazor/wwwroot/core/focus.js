@@ -24,7 +24,10 @@ export function roving(container, itemSelector, { orientation = 'vertical', loop
         if (index < 0) {
             return;
         }
-        const keys = KEYS[orientation];
+        let keys = KEYS[orientation];
+        if (orientation === 'horizontal' && getComputedStyle(container).direction === 'rtl') {
+            keys = { next: keys.previous, previous: keys.next };
+        }
         let next = null;
         if (event.key === keys.next) {
             next = list[index + 1] ?? (loop ? list[0] : null);

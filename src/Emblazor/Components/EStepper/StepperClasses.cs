@@ -81,7 +81,7 @@ public sealed record StepperClasses
         Description = "text-xs text-zinc-500 dark:text-zinc-400",
         Panel = "focus-visible:outline-hidden",
         Footer = "flex items-center gap-2",
-        Status = "ml-auto text-sm text-zinc-500 dark:text-zinc-400",
+        Status = "ms-auto text-sm text-zinc-500 dark:text-zinc-400",
         BackButton = "no-underline",
         NextButton = "no-underline",
     };
@@ -98,7 +98,7 @@ public sealed record StepperClasses
         Description = "text-xs text-muted-foreground",
         Panel = "focus-visible:outline-hidden",
         Footer = "flex items-center gap-2",
-        Status = "ml-auto text-sm text-muted-foreground",
+        Status = "ms-auto text-sm text-muted-foreground",
         BackButton = "no-underline",
         NextButton = "no-underline",
     };

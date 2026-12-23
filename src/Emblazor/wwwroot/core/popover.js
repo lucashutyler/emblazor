@@ -18,7 +18,9 @@ export function anchor(popover, anchorElement, { placement = 'bottom-start', off
         } else if (top < 4 && a.bottom + offset + p.height < window.innerHeight) {
             top = a.bottom + offset;
         }
-        let left = placement.endsWith('end') ? a.right - p.width : a.left;
+        // "start" and "end" follow the anchor's writing direction.
+        const alignRight = placement.endsWith('end') !== (getComputedStyle(anchorElement).direction === 'rtl');
+        let left = alignRight ? a.right - p.width : a.left;
         left = Math.min(Math.max(left, 4), Math.max(4, window.innerWidth - p.width - 4));
         popover.style.top = `${Math.round(top)}px`;
         popover.style.left = `${Math.round(left)}px`;

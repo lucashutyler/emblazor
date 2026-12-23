@@ -24,13 +24,13 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.25rem;
-    padding-right: 3rem;
+    padding-inline-end: 3rem;
 }
 
 .e-bs-dialog > .modal-content > .btn-close {
     position: absolute;
     top: 1rem;
-    right: 1rem;
+    inset-inline-end: 1rem;
 }
 
 .btn-close > [data-e-glyph] {
@@ -352,13 +352,13 @@ progress.e-bs-meter:indeterminate::-moz-progress-bar {
 }
 
 .e-bs-accordion > .accordion-item:first-of-type > .accordion-button {
-    border-top-left-radius: var(--bs-accordion-inner-border-radius);
-    border-top-right-radius: var(--bs-accordion-inner-border-radius);
+    border-start-start-radius: var(--bs-accordion-inner-border-radius);
+    border-start-end-radius: var(--bs-accordion-inner-border-radius);
 }
 
 .e-bs-accordion > .accordion-item:last-of-type:not([open]) > .accordion-button {
-    border-bottom-left-radius: var(--bs-accordion-inner-border-radius);
-    border-bottom-right-radius: var(--bs-accordion-inner-border-radius);
+    border-end-start-radius: var(--bs-accordion-inner-border-radius);
+    border-end-end-radius: var(--bs-accordion-inner-border-radius);
 }
 
 .e-bs-breadcrumbs .breadcrumb-item > [aria-current="page"] {
@@ -875,5 +875,13 @@ a.e-bs-stepper__link:hover {
         outline: 2px solid Highlight !important;
         outline-offset: 2px;
     }
+}
+
+.e-bs-nav__chevron:dir(rtl) {
+    rotate: 90deg;
+}
+
+.e-bs-tree__toggle:dir(rtl) {
+    scale: -1 1;
 }
 

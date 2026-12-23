@@ -204,7 +204,10 @@ export function init(tree) {
         const visible = visibleItems();
         const index = visible.indexOf(item);
         const branch = branchOf(item);
-        switch (event.key) {
+        // Right opens a branch and Left closes it where text runs left to right, and the other way round where it doesn't.
+        const rtl = getComputedStyle(tree).direction === 'rtl';
+        const key = rtl ? { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[event.key] ?? event.key : event.key;
+        switch (key) {
             case 'ArrowDown':
                 if (visible[index + 1]) {
                     focusItem(visible[index + 1]);

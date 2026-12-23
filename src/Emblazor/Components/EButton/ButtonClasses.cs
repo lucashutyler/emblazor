@@ -76,7 +76,7 @@ public sealed record ButtonClasses
         Small = "h-8 px-3 text-xs",
         Medium = "h-9 px-4 text-sm",
         Large = "h-11 px-6 text-base",
-        Spinner = "size-4 animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-r-transparent",
+        Spinner = "size-4 animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-e-transparent",
     };
 
     internal static readonly ButtonClasses Shadcn = new()
@@ -91,7 +91,7 @@ public sealed record ButtonClasses
         Small = "h-8 gap-1.5 px-3",
         Medium = "h-9 px-4 py-2",
         Large = "h-10 px-6",
-        Spinner = "size-4 animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-r-transparent",
+        Spinner = "size-4 animate-spin motion-reduce:animate-[spin_1.6s_linear_infinite] rounded-full border-2 border-current border-e-transparent",
     };
 }
 

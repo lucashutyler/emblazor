@@ -56,7 +56,7 @@ public sealed record FileUploadClasses
     internal static readonly FileUploadClasses Tailwind = new()
     {
         DropZone = "flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-zinc-300 bg-zinc-50 p-6 text-center transition-colors hover:border-zinc-400 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500/30 data-[state=dragover]:border-blue-500 data-[state=dragover]:bg-blue-50 dark:border-zinc-700 dark:bg-zinc-900 dark:data-[state=dragover]:bg-blue-950",
-        Input = "block w-full text-sm text-zinc-700 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-zinc-200 file:px-3 file:py-1.5 file:text-sm file:font-medium dark:text-zinc-300 dark:file:bg-zinc-800",
+        Input = "block w-full text-sm text-zinc-700 file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-zinc-200 file:px-3 file:py-1.5 file:text-sm file:font-medium dark:text-zinc-300 dark:file:bg-zinc-800",
         Prompt = "text-sm text-zinc-500 dark:text-zinc-400",
         PromptAction = "font-medium text-blue-600 dark:text-blue-400",
         List = "grid gap-1.5",
@@ -70,7 +70,7 @@ public sealed record FileUploadClasses
     internal static readonly FileUploadClasses Shadcn = new()
     {
         DropZone = "flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-input p-6 text-center transition-colors hover:bg-accent/50 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 data-[state=dragover]:border-primary data-[state=dragover]:bg-accent",
-        Input = "flex w-full min-w-0 text-sm file:mr-3 file:inline-flex file:h-7 file:cursor-pointer file:rounded-md file:border-0 file:bg-secondary file:px-3 file:text-sm file:font-medium file:text-secondary-foreground",
+        Input = "flex w-full min-w-0 text-sm file:me-3 file:inline-flex file:h-7 file:cursor-pointer file:rounded-md file:border-0 file:bg-secondary file:px-3 file:text-sm file:font-medium file:text-secondary-foreground",
         Prompt = "text-sm text-muted-foreground",
         PromptAction = "font-medium text-primary underline-offset-4",
         List = "grid gap-2",

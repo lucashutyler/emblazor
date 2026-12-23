@@ -24,14 +24,14 @@ public sealed record ChipClasses
     {
         Root = "inline-flex h-7 items-center gap-1 rounded-full border border-zinc-200 bg-zinc-100 px-2.5 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100",
         Label = "truncate",
-        Remove = "-mr-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-100",
+        Remove = "-me-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-100",
     };
 
     internal static readonly ChipClasses Shadcn = new()
     {
         Root = "inline-flex h-7 items-center gap-1 rounded-full border bg-secondary px-2.5 text-sm text-secondary-foreground",
         Label = "truncate",
-        Remove = "-mr-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-muted-foreground focus-visible:outline-hidden hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        Remove = "-me-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-muted-foreground focus-visible:outline-hidden hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
     };
 }
 

@@ -197,6 +197,15 @@ attributes to your design system when class variants can't. A theme built from s
 
 `emblazor.css` itself holds only the structural rules behavior needs, and loads under every theme.
 
+## Right-to-left
+
+Set `dir="rtl"` on `<html>` (or any container). Styles use logical properties, popovers open from the side the text
+starts on, and arrow keys in tabs, trees and grids follow the reading direction.
+
+- With the Bootstrap theme, load Bootstrap's `bootstrap.rtl.min.css`, as Bootstrap asks of any right-to-left page.
+- The spreadsheet's sheet stays left-to-right.
+- Positions on a presentation slide are the author's and aren't mirrored.
+
 ## Content-Security-Policy
 
 Emblazor adds no inline `<script>` or `<style>` elements, and components render no `style` attributes except where
