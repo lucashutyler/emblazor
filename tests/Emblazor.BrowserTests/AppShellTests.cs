@@ -154,7 +154,8 @@ public sealed class AppShellTests(SampleServer server)
     {
         var page = await server.OpenAsync(Preview);
 
-        await page.Keyboard.PressAsync("Tab");
+        // WebKit follows Safari, where Tab passes over links unless Option is held.
+        await page.Keyboard.PressAsync(TestBrowser.Name == BrowserType.Webkit ? "Alt+Tab" : "Tab");
         var skip = page.Locator("[data-e-shell-skip]");
         await Assertions.Expect(skip).ToBeFocusedAsync();
         Assert.True((await skip.BoundingBoxAsync())!.Width > 50);

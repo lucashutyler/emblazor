@@ -375,7 +375,7 @@ dotnet build Emblazor.slnx -warnaserror
 dotnet test --project tests/Emblazor.Tests
 node --test "tests/Emblazor.ScriptTests/*.test.mjs"
 dotnet test --project tests/Emblazor.IntegrationTests
-pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium
+pwsh tests/Emblazor.BrowserTests/bin/Debug/net10.0/playwright.ps1 install chromium firefox webkit
 dotnet test --project tests/Emblazor.BrowserTests
 ```
 
