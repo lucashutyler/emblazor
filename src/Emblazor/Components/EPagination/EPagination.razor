@@ -47,8 +47,10 @@ else if (PageCount > 1)
     /// <summary>The current page, starting at 1.</summary>
     [Parameter, EditorRequired] public int Page { get; set; }
 
+    /// <summary>How many items a page holds.</summary>
     [Parameter, EditorRequired] public int PageSize { get; set; }
 
+    /// <summary>How many items there are across every page.</summary>
     [Parameter, EditorRequired] public int TotalItems { get; set; }
 
     /// <summary>The query string parameter that holds the page number.</summary>
@@ -57,8 +59,10 @@ else if (PageCount > 1)
     /// <summary>How many page numbers to show around the current one.</summary>
     [Parameter] public int Window { get; set; } = 2;
 
+    /// <summary>Names the pagination for assistive technology.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public PaginationClasses? Classes { get; set; }
 
     /// <summary>

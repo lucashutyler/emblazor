@@ -8,10 +8,12 @@
 </span>
 
 @code {
+    /// <summary>How large the spinner is.</summary>
     [Parameter] public ESize Size { get; set; } = ESize.Medium;
 
     /// <summary>What's loading, for assistive technology. It isn't shown. Defaults to the Loading string.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public SpinnerClasses? Classes { get; set; }
 }

@@ -30,6 +30,7 @@
     /// <summary>How important the message is. Warnings and errors are announced right away (<c>role="alert"</c>); the others politely.</summary>
     [Parameter] public EMessageLevel Level { get; set; } = EMessageLevel.Info;
 
+    /// <summary>A short heading above the message.</summary>
     [Parameter] public string? Title { get; set; }
 
     /// <summary>The message.</summary>
@@ -41,6 +42,7 @@
     /// <summary>Adds a button that hides the alert in the browser. It needs JavaScript, so it's hidden until the runtime starts.</summary>
     [Parameter] public bool Dismissible { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public AlertClasses? Classes { get; set; }
 
     private bool IsUrgent => Level is EMessageLevel.Warning or EMessageLevel.Error;

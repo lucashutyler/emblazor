@@ -22,6 +22,7 @@
     /// <summary>Which side of the anchor the tooltip appears on. It flips to the other side when there's no room.</summary>
     [Parameter] public TooltipPlacement Placement { get; set; } = TooltipPlacement.Top;
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public TooltipClasses? Classes { get; set; }
 
     private string PlacementName => Placement.ToString().ToLowerInvariant();

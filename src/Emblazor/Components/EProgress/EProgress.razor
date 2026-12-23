@@ -23,6 +23,7 @@
     /// <summary>How much is done, from 0 to <see cref="Max"/>. Leave it null while the amount isn't known, for an indeterminate bar.</summary>
     [Parameter] public double? Value { get; set; }
 
+    /// <summary>The value that means complete.</summary>
     [Parameter] public double Max { get; set; } = 100;
 
     /// <summary>A visible label above the bar, shown with the percentage done.</summary>
@@ -31,6 +32,7 @@
     /// <summary>Names the bar for assistive technology when there's no <see cref="Label"/>. Defaults to the Loading string.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public ProgressClasses? Classes { get; set; }
 
     private double? ClampedValue => Value is { } value ? Math.Clamp(value, 0, Max) : null;

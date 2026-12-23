@@ -27,15 +27,19 @@ else
 }
 
 @code {
+    /// <summary>The button's label.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>The button's color and emphasis.</summary>
     [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
 
+    /// <summary>How large the button is.</summary>
     [Parameter] public ESize Size { get; set; } = ESize.Medium;
 
     /// <summary>The native button type. Ignored when <see cref="OnClick"/> is set, because the button then submits its action.</summary>
     [Parameter] public ButtonType Type { get; set; } = ButtonType.Button;
 
+    /// <summary>Disables the button. A disabled button also refuses its server action.</summary>
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>Renders a link styled as a button.</summary>
@@ -50,6 +54,7 @@ else
     /// </summary>
     [Parameter] public string? Confirm { get; set; }
 
+    /// <summary>The heading of the confirmation dialog.</summary>
     [Parameter] public string? ConfirmTitle { get; set; }
 
     /// <summary>Opens the <see cref="EDialog"/> with this Name. Uses invoker commands, so it needs no JavaScript in current browsers.</summary>
@@ -58,6 +63,7 @@ else
     /// <summary>Identifies this button's action on the page. Required when several buttons on one page have an <see cref="OnClick"/>.</summary>
     [Parameter] public string? Name { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public ButtonClasses? Classes { get; set; }
 
     private bool HasAction => OnClick.HasDelegate;

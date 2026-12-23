@@ -28,6 +28,7 @@ public partial class EForm
     /// <summary>Identifies the form on the page. Required when the page has more than one EForm.</summary>
     [Parameter] public string? Name { get; set; }
 
+    /// <summary>The form's fields and buttons.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Runs on the server after the posted values bind and validate. Add errors to the submission to reject it.</summary>
@@ -39,6 +40,7 @@ public partial class EForm
     /// </summary>
     [Parameter] public bool ResetOnSuccess { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public FormClasses? Classes { get; set; }
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }

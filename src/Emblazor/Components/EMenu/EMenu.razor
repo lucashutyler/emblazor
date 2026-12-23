@@ -58,6 +58,7 @@
     /// <summary>Identifies the menu's actions on the page. Required when several menus on one page have items with an <c>OnClick</c>.</summary>
     [Parameter] public string? Name { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public MenuClasses? Classes { get; set; }
 
     internal string ActionFormId => ActionForm.IdFor(FormName);

@@ -58,8 +58,10 @@ public partial class EAutocomplete<TValue>
     /// </summary>
     [Parameter] public bool AllowCustomValue { get; set; }
 
+    /// <summary>Shown in the empty input.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public AutocompleteClasses? Classes { get; set; }
 
     private protected override string ComponentName => "EAutocomplete";

@@ -41,6 +41,7 @@ else
     /// <summary>Shows the item but doesn't let anyone choose it. The server refuses a disabled item's action too.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>The item's label.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private bool IsAction => OnClick.HasDelegate;

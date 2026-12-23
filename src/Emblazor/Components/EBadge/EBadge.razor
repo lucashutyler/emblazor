@@ -5,10 +5,13 @@
 <span @attributes="AdditionalAttributes" class="@BadgeClass" data-variant="@Variant.ToString().ToLowerInvariant()">@ChildContent</span>
 
 @code {
+    /// <summary>The badge's text.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>The badge's color and emphasis.</summary>
     [Parameter] public BadgeVariant Variant { get; set; } = BadgeVariant.Primary;
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public BadgeClasses? Classes { get; set; }
 
     private string? BadgeClass => Css.Join(

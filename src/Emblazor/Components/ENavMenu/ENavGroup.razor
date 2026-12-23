@@ -34,6 +34,7 @@
 
     [CascadingParameter] private ENavGroup? Parent { get; set; }
 
+    /// <summary>The group's heading.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     /// <summary>An icon before the title. It's hidden from assistive technology.</summary>

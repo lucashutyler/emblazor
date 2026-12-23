@@ -12,6 +12,7 @@ public sealed partial class ERegion
     /// <summary>Identifies the region on the page, for <see cref="EPagination.Target"/>. Unique on the page.</summary>
     [Parameter, EditorRequired] public string Name { get; set; } = default!;
 
+    /// <summary>The content that is updated together when the URL's state changes.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     internal string Id => FormNameFor("eregion", Name);

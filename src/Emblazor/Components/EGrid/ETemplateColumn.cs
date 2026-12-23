@@ -9,6 +9,7 @@ public sealed class ETemplateColumn<TItem> : EColumnBase<TItem>
     private Func<TItem, object?>? _sortValue;
     private LambdaExpression? _sortExpression;
 
+    /// <summary>What each cell of the column shows for its item.</summary>
     [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
 
     /// <summary>The column's name in URLs and saved layouts. Defaults to <see cref="EColumnBase{TItem}.Title"/>.</summary>

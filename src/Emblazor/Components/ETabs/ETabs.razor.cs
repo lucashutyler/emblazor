@@ -23,6 +23,7 @@ public partial class ETabs
     /// <summary>Names the tab list for assistive technology, when nothing on the page labels it already.</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public TabsClasses? Classes { get; set; }
 
     private string QueryKey => Name is null ? "tab" : Name + ".tab";

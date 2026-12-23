@@ -140,4 +140,22 @@ public sealed class GalleryTests(SampleApp app)
         Assert.Contains("OnRowUpdated", html);
         Assert.DoesNotContain("@* snippet:", html);
     }
+
+    [Fact]
+    public async Task Every_parameter_in_the_api_tables_has_a_description()
+    {
+        var session = app.Open();
+
+        foreach (var entry in DemoCatalog.All)
+        {
+            var html = await session.GetAsync(entry.Route);
+            foreach (Match table in Regex.Matches(html, "<table class=\"demo-api__table\".*?<tbody>(.*?)</tbody>", RegexOptions.Singleline))
+            {
+                var undescribed = Regex.Matches(table.Groups[1].Value, "<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline)
+                    .Where(row => Regex.IsMatch(row.Groups[1].Value, @"<td[^>]*>\s*</td>\s*$"))
+                    .Select(row => Regex.Match(row.Groups[1].Value, "<code[^>]*>([^<]+)</code>").Groups[1].Value);
+                Assert.True(!undescribed.Any(), $"{entry.Route}: {string.Join(", ", undescribed)}");
+            }
+        }
+    }
 }

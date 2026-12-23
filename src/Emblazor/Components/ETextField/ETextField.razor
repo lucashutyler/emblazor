@@ -44,22 +44,28 @@
 </div>
 
 @code {
+    /// <summary>The kind of text, which decides the input type and the keyboard shown.</summary>
     [Parameter] public TextFieldType Type { get; set; } = TextFieldType.Text;
 
     /// <summary>Renders a textarea.</summary>
     [Parameter] public bool Multiline { get; set; }
 
+    /// <summary>How many lines tall a multiline field is.</summary>
     [Parameter] public int Rows { get; set; } = 3;
 
+    /// <summary>Shown in the empty input.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
     /// <summary>Shows a value people can focus and copy but not change. The server ignores a posted value too.</summary>
     [Parameter] public bool ReadOnly { get; set; }
 
+    /// <summary>Content before the input, such as a currency sign.</summary>
     [Parameter] public RenderFragment? Prefix { get; set; }
 
+    /// <summary>Content after the input, such as a unit.</summary>
     [Parameter] public RenderFragment? Suffix { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public TextFieldClasses? Classes { get; set; }
 
     private protected override string ComponentName => "ETextField";

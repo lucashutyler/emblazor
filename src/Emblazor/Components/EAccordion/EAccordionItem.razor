@@ -27,6 +27,7 @@
     /// <summary>Starts expanded.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>What the item shows while it's open.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private string? GroupName => Accordion is { Exclusive: true } accordion ? accordion.GroupName : null;

@@ -16,6 +16,7 @@
     /// <summary>Names the navigation landmark. Defaults to the localized "Breadcrumb".</summary>
     [Parameter] public string? AriaLabel { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public BreadcrumbsClasses? Classes { get; set; }
 
     internal void AddCrumb(EBreadcrumb crumb) => _crumbs.Add(crumb);

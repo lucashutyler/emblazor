@@ -27,8 +27,10 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
     /// <summary>The field's value. Use <c>@bind-Value</c> inside a form so the field can find its property.</summary>
     [Parameter] public TValue? Value { get; set; }
 
+    /// <summary>Set by <c>@bind-Value</c>.</summary>
     [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
 
+    /// <summary>Set by <c>@bind-Value</c>. It names the field, for its label and validation.</summary>
     [Parameter] public Expression<Func<TValue>>? ValueExpression { get; set; }
 
     /// <summary>The input's name. Defaults to the bound expression, e.g. <c>Input.Email</c>.</summary>
@@ -37,6 +39,7 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
     /// <summary>Defaults to the property's [Display(Name)] or [DisplayName], else its name split into words.</summary>
     [Parameter] public string? Label { get; set; }
 
+    /// <summary>Help text shown under the field.</summary>
     [Parameter] public string? Hint { get; set; }
 
     /// <summary>
@@ -45,6 +48,7 @@ public abstract partial class EmblazorFieldBase<TValue> : EmblazorComponentBase,
     /// </summary>
     [Parameter] public bool? Required { get; set; }
 
+    /// <summary>Disables the field, which also keeps it from saving.</summary>
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>

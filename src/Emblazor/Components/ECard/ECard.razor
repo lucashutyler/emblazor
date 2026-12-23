@@ -35,6 +35,7 @@
     /// <summary>The card's heading. With <see cref="Href"/> it's also the link text.</summary>
     [Parameter] public string? Title { get; set; }
 
+    /// <summary>A line of supporting text under the title.</summary>
     [Parameter] public string? Description { get; set; }
 
     /// <summary>The level of the title's heading, 1 to 6, to fit the outline of the page around the card.</summary>
@@ -58,6 +59,7 @@
     /// </summary>
     [Parameter] public string? Href { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public CardClasses? Classes { get; set; }
 
     private RenderFragment Heading => builder =>

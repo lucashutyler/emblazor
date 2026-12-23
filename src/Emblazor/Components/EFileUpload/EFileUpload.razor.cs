@@ -39,6 +39,7 @@ public partial class EFileUpload<TValue>
     /// </summary>
     [Parameter] public EventCallback<FileUpload> OnUpload { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public FileUploadClasses? Classes { get; set; }
 
     private protected override string ComponentName => "EFileUpload";

@@ -59,6 +59,7 @@
     /// <summary>The page content, rendered in <c>&lt;main&gt;</c>.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Content at the end of the sidebar.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
 
     /// <summary>
@@ -70,6 +71,7 @@
     /// <summary>Keeps the header at the top of the window while the page scrolls.</summary>
     [Parameter] public bool Sticky { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public AppShellClasses? Classes { get; set; }
 
     /// <summary>The page's own URL, because a bare fragment would resolve against the base href to another page.</summary>

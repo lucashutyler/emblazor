@@ -60,6 +60,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     /// <summary>Runs when someone clicks an <see cref="ERowAction{TItem}"/>.</summary>
     [Parameter] public EventCallback<RowAction<TItem>> OnRowAction { get; set; }
 
+    /// <summary>Whether rows can be selected, one at a time or several.</summary>
     [Parameter] public ESelectionMode SelectionMode { get; set; }
 
     /// <summary>Runs with every selected key whenever the selection changes.</summary>
@@ -80,8 +81,10 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     /// <summary>Adds a menu for showing and hiding columns. Choices are remembered in the browser.</summary>
     [Parameter] public bool ColumnPicker { get; set; }
 
+    /// <summary>Shown when there are no rows.</summary>
     [Parameter] public RenderFragment? EmptyContent { get; set; }
 
+    /// <summary>Shown when loading the rows fails.</summary>
     [Parameter] public RenderFragment? ErrorContent { get; set; }
 
     /// <summary>Shown while <see cref="Items"/> is null, as during streaming rendering. Defaults to the Loading string.</summary>
@@ -102,6 +105,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     /// <summary>Extra classes for a row.</summary>
     [Parameter] public Func<TItem, string?>? RowClass { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public GridClasses? Classes { get; set; }
 
     [CascadingParameter] private HttpContext? HttpContext { get; set; }

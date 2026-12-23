@@ -40,6 +40,7 @@
     /// <summary>Shows the remove button but doesn't let anyone use it. The server refuses a removal too.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Classes added to the theme's for this instance.</summary>
     [Parameter] public ChipClasses? Classes { get; set; }
 
     private bool HasServerRemove => OnRemove.HasDelegate;
