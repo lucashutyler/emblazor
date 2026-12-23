@@ -1,7 +1,5 @@
 @page "/components/tree-view"
 @attribute [Demo("Tree view", DemoCategory.Data, Description = "Nested lists that open without JavaScript, with arrow-key navigation, typeahead, selection, and children loaded from the server on demand.")]
-@inject PeopleStore People
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Basic" Description="Branches are details elements, so they open and close without JavaScript. With it, focus the tree and use the arrow keys, Home, End, or type a name." Snippet="basic">
@@ -43,33 +41,3 @@
 
     <DemoApi For="typeof(ETreeView<object>)" />
 </DemoPage>
-
-@code {
-    private IReadOnlyList<OrgNode> _chart = [];
-    private IReadOnlyList<OrgNode> _departments = [];
-
-    protected override void OnInitialized()
-    {
-        _chart = OrgNode.Chart(People.Query());
-        _departments = Enum.GetValues<Department>().Select(d => OrgNode.ForDepartment(d)).ToList();
-    }
-
-    private ValueTask<IEnumerable<OrgNode>> LoadPeople(ETreeChildrenRequest request) =>
-        ValueTask.FromResult(OrgNode.PeopleIn(People, request.Key));
-
-    private void SelectionChanged(TreeSelection selection) =>
-        Toasts.Info(selection.Keys.Count == 1 ? "1 node selected." : $"{selection.Keys.Count} nodes selected.");
-
-    private void OwnerChanged(TreeSelection selection)
-    {
-        if (selection.Keys is [string id] && id.StartsWith("person:", StringComparison.Ordinal)
-            && int.TryParse(id["person:".Length..], out var personId) && People.Find(personId) is { } person)
-        {
-            Toasts.Success($"{person.Name} owns the project now.");
-        }
-        else
-        {
-            Toasts.Warning("Pick a person rather than a department.");
-        }
-    }
-}

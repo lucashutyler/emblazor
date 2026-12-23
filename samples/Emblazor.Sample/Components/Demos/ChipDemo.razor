@@ -1,6 +1,5 @@
 @page "/components/chip"
 @attribute [Demo("Chip", DemoCategory.Data, Description = "Compact tags that can be removed in the browser only or through a server OnRemove action.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Static" Snippet="static">
@@ -38,9 +37,3 @@
 
     <DemoApi For="typeof(EChip)" />
 </DemoPage>
-
-@code {
-    private void Remove(Department department) => Toasts.Info($"Removed {department}.");
-
-    private static void RemoveLocked() => throw new InvalidOperationException("This tag is locked.");
-}

@@ -11,9 +11,19 @@
     </div>
     @if (Code is not null)
     {
-        <details class="demo-section__code">
+        <details class="demo-section__code" open="@Navigation.Uri.Contains($"{SourceTabs}.tab=")">
             <summary>Code</summary>
-            <pre><code>@Code</code></pre>
+            <ETabs Name="@SourceTabs" AriaLabel="@($"Source of {Title}")">
+                <ETab Title="@($"{RouteData!.PageType.Name}.razor")" Name="razor">
+                    <DemoCode Text="@Code" />
+                </ETab>
+                @if (DemoSource.CodeBehind(RouteData.PageType) is { } codeBehind)
+                {
+                    <ETab Title="@($"{RouteData.PageType.Name}.razor.cs")" Name="cs">
+                        <DemoCode Text="@codeBehind" />
+                    </ETab>
+                }
+            </ETabs>
         </details>
     }
 </section>
@@ -27,12 +37,17 @@
 
     [Parameter] public string? Description { get; set; }
 
-    /// <summary>The name of a <c>@* snippet:name *@</c> block in this page's source to show under the preview.</summary>
+    /// <summary>
+    /// The name of a <c>@* snippet:name *@</c> block in this page's source to show under the preview, next to the
+    /// page's code-behind.
+    /// </summary>
     [Parameter] public string? Snippet { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private string Anchor => System.Text.RegularExpressions.Regex.Replace(Title.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+
+    private string SourceTabs => $"source-{Anchor}";
 
     private string? Code => Snippet is null || RouteData is null ? null : DemoSource.Snippet(RouteData.PageType, Snippet);
 }

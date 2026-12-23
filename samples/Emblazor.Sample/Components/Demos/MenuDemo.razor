@@ -1,7 +1,5 @@
 @page "/components/menu"
 @attribute [Demo("Menu", DemoCategory.Overlays, Description = "A dropdown menu of links and server actions on the Popover API, with full keyboard support. Without JavaScript it still opens, and its items are plain links and form posts.")]
-@inject EmblazorToasts Toasts
-@inject PeopleStore People
 
 <DemoPage>
     <DemoSection Title="Links" Description="Items with an Href are links. Labels and dividers group them." Snippet="links">
@@ -73,19 +71,3 @@
     <DemoApi For="typeof(EMenuLabel)" />
     <DemoApi For="typeof(EMenuDivider)" />
 </DemoPage>
-
-@code {
-    private async Task Publish()
-    {
-        await Task.Delay(400);
-        Toasts.Success("Published.");
-    }
-
-    private void Duplicate() => Toasts.Info("Duplicated.");
-
-    private void Lock() => Toasts.Warning("Locked.");
-
-    private void Delete() => Toasts.Success("Deleted.", "Done");
-
-    private void Email(int id) => Toasts.Success($"Sent a welcome email to {People.Find(id)?.Name ?? "nobody"}.");
-}

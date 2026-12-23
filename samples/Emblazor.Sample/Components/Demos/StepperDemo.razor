@@ -1,7 +1,5 @@
 @page "/components/stepper"
 @attribute [Demo("Stepper", DemoCategory.Navigation, Description = "A step indicator for multi-step flows. The current step lives in the URL, so Back and Next are links and the browser's back button works.")]
-@inject NavigationManager Navigation
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Wizard" Description="Linear steppers only link to steps already passed. Finish goes to FinishHref." Snippet="wizard">
@@ -69,59 +67,3 @@
     <DemoApi For="typeof(EStepper)" />
     <DemoApi For="typeof(EStep)" />
 </DemoPage>
-
-@code {
-    private readonly HireData _hire = new();
-    private readonly ConfirmInput _confirm = new();
-
-    private void Finish(FormSubmission submission)
-    {
-        var (profile, role) = (_hire.Profile, _hire.Role);
-        if (!IsValid(profile) || !IsValid(role))
-        {
-            submission.AddError("Some earlier answers are missing or invalid. Go back and check them.");
-            return;
-        }
-
-        Toasts.Success($"{profile.Name} joins {role.Team} as {role.Title}.", "Welcome aboard");
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
-        {
-            ["hire.step"] = null,
-            ["hire.data"] = null,
-        }));
-    }
-
-    private static bool IsValid(object input) =>
-        Validator.TryValidateObject(input, new ValidationContext(input), null, validateAllProperties: true);
-
-    private sealed class HireData
-    {
-        public ProfileInput Profile { get; set; } = new();
-
-        public RoleInput Role { get; set; } = new();
-    }
-
-    private sealed class ProfileInput
-    {
-        [Required, StringLength(60, MinimumLength = 2), Display(Name = "Full name")]
-        public string? Name { get; set; }
-
-        [Required, EmailAddress, Display(Name = "Email")]
-        public string? Email { get; set; }
-    }
-
-    private sealed class RoleInput
-    {
-        [Required, StringLength(60, MinimumLength = 2), Display(Name = "Job title")]
-        public string? Title { get; set; }
-
-        [Required, StringLength(40), Display(Name = "Team")]
-        public string? Team { get; set; }
-    }
-
-    private sealed class ConfirmInput
-    {
-        [StringLength(200), Display(Name = "Anything we should know?")]
-        public string? Note { get; set; }
-    }
-}

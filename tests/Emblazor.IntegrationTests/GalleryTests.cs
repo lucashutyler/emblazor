@@ -137,8 +137,34 @@ public sealed class GalleryTests(SampleApp app)
         var html = WebUtility.HtmlDecode(await session.GetAsync("/components/grid"));
 
         Assert.Contains("<EGrid TItem=\"Person\" Name=\"client\"", html);
-        Assert.Contains("OnRowUpdated", html);
+        Assert.Contains(">GridDemo.razor</a>", html);
+        Assert.Contains(">GridDemo.razor.cs</a>", html);
+        Assert.Contains("private Task SaveAsync(RowUpdate<Person> update)", html);
         Assert.DoesNotContain("@* snippet:", html);
+    }
+
+    [Fact]
+    public async Task Every_demo_shows_its_source_with_its_code_behind_and_no_code_block()
+    {
+        var session = app.Open();
+
+        foreach (var entry in DemoCatalog.All)
+        {
+            var html = await session.GetAsync(entry.Route);
+            var sections = Regex.Count(html, "<section class=\"demo-section\" id=");
+            Assert.NotEqual(0, sections);
+            Assert.True(sections == Regex.Count(html, "<details class=\"demo-section__code\""), $"{entry.Route}: a demo shows no source");
+
+            var source = EmbeddedSource(entry.Page.Name + ".razor");
+            Assert.DoesNotContain("@code", source);
+            Assert.DoesNotContain("@inject", source);
+        }
+    }
+
+    private static string EmbeddedSource(string fileName)
+    {
+        using var reader = new StreamReader(typeof(DemoCatalog).Assembly.GetManifestResourceStream($"demo:{fileName}")!);
+        return reader.ReadToEnd();
     }
 
     [Fact]

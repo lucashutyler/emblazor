@@ -1,6 +1,5 @@
 @page "/components/text-field"
 @attribute [Demo("Text field", DemoCategory.Forms, Order = 1, Description = "Labelled text inputs and textareas with hints, adornments and validation. Outside a form, OnChange saves each change on the server.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Types" Snippet="types">
@@ -44,21 +43,3 @@
 
     <DemoApi For="typeof(ETextField)" />
 </DemoPage>
-
-@code {
-    private static string? Saved;
-
-    private string Nickname => Saved ?? "blazer";
-
-    private void SaveNickname(ValueChange<string?> change)
-    {
-        if (change.Value is not { Length: >= 3 } value)
-        {
-            change.Reject("Use at least three characters.");
-            return;
-        }
-
-        Saved = value;
-        Toasts.Success($"Nickname saved as {value}.");
-    }
-}

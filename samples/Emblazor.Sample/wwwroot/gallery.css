@@ -514,6 +514,34 @@ html.dark[data-gallery-theme="tailwind"] {
     color: var(--g-fg);
 }
 
+.demo-section__code [data-e-tab-list] {
+    padding: 0 1rem;
+}
+
+.demo-code {
+    position: relative;
+}
+
+.demo-code__copy {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--g-border);
+    border-radius: 0.375rem;
+    background: var(--g-surface);
+    color: var(--g-fg);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+@media (scripting: none) {
+    .demo-code__copy {
+        display: none;
+    }
+}
+
 .demo-section__code pre {
     margin: 0;
     padding: 1rem 1.25rem 1.25rem;

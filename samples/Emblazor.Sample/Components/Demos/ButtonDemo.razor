@@ -1,6 +1,5 @@
 @page "/components/button"
 @attribute [Demo("Button", DemoCategory.Actions, Description = "Buttons and links that run server actions, confirm first, open dialogs, and still work without JavaScript.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Variants" Snippet="variants">
@@ -41,15 +40,3 @@
 
     <DemoApi For="typeof(EButton)" />
 </DemoPage>
-
-@code {
-    private async Task Greet()
-    {
-        await Task.Delay(400);
-        Toasts.Success("Hello from the server.");
-    }
-
-    private void Purge() => Toasts.Warning("Cache purged.", "Done");
-
-    private void Fail() => throw new InvalidOperationException("Something broke on purpose.");
-}

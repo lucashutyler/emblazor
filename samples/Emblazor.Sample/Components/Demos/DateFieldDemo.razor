@@ -1,6 +1,5 @@
 @page "/components/date-and-time-fields"
 @attribute [Demo("Date and time fields", DemoCategory.Forms, Description = "EDateField, EDateTimeField and ETimeField use the browser's own pickers and post ISO values, which the server binds and validates.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="In a form" Description="Dates bind to DateOnly, DateTime or DateTimeOffset; times to TimeOnly or TimeSpan. [Range] and [Required] become native constraints." Snippet="form">
@@ -41,29 +40,3 @@
     <DemoApi For="typeof(EDateTimeField<DateTime>)" />
     <DemoApi For="typeof(ETimeField<TimeOnly>)" />
 </DemoPage>
-
-@code {
-    private TripInput Trip { get; } = new();
-
-    private void Book(FormSubmission submission) =>
-        Toasts.Success($"Booked from {Trip.CheckIn:d}, arriving {Trip.Arrival:g}, wake-up at {Trip.WakeUp:t}.");
-
-    private void SaveDue(ValueChange<DateOnly> change) => Toasts.Success($"Due {change.Value:D}.");
-
-    private void SavePublish(ValueChange<DateTimeOffset?> change) =>
-        Toasts.Success(change.Value is { } at ? $"Publishing {at:f}." : "Publishing unscheduled.");
-
-    private void SaveQuiet(ValueChange<TimeSpan> change) => Toasts.Success($"Quiet from {change.Value:hh\\:mm}.");
-
-    public sealed class TripInput
-    {
-        [Required, Range(typeof(DateOnly), "2026-01-01", "2027-12-31"), Display(Name = "Check-in")]
-        public DateOnly? CheckIn { get; set; }
-
-        [Display(Name = "Arrival")]
-        public DateTime? Arrival { get; set; }
-
-        [Display(Name = "Wake-up call")]
-        public TimeOnly WakeUp { get; set; } = new(7, 30);
-    }
-}

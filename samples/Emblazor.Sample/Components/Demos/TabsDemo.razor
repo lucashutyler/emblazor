@@ -1,6 +1,5 @@
 @page "/components/tabs"
 @attribute [Demo("Tabs", DemoCategory.Navigation, Description = "Accessible tabs that are links first: each tab points at ?tab=name and the server shows its panel. With JavaScript, switching is instant and the URL follows along.")]
-@inject EmblazorToasts Toasts
 
 <DemoPage>
     <DemoSection Title="Tabs" Snippet="tabs"
@@ -45,7 +44,3 @@
     <DemoApi For="typeof(ETabs)" />
     <DemoApi For="typeof(ETab)" />
 </DemoPage>
-
-@code {
-    private void RefreshActivity() => Toasts.Success("Activity refreshed on the server.");
-}

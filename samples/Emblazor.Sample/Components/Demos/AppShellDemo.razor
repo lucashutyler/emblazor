@@ -9,16 +9,13 @@
             <iframe src="/components/app-shell/preview" title="App shell preview" loading="lazy"
                     style="display: block; width: 100%; height: 34rem; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 0.75rem;"></iframe>
         </DemoSection>
+
+        <DemoSection Title="On a phone" Snippet="shell" Description="Below 48rem the sidebar becomes a modal drawer, opened by the menu button with invoker commands. Escape, the backdrop, the close button and following a link close it, and the drawer is closed again after enhanced navigation.">
+            <iframe src="/components/app-shell/preview/inbox" title="App shell preview, phone sized" loading="lazy"
+                    style="display: block; width: 375px; max-width: 100%; height: 40rem; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 1.5rem;"></iframe>
+        </DemoSection>
     </CascadingValue>
 
-    <DemoSection Title="On a phone" Description="Below 48rem the sidebar becomes a modal drawer, opened by the menu button with invoker commands. Escape, the backdrop, the close button and following a link close it, and the drawer is closed again after enhanced navigation.">
-        <iframe src="/components/app-shell/preview/inbox" title="App shell preview, phone sized" loading="lazy"
-                style="display: block; width: 375px; max-width: 100%; height: 40rem; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 1.5rem;"></iframe>
-    </DemoSection>
 
     <DemoApi For="typeof(EAppShell)" />
 </DemoPage>
-
-@code {
-    private static readonly RouteData PreviewSource = new(typeof(AppShellPreview), new Dictionary<string, object?>());
-}

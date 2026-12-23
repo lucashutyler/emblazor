@@ -1,7 +1,5 @@
 @page "/components/select"
 @attribute [Demo("Select", DemoCategory.Forms, Description = "A native select. Enums list their values on their own; anything else lists EOption children. Only offered values bind, whatever is posted.")]
-@inject EmblazorToasts Toasts
-@inject PeopleStore People
 
 <DemoPage>
     <DemoSection Title="In a form" Description="An enum needs no options; its [Display] names are the labels. Data becomes options with a loop. A placeholder adds an empty first choice. Razor reads a bare Value as code, so string values are written as Value=&quot;@@(&quot;air&quot;)&quot;." Snippet="form">
@@ -48,36 +46,3 @@
     <DemoApi For="typeof(ESelect<string>)" />
     <DemoApi For="typeof(EOption<string>)" />
 </DemoPage>
-
-@code {
-    private AssignmentInput Assignment { get; } = new();
-
-    private void Assign(FormSubmission submission)
-    {
-        var manager = Assignment.ManagerId is { } id ? People.Find(id)?.Name : null;
-        Toasts.Success($"{Assignment.Department}, managed by {manager ?? "nobody"}, with the {Assignment.Laptop} laptop.");
-    }
-
-    private void SaveTeam(ValueChange<Department> change)
-    {
-        if (change.Value == Department.PeopleOps)
-        {
-            change.Reject("People Ops isn't hiring right now.");
-            return;
-        }
-
-        Toasts.Success($"Moved to {change.Value}.");
-    }
-
-    public sealed class AssignmentInput
-    {
-        [Display(Name = "Department")]
-        public Department Department { get; set; } = Department.Engineering;
-
-        [Display(Name = "Manager")]
-        public int? ManagerId { get; set; }
-
-        [Required(ErrorMessage = "Choose a laptop."), Display(Name = "Laptop")]
-        public string? Laptop { get; set; }
-    }
-}
