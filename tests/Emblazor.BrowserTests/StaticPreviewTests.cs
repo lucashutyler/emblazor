@@ -111,4 +111,56 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
         await Assertions.Expect(page.Locator("[data-e-toast]")).ToHaveCountAsync(0);
         Assert.Empty(server.ErrorsOn(page));
     }
+
+    /// <summary>Answers as a static host does, with the one page it has for a path, whatever the query string says.</summary>
+    private static Task IgnoreQueryStringsAsync(IPage page) => page.RouteAsync(url => new Uri(url).Query.Length > 0, async route =>
+    {
+        var url = new UriBuilder(route.Request.Url) { Query = "" };
+        await route.FulfillAsync(new() { Response = await route.FetchAsync(new() { Url = url.ToString() }) });
+    });
+
+    [Fact(Skip = DemoRoutes.Issue + "134")]
+    public async Task The_dialog_that_only_its_buttons_close_can_be_closed()
+    {
+        var page = await server.OpenAsync("/components/dialog");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Publish release" }).ClickAsync();
+        var dialog = page.Locator("dialog#edialog-publish");
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Not yet" }).ClickAsync();
+
+        await Assertions.Expect(dialog).ToBeHiddenAsync();
+    }
+
+    [Fact(Skip = DemoRoutes.Issue + "135")]
+    public async Task Reloading_with_the_dialog_open_shows_the_dialog_or_says_it_needs_a_server()
+    {
+        var page = await server.OpenAsync("/components/dialog");
+        await IgnoreQueryStringsAsync(page);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Reload with the dialog open" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("dialog#edialog-welcome[open]").Or(page.Locator("[data-e-toast]", new() { HasText = NeedsServer }))).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [InlineData("/components/stepper", "#free-navigation", "Next")]
+    [InlineData("/components/grid", "#server-paging", "Next")]
+    [InlineData("/components/grid", "#server-paging", "Department")]
+    [InlineData("/components/pagination", "#window-and-query-key", "Next", Skip = DemoRoutes.Issue + "136")]
+    [InlineData("/components/grid", "#row-actions-and-selection", "Profile", Skip = DemoRoutes.Issue + "136")]
+    public async Task A_link_that_changes_the_query_string_changes_the_page_or_says_it_needs_a_server(string route, string section, string link)
+    {
+        var page = await server.OpenAsync(route);
+        await IgnoreQueryStringsAsync(page);
+        var demo = page.Locator($"{section} .demo-section__preview");
+        var before = await demo.InnerTextAsync();
+
+        await demo.GetByRole(AriaRole.Link, new() { Name = link }).First.ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.EvaluateAsync("() => globalThis.__emblazor?.ready()");
+
+        var toasts = await page.Locator("[data-e-toast]", new() { HasText = NeedsServer }).CountAsync();
+        Assert.True(toasts > 0 || await demo.InnerTextAsync() != before, $"Nothing happened; the page is now at {page.Url}.");
+    }
 }
