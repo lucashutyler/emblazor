@@ -18,8 +18,6 @@ public sealed class ThemeAccessibilityScanTests(SampleServer server)
 
     private static bool IsKnown(string rule, string target) => rule switch
     {
-        // A selectable branch keeps its checkbox inside <summary>, so that the tree works without JavaScript.
-        "nested-interactive" => target.Contains("summary"),
         // A grid has no name of its own to tell its pager apart from another grid's.
         // The app shell demo frames the same app twice, at two sizes.
         "landmark-unique" => target.Contains("data-e-footer") || target.Contains("iframe"),

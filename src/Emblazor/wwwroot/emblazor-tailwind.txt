@@ -59,6 +59,7 @@
 [[open]>summary>&]:rotate-0
 [[open]>summary>&]:rotate-180
 [[open]>summary>&]:rotate-90
+[input~*_&]:ms-6
 absolute
 accent-blue-600
 accent-primary
@@ -752,6 +753,8 @@ sm:text-start
 sm:w-auto
 space-y-1
 start-0.5
+start-7.5
+start-8
 start-px
 starting:open:-translate-x-full
 stroke-2
@@ -803,7 +806,9 @@ text-zinc-700
 text-zinc-800
 text-zinc-900
 top-0.5
+top-1.5
 top-1/2
+top-2
 top-4
 tracking-tight
 transition-[color,background-color]

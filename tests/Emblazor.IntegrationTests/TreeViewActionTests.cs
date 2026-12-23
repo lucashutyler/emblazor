@@ -120,7 +120,7 @@ public sealed class TreeViewActionTests(SampleApp app)
 
         var html = WebUtility.HtmlDecode(await session.GetAsync("/probe/tree?org.open=dept:Support"));
 
-        var support = Regex.Match(html, "<li [^>]*data-e-key=\"dept:Support\"[^>]*>\\s*<details[^>]*>").Value;
+        var support = Regex.Match(html, "<li [^>]*data-e-key=\"dept:Support\"[^>]*>\\s*(?:<input[^>]*>\\s*)?<details[^>]*>").Value;
         Assert.Contains(" open", support);
         Assert.All(NamesIn(Department.Support), name => Assert.Contains(name, html));
         Assert.Contains("?org.open=dept:Support&org.open=dept:Sales", Uri.UnescapeDataString(html));

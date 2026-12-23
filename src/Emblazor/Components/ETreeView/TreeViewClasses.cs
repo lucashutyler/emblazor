@@ -25,6 +25,10 @@ public sealed record TreeViewClasses
 
     public string? Label { get; init; }
 
+    /// <summary>
+    /// The selection checkbox or radio button. It sits beside <see cref="Row"/>, not in it, so a theme positions it
+    /// over the space in front of the label.
+    /// </summary>
     public string? Checkbox { get; init; }
 
     /// <summary>Stands in for the children of a node that hasn't loaded them yet.</summary>
@@ -69,12 +73,12 @@ public sealed record TreeViewClasses
     {
         Root = "text-sm text-zinc-900 dark:text-zinc-100",
         Group = "ps-4",
-        Item = "focus-visible:outline-hidden",
+        Item = "relative focus-visible:outline-hidden",
         Branch = "",
         Row = "flex cursor-pointer select-none items-center gap-1.5 rounded-md px-2 py-1 focus-visible:outline-hidden hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-blue-600 data-[focus-visible]:outline-2 data-[focus-visible]:-outline-offset-2 data-[focus-visible]:outline-blue-600 data-[selected]:bg-blue-50 data-[selected]:text-blue-900 dark:hover:bg-zinc-800 dark:data-[selected]:bg-blue-950/50 dark:data-[selected]:text-blue-100",
         Chevron = "inline-flex size-4 shrink-0 items-center justify-center text-xs text-zinc-500 transition-transform [[open]>summary>&]:rotate-90 rtl:-scale-x-100 rtl:[[open]>summary>&]:-rotate-90 dark:text-zinc-400",
-        Label = "flex min-w-0 flex-1 items-center gap-2",
-        Checkbox = "size-4 rounded border-zinc-300 accent-blue-600",
+        Label = "flex min-w-0 flex-1 items-center gap-2 [input~*_&]:ms-6",
+        Checkbox = "absolute start-7.5 top-1.5 size-4 rounded border-zinc-300 accent-blue-600",
         Placeholder = "px-2 py-1 text-zinc-500 dark:text-zinc-400",
         LoadLink = "text-blue-600 underline-offset-4 hover:underline dark:text-blue-400",
         SaveButton = "mt-2",
@@ -84,12 +88,12 @@ public sealed record TreeViewClasses
     {
         Root = "text-sm",
         Group = "ms-3.5 border-s ps-2",
-        Item = "focus-visible:outline-hidden",
+        Item = "relative focus-visible:outline-hidden",
         Branch = "",
         Row = "flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 focus-visible:outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[focus-visible]:ring-[3px] data-[focus-visible]:ring-ring/50 data-[selected]:bg-accent data-[selected]:font-medium data-[selected]:text-accent-foreground",
         Chevron = "inline-flex size-4 shrink-0 items-center justify-center text-xs text-muted-foreground transition-transform [[open]>summary>&]:rotate-90 rtl:-scale-x-100 rtl:[[open]>summary>&]:-rotate-90",
-        Label = "flex min-w-0 flex-1 items-center gap-2",
-        Checkbox = "size-4 shrink-0 rounded-[4px] border border-input accent-primary",
+        Label = "flex min-w-0 flex-1 items-center gap-2 [input~*_&]:ms-6",
+        Checkbox = "absolute start-8 top-2 size-4 shrink-0 rounded-[4px] border border-input accent-primary",
         Placeholder = "px-2 py-1.5 text-muted-foreground",
         LoadLink = "text-primary underline-offset-4 hover:underline",
         SaveButton = "mt-2",

@@ -116,6 +116,8 @@ public sealed class TreeViewTests : EmblazorTestContext
         Assert.Equal("11", input.GetAttribute("value"));
         Assert.True(input.HasAttribute("checked"));
         Assert.Equal("etree-form", input.GetAttribute("form"));
+        Assert.Null(input.Closest("summary"));
+        Assert.Equal(input.Id, Item(tree, 11).QuerySelector("label[data-e-label]")!.GetAttribute("for"));
         Assert.NotNull(tree.Find("form#etree-form"));
         Assert.Contains("Save selection", tree.Markup);
     }

@@ -1,4 +1,5 @@
 @namespace Emblazor
+@using System.Text
 @typeparam TItem
 @inherits EmblazorComponentBase
 
@@ -44,11 +45,17 @@ else
         var expanded = branch && !lazy && ((key is not null && _loaded.ContainsKey(key)) || (IsExpanded?.Invoke(item) ?? false));
         var selected = HasSelection && (IsSelected?.Invoke(item) ?? false);
         <li class="@Slot(theme.Item, Classes?.Item)" data-e-node data-e-level="@level" data-e-key="@key" data-e-lazy="@lazy">
+            @if (HasSelection)
+            {
+                @* Beside the row, not in it: a summary is a control, and a control can't hold another. *@
+                <input type="@(SelectionMode == ESelectionMode.Multiple ? "checkbox" : "radio")" id="@SelectId(key!)" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
+                       form="@ActionFormId" name="e.selected" value="@key" checked="@selected" data-e-select />
+            }
             @if (branch)
             {
                 <details class="@Slot(theme.Branch, Classes?.Branch)" open="@expanded">
                     <summary class="@Slot(theme.Row, Classes?.Row)" data-e-row data-selected="@selected">
-                        @{ RenderLabel(__builder, item, key, selected, isBranch: true); }
+                        @{ RenderLabel(__builder, item, key, isBranch: true); }
                     </summary>
                     @if (lazy)
                     {
@@ -67,7 +74,7 @@ else
             else
             {
                 <div class="@Slot(theme.Row, Classes?.Row)" data-e-row data-selected="@selected">
-                    @{ RenderLabel(__builder, item, key, selected, isBranch: false); }
+                    @{ RenderLabel(__builder, item, key, isBranch: false); }
                 </div>
             }
         </li>
@@ -83,7 +90,7 @@ else
         </ul>
     }
 
-    private void RenderLabel(RenderTreeBuilder __builder, TItem item, string? key, bool selected, bool isBranch)
+    private void RenderLabel(RenderTreeBuilder __builder, TItem item, string? key, bool isBranch)
     {
         var theme = Theme.TreeView;
         <span class="@Slot(theme.Chevron, Classes?.Chevron)" aria-hidden="true" data-e-toggle>
@@ -96,17 +103,16 @@ else
         </span>
         @if (HasSelection)
         {
-            <label class="@Slot(theme.Label, Classes?.Label)" data-e-label>
-                <input type="@(SelectionMode == ESelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
-                       form="@ActionFormId" name="e.selected" value="@key" checked="@selected" data-e-select />
-                @NodeContent(item, key)
-            </label>
+            <label class="@Slot(theme.Label, Classes?.Label)" for="@SelectId(key!)" data-e-label>@NodeContent(item, key)</label>
         }
         else
         {
             <span class="@Slot(theme.Label, Classes?.Label)" data-e-label>@NodeContent(item, key)</span>
         }
     }
+
+    // Keys may hold characters an id may not.
+    private string SelectId(string key) => $"{FormName}-select-{Convert.ToHexString(Encoding.UTF8.GetBytes(key))}";
 
     private RenderFragment NodeContent(TItem item, string? key)
     {

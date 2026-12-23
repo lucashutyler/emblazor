@@ -2095,6 +2095,21 @@ th[aria-sort] .e-grid__sort-icon {
     cursor: inherit;
 }
 
+/* The checkbox is beside the row, laid over the space between the chevron and the label. */
+.e-tree__item {
+    position: relative;
+}
+
+.e-tree__item > [data-e-select] {
+    position: absolute;
+    top: 0.375rem;
+    inset-inline-start: 1.875rem;
+}
+
+.e-tree__item > [data-e-select] ~ * .e-tree__label {
+    margin-inline-start: 1.5rem;
+}
+
 .e-tree__placeholder {
     padding-block: 0.25rem;
     padding-inline: 1.875rem 0.5rem;

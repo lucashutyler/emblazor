@@ -21,7 +21,7 @@ export function init(tree) {
     const items = scope => [...scope.querySelectorAll('[role="treeitem"]')];
     const branchOf = item => item.querySelector(':scope > details');
     const rowOf = item => item.querySelector(':scope > [data-e-row], :scope > details > [data-e-row]');
-    const inputOf = item => rowOf(item)?.querySelector('[data-e-select]');
+    const inputOf = item => item.querySelector(':scope > [data-e-select]');
     const parentOf = item => {
         const parent = item.parentElement.closest('[role="treeitem"]');
         return parent && tree.contains(parent) ? parent : null;

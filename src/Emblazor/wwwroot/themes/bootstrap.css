@@ -471,6 +471,20 @@ progress.e-bs-meter:indeterminate::-moz-progress-bar {
     outline-offset: -2px;
 }
 
+.e-bs-tree li {
+    position: relative;
+}
+
+.e-bs-tree li > [data-e-select] {
+    position: absolute;
+    top: 0.5rem;
+    inset-inline-start: 2rem;
+}
+
+.e-bs-tree li > [data-e-select] ~ * [data-e-label] {
+    margin-inline-start: 1.5rem;
+}
+
 .e-bs-tree__toggle {
     display: inline-flex;
     justify-content: center;
