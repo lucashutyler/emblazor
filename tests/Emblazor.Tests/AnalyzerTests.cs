@@ -11,6 +11,22 @@ namespace Emblazor.Tests;
 /// <summary>The analyzers run on what the Razor compiler generated for the components in Fixtures/Analyzers.</summary>
 public sealed class AnalyzerTests
 {
+    [Theory]
+    [InlineData(typeof(StateAcrossRequestsAnalyzer))]
+    [InlineData(typeof(RenderModeAnalyzer))]
+    public void Each_rules_help_link_is_its_own_page_in_the_repository(Type analyzer)
+    {
+        var rule = Assert.Single(((DiagnosticAnalyzer)Activator.CreateInstance(analyzer)!).SupportedDiagnostics);
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder.FullName, "Emblazor.slnx")))
+        {
+            folder = folder.Parent!;
+        }
+
+        Assert.EndsWith($"/blob/main/docs/analyzers/{rule.Id}.md", rule.HelpLinkUri);
+        Assert.Contains(rule.Id, File.ReadAllText(Path.Combine(folder.FullName, "docs", "analyzers", $"{rule.Id}.md")));
+    }
+
     [Fact]
     public async Task The_readme_handler_that_reads_an_earlier_requests_state_is_reported_at_its_razor_line()
     {

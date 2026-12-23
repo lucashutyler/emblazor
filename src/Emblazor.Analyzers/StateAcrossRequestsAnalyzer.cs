@@ -27,7 +27,7 @@ public sealed class StateAcrossRequestsAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Emblazor runs every handler on a new request with a newly constructed component. Fields assigned or collections changed by other handlers, or after rendering, are not there when the handler runs.",
-        helpLinkUri: "https://github.com/lucashutyler/emblazor#the-one-rule-consumers-need-to-know");
+        helpLinkUri: "https://github.com/lucashutyler/emblazor/blob/main/docs/analyzers/EMB0001.md");
 
     private static readonly ImmutableHashSet<string> PerRequestMethods = ImmutableHashSet.Create(
         "OnInitialized", "OnInitializedAsync", "OnParametersSet", "OnParametersSetAsync", "SetParametersAsync");

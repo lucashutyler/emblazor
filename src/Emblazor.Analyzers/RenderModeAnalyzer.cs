@@ -24,7 +24,7 @@ public sealed class RenderModeAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Emblazor handles every interaction as an HTTP POST to a statically rendered page. In an interactive render mode the component renders, then fails when it's used.",
-        helpLinkUri: "https://github.com/lucashutyler/emblazor#requirements");
+        helpLinkUri: "https://github.com/lucashutyler/emblazor/blob/main/docs/analyzers/EMB0002.md");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

@@ -84,7 +84,9 @@ builder.Services.AddEmblazor();
 @using Emblazor
 ```
 
-That's it. Scripts and styles load automatically the first time an Emblazor component renders on a page.
+That's it. Scripts and styles load automatically the first time an Emblazor component renders on a page. The
+[documentation](https://github.com/lucashutyler/emblazor/blob/main/docs/README.md) has a longer getting-started
+guide and a reference for every component.
 
 A form looks like any Blazor form. Validation attributes become native browser validation, the server validates
 again, and your handler can add its own errors:
@@ -112,6 +114,9 @@ again, and your handler can add its own errors:
     }
 }
 ```
+
+`toasts` is an injected [`EmblazorToasts`](https://github.com/lucashutyler/emblazor/blob/main/docs/toasts.md), which
+shows a notification from any handler.
 
 > **Generic components and method-group handlers.** Razor can't infer a generic component's type through a
 > method group such as `OnRowUpdated="SaveAsync"`, so set it explicitly: `<EGrid TItem="Person" ...>`.
@@ -183,8 +188,8 @@ Bundled Roslyn analyzers report the mistakes that would otherwise only show when
 
 | Rule | Warns when | Doesn't see |
 |---|---|---|
-| **EMB0001** | A handler or data provider reads state that its request doesn't rebuild, like `selectedPerson` above: a field or property that another handler assigns, a collection that another handler adds to or removes from, or a counter the handler increments. It follows the methods and properties the handler calls, including inherited ones. | State touched directly by a lambda in markup (`OnClick="@(() => count++)"`), base classes from other projects, and state reached through another object (`model.Tags.Add(...)`). Anything `OnInitialized` or `OnParametersSet` sets counts as rebuilt. |
-| **EMB0002** | A component with `@rendermode` hands Emblazor a handler or data provider. Server actions need static SSR. | A render mode set by a parent, or for the whole app in `App.razor`. |
+| [**EMB0001**](https://github.com/lucashutyler/emblazor/blob/main/docs/analyzers/EMB0001.md) | A handler or data provider reads state that its request doesn't rebuild, like `selectedPerson` above: a field or property that another handler assigns, a collection that another handler adds to or removes from, or a counter the handler increments. It follows the methods and properties the handler calls, including inherited ones. | State touched directly by a lambda in markup (`OnClick="@(() => count++)"`), base classes from other projects, and state reached through another object (`model.Tags.Add(...)`). Anything `OnInitialized` or `OnParametersSet` sets counts as rebuilt. |
+| [**EMB0002**](https://github.com/lucashutyler/emblazor/blob/main/docs/analyzers/EMB0002.md) | A component with `@rendermode` hands Emblazor a handler or data provider. Server actions need static SSR. | A render mode set by a parent, or for the whole app in `App.razor`. |
 
 If EMB0001 is wrong about a value, suppress it with `#pragma warning disable EMB0001` and say why the value is there on every request. Mistakes that already fail when the page first renders, with a message saying what to fix (a grid without `ItemKey`, two unnamed buttons), have no analyzer.
 

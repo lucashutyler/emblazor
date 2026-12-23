@@ -97,7 +97,7 @@ public static partial class ApiDocs
     private static string Flatten(XElement element) => string.Concat(element.Nodes().Select(node => node switch
     {
         XText text => text.Value,
-        XElement { Name.LocalName: "see" } see => ((string?)see.Attribute("cref"))?.Split('.', ':').Last().Split('{', '`')[0] ?? (string?)see.Attribute("langword") ?? "",
+        XElement { Name.LocalName: "see" } see => ((string?)see.Attribute("cref"))?.Split('(')[0].Split('.', ':').Last().Split('{', '`')[0] ?? (string?)see.Attribute("langword") ?? "",
         XElement { Name.LocalName: "paramref" or "typeparamref" } reference => (string?)reference.Attribute("name") ?? "",
         XElement child => Flatten(child),
         _ => "",

@@ -55,6 +55,8 @@ tools/
   PackageSmokeTest/            Installs the packed package into a fresh app
   release/                     Scripts for the release workflow
 docs/
+  analyzers/                   One page per analyzer rule, which the rule's help link opens
+  components/                  Component reference, generated from the gallery by an integration test
   decisions/                   Short architecture decision records (ADRs)
 ```
 
@@ -169,7 +171,7 @@ dotnet test --project tests/Emblazor.BrowserTests   # requires: pwsh tests/Embla
 3. Add server actions through the shared action pipeline. Don't create a one-off POST mechanism.
 4. Add the client enhancement module in `wwwroot/components/`.
 5. Define the component's classes record and fill every slot in all built-in themes. Expose state as `data-` attributes.
-6. Add a page to the Default sample that exercises every parameter and event. Its theme switcher shows the page in all four themes: check that it looks right in each, in light and dark mode. The Bootstrap, Tailwind and Shadcn samples show how to integrate a framework, not every component, so add to them only when the component needs something from the integration.
+6. Add a page to the Default sample that exercises every parameter and event. Its theme switcher shows the page in all four themes: check that it looks right in each, in light and dark mode. The Bootstrap, Tailwind and Shadcn samples show how to integrate a framework, not every component, so add to them only when the component needs something from the integration. Then rewrite `docs/components` by running the integration tests with `EMBLAZOR_UPDATE_DOCS=1`.
 7. Add integration tests for each action and browser tests for the client behavior.
 8. List the component in the README under "What's in the box".
 
