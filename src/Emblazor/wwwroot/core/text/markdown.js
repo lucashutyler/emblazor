@@ -325,7 +325,9 @@ function writeBlock(block, numbers) {
 }
 
 function writeTable({ rows }) {
-    const line = cells => `| ${cells.map(runs => writeInline(runs).replace(/\\?\n/g, ' ').replace(/\|/g, '\\|')).join(' | ')} |`;
+    // A table's own escape comes off before anything else is read, so each pipe gets one backslash whatever precedes it.
+    const cell = runs => writeInline(runs).replace(/\\?\n/g, ' ').split('|').join('\\|');
+    const line = cells => `| ${cells.map(cell).join(' | ')} |`;
     return [line(rows[0]), `|${' --- |'.repeat(rows[0].length)}`, ...rows.slice(1).map(line)].join('\n');
 }
 
@@ -336,7 +338,7 @@ export function writeInline(runs) {
         // Emphasis can't start or end with a space, so it goes outside the markers.
         const [, before, text, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(run.text);
         if (!text) {
-            result += run.text.replace(/\n/g, '\\\n');
+            result += escapeText(run.text);
             endsMarked = false;
             continue;
         }
@@ -346,7 +348,7 @@ export function writeInline(runs) {
             const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : '';
             part = `${fence}${pad}${text.replace(/\n/g, ' ')}${pad}${fence}`;
         } else {
-            part = text.replace(/[\\`*_[\]<~]/g, '\\$&').replace(/\n/g, '\\\n');
+            part = escapeText(text);
         }
         part = run.strike ? `~~${part}~~` : part;
         part = run.bold && run.italic ? `***${part}***` : run.bold ? `**${part}**` : run.italic ? `*${part}*` : part;
@@ -357,9 +359,13 @@ export function writeInline(runs) {
         const isMarked = !run.link && (run.code || run.strike || run.bold || run.italic) === true;
         result += endsMarked && isMarked && !before ? SEPARATOR : '';
         endsMarked = isMarked && !after;
-        result += `${before.replace(/\n/g, '\\\n')}${part}${after.replace(/\n/g, '\\\n')}`;
+        result += `${escapeText(before)}${part}${escapeText(after)}`;
     }
     return result;
+}
+
+function escapeText(text) {
+    return text.replace(/[\\`*_[\]<~]/g, '\\$&').replace(/\n/g, '\\\n');
 }
 
 // What would otherwise be read as a heading, a list, a quote, a rule or a table.

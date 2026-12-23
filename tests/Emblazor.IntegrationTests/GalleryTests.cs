@@ -74,6 +74,19 @@ public sealed class GalleryTests(SampleApp app)
     }
 
     [Theory]
+    [InlineData("http", false)]
+    [InlineData("https", true)]
+    public async Task Preference_cookies_are_secure_over_https(string scheme, bool secure)
+    {
+        var session = app.Open();
+
+        var response = await session.Client.GetAsync($"{scheme}://localhost/gallery/preferences?theme=tailwind", TestContext.Current.CancellationToken);
+
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.Equal(secure, cookie.Contains("; secure", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
     [InlineData("https://evil.example/")]
     [InlineData("//evil.example/")]
     [InlineData("/\\evil.example/")]

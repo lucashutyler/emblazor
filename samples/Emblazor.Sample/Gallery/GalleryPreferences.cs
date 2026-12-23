@@ -36,7 +36,7 @@ public sealed class GalleryPreferences(IHttpContextAccessor accessor)
     {
         app.MapGet("/gallery/preferences", (HttpContext context, string? theme, string? mode, string? returnUrl) =>
         {
-            var cookie = new CookieOptions { MaxAge = TimeSpan.FromDays(365), IsEssential = true, SameSite = SameSiteMode.Lax, HttpOnly = true };
+            var cookie = new CookieOptions { MaxAge = TimeSpan.FromDays(365), IsEssential = true, SameSite = SameSiteMode.Lax, HttpOnly = true, Secure = context.Request.IsHttps };
             if (theme is not null && EmblazorThemes.All.Any(t => t.Name == theme))
             {
                 context.Response.Cookies.Append(ThemeCookie, theme, cookie);
