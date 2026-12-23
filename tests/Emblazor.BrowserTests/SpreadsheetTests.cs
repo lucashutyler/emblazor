@@ -528,11 +528,15 @@ public sealed class SpreadsheetTests(SampleServer server)
     {
         var tab = await SpreadsheetPage.OpenAsync(server);
         await tab.Page.SetViewportSizeAsync(1900, 900);
-        var edge = (await tab.Root.Locator("[data-e-sheet-head=column][data-column='8'] [data-e-sheet-resize]").BoundingBoxAsync())!;
+        var handle = tab.Root.Locator("[data-e-sheet-head=column][data-column='8'] [data-e-sheet-resize]");
 
-        await tab.Page.Mouse.MoveAsync(edge.X + 3, edge.Y + 10);
+        // Until the view has redrawn for the wider window, the handle is there but clipped, and a press on it goes to the
+        // scroll track. Hovering waits for it to be what the pointer hits.
+        await handle.HoverAsync();
+        var edge = (await handle.BoundingBoxAsync())!;
+        var (x, y) = (edge.X + (edge.Width / 2), edge.Y + (edge.Height / 2));
         await tab.Page.Mouse.DownAsync();
-        await tab.Page.Mouse.MoveAsync(edge.X - 27, edge.Y + 10, new() { Steps = 4 });
+        await tab.Page.Mouse.MoveAsync(x - 30, y, new() { Steps = 4 });
         await tab.Page.Mouse.UpAsync();
 
         await tab.SavedAsync();
