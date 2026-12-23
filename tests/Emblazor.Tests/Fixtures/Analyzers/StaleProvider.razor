@@ -1,5 +1,5 @@
-<EGrid TItem="AnalyzedPerson" ItemsProvider="LoadPeople" Key="p => p.Id">
-    <EColumn Field="p => p.Name" />
+<EGrid TItem="AnalyzedPerson" ItemsProvider="LoadPeople" ItemKey="p => p.Id">
+    <EColumn Property="p => p.Name" />
 </EGrid>
 <EButton OnClick="ShowArchived">Show archived</EButton>
 

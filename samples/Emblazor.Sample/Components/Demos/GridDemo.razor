@@ -7,11 +7,11 @@
     <DemoSection Title="Sorting and filtering" Snippet="client"
                  Description="With Items and no PageSize, every row is rendered once and sorting and filtering happen in the browser, with the state kept in the URL. Without JavaScript the same links and filter fields work through the query string.">
         @* snippet:client *@
-        <EGrid TItem="Person" Name="client" Items="People.Query().Take(20)" Key="p => p.Id" Caption="The first 20 people">
-            <EColumn Field="p => p.Name" Sortable Filterable InitialSort="SortDirection.Ascending" />
-            <EColumn Field="p => p.Department" Sortable Filterable />
-            <EColumn Field="p => p.HiredOn" Format="MMM d, yyyy" Sortable />
-            <EColumn Field="p => p.Salary" Format="C0" Sortable />
+        <EGrid TItem="Person" Name="client" Items="People.Query().Take(20)" ItemKey="p => p.Id" Caption="The first 20 people">
+            <EColumn Property="p => p.Name" Sortable Filterable InitialSort="ESortDirection.Ascending" />
+            <EColumn Property="p => p.Department" Sortable Filterable />
+            <EColumn Property="p => p.HiredOn" Format="MMM d, yyyy" Sortable />
+            <EColumn Property="p => p.Salary" Format="C0" Sortable />
         </EGrid>
         @* /snippet *@
     </DemoSection>
@@ -19,14 +19,14 @@
     <DemoSection Title="Inline editing" Snippet="editing"
                  Description="Double-click a cell, press Enter or start typing. The new value shows at once and is saved in the background; the server's validation messages appear on the cell. Try a name containing “bad”, or a salary over 400,000.">
         @* snippet:editing *@
-        <EGrid TItem="Person" Name="editing" Items="People.Query().Take(8)" Key="p => p.Id" OnRowUpdated="SaveAsync">
-            <EColumn Field="p => p.Name" Editable />
-            <EColumn Field="p => p.Email" Editable />
-            <EColumn Field="p => p.Department" Editable />
-            <EColumn Field="p => p.Salary" Format="C0" Editable />
-            <EColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Editable />
-            <EColumn Field="p => p.NextReview" Format="yyyy-MM-dd HH:mm" Editable />
-            <EColumn Field="p => p.Active" Header="Status" Editable>
+        <EGrid TItem="Person" Name="editing" Items="People.Query().Take(8)" ItemKey="p => p.Id" OnRowUpdated="SaveAsync">
+            <EColumn Property="p => p.Name" Editable />
+            <EColumn Property="p => p.Email" Editable />
+            <EColumn Property="p => p.Department" Editable />
+            <EColumn Property="p => p.Salary" Format="C0" Editable />
+            <EColumn Property="p => p.HiredOn" Format="yyyy-MM-dd" Editable />
+            <EColumn Property="p => p.NextReview" Format="yyyy-MM-dd HH:mm" Editable />
+            <EColumn Property="p => p.Active" Title="Status" Editable>
                 @(context.Active ? "● Active" : "○ Away")
             </EColumn>
         </EGrid>
@@ -37,11 +37,11 @@
     <DemoSection Title="Server paging" Snippet="paged"
                  Description="Set PageSize and the grid sorts, filters and pages in the query you pass it, so a database only returns one page. Filters apply as you type.">
         @* snippet:paged *@
-        <EGrid TItem="Person" Name="paged" Items="People.Query()" Key="p => p.Id" PageSize="8">
-            <EColumn Field="p => p.Name" Sortable Filterable />
-            <EColumn Field="p => p.Email" Filterable />
-            <EColumn Field="p => p.Department" Sortable Filterable />
-            <EColumn Field="p => p.Active" Sortable Filterable />
+        <EGrid TItem="Person" Name="paged" Items="People.Query()" ItemKey="p => p.Id" PageSize="8">
+            <EColumn Property="p => p.Name" Sortable Filterable />
+            <EColumn Property="p => p.Email" Filterable />
+            <EColumn Property="p => p.Department" Sortable Filterable />
+            <EColumn Property="p => p.Active" Sortable Filterable />
         </EGrid>
         @* /snippet *@
     </DemoSection>
@@ -49,9 +49,9 @@
     <DemoSection Title="Items provider" Snippet="provider"
                  Description="To run the query yourself, or to load from a remote API, supply ItemsProvider. It receives the page, sort and filters and returns one page plus the total count. ApplyFilters and ApplySorting apply them to an IQueryable.">
         @* snippet:provider *@
-        <EGrid TItem="Person" Name="provider" ItemsProvider="LoadPageAsync" Key="p => p.Id" PageSize="5">
-            <EColumn Field="p => p.Name" Sortable Filterable />
-            <EColumn Field="p => p.Salary" Format="C0" Sortable />
+        <EGrid TItem="Person" Name="provider" ItemsProvider="LoadPageAsync" ItemKey="p => p.Id" PageSize="5">
+            <EColumn Property="p => p.Name" Sortable Filterable />
+            <EColumn Property="p => p.Salary" Format="C0" Sortable />
         </EGrid>
         @* /snippet *@
     </DemoSection>
@@ -59,14 +59,14 @@
     <DemoSection Title="Row actions and selection" Snippet="actions"
                  Description="Row actions run on the server and can remove or refresh their row, and can be hidden or disabled row by row. Selection posts the selected keys; here it decides who is on call.">
         @* snippet:actions *@
-        <EGrid TItem="Person" Name="actions" Items="People.Query().Take(10)" Key="p => p.Id" OnRowAction="RunActionAsync"
-               SelectionMode="GridSelectionMode.Multiple" IsRowSelected="p => p.OnCall" OnSelectionChanged="SetOnCall">
-            <EColumn Field="p => p.Name" />
-            <EColumn Field="p => p.Salary" Format="C0" />
-            <EColumn Field="p => p.OnCall" />
-            <ERowAction Name="raise" Text="Give a raise" IsDisabled="p => p.Salary >= 400000" />
-            <ERowAction Name="profile" Text="Profile" Href="/components/grid?person={0}#row-actions-and-selection" />
-            <ERowAction Name="remove" Text="Remove" Danger Confirm="Remove this person from the team?" />
+        <EGrid TItem="Person" Name="actions" Items="People.Query().Take(10)" ItemKey="p => p.Id" OnRowAction="RunActionAsync"
+               SelectionMode="ESelectionMode.Multiple" IsRowSelected="p => p.OnCall" OnSelectionChanged="SetOnCall">
+            <EColumn Property="p => p.Name" />
+            <EColumn Property="p => p.Salary" Format="C0" />
+            <EColumn Property="p => p.OnCall" />
+            <ERowAction Name="raise" Label="Give a raise" IsDisabled="p => p.Salary >= 400000" />
+            <ERowAction Name="profile" Label="Profile" Href="/components/grid?person={0}#row-actions-and-selection" />
+            <ERowAction Name="remove" Label="Remove" Danger Confirm="Remove this person from the team?" />
         </EGrid>
         @* /snippet *@
         @if (SelectedPerson is { } person)
@@ -78,17 +78,17 @@
     <DemoSection Title="Toolbar, export and column tools" Snippet="tools"
                  Description="Export downloads the visible rows as CSV. The column picker, drag-to-reorder and resizing are remembered in this browser. Columns can start hidden, have a width, alignment and their own classes.">
         @* snippet:tools *@
-        <EGrid TItem="Person" Name="tools" Items="People.Query().Take(12)" Key="p => p.Id" Exportable ColumnPicker ResizableColumns ReorderableColumns
+        <EGrid TItem="Person" Name="tools" Items="People.Query().Take(12)" ItemKey="p => p.Id" Exportable ColumnPicker ResizableColumns ReorderableColumns
                RowClass="@(p => p.Active ? null : "demo-row-away")">
             <Toolbar>
-                <EButton Size="ButtonSize.Small" Variant="ButtonVariant.Outline" Href="/components/grid#toolbar-export-and-column-tools">Reload</EButton>
+                <EButton Size="ESize.Small" Variant="ButtonVariant.Outline" Href="/components/grid#toolbar-export-and-column-tools">Reload</EButton>
             </Toolbar>
             <ChildContent>
-                <EColumn Field="p => p.Name" Width="14rem" Sortable />
-                <EColumn Field="p => p.Email" Visible="false" />
-                <EColumn Field="p => p.Department" Sortable />
-                <EColumn Field="p => p.HiredOn" Header="Start date" Format="d" Align="ColumnAlign.Center" Sortable />
-                <ETemplateColumn Name="Tenure" Header="Tenure" SortBy="p => p.HiredOn" Sortable Class="demo-muted" HeaderClass="demo-muted">
+                <EColumn Property="p => p.Name" Width="14rem" Sortable />
+                <EColumn Property="p => p.Email" Visible="false" />
+                <EColumn Property="p => p.Department" Sortable />
+                <EColumn Property="p => p.HiredOn" Title="Start date" Format="d" Align="ColumnAlign.Center" Sortable />
+                <ETemplateColumn Name="Tenure" Title="Tenure" SortBy="p => p.HiredOn" Sortable Class="demo-muted" HeaderClass="demo-muted">
                     @Tenure(context)
                 </ETemplateColumn>
             </ChildContent>
@@ -99,16 +99,16 @@
     <DemoSection Title="Empty and error states" Snippet="states">
         @* snippet:states *@
         <div class="demo-stack demo-stack--wide">
-            <EGrid TItem="Person" Name="empty" Items="Enumerable.Empty<Person>().AsQueryable()" Key="p => p.Id">
+            <EGrid TItem="Person" Name="empty" Items="Enumerable.Empty<Person>().AsQueryable()" ItemKey="p => p.Id">
                 <EmptyContent>No one has joined yet.</EmptyContent>
                 <ChildContent>
-                    <EColumn Field="p => p.Name" />
+                    <EColumn Property="p => p.Name" />
                 </ChildContent>
             </EGrid>
-            <EGrid TItem="Person" Name="broken" ItemsProvider="FailAsync" Key="p => p.Id" PageSize="5">
+            <EGrid TItem="Person" Name="broken" ItemsProvider="FailAsync" ItemKey="p => p.Id" PageSize="5">
                 <ErrorContent>The people service is down. Try again in a minute.</ErrorContent>
                 <ChildContent>
-                    <EColumn Field="p => p.Name" />
+                    <EColumn Property="p => p.Name" />
                 </ChildContent>
             </EGrid>
         </div>
@@ -118,10 +118,10 @@
     <DemoSection Title="Custom classes" Snippet="classes"
                  Description="Every element is a slot on GridClasses. Instance classes are added to the theme's, never replacing them.">
         @* snippet:classes *@
-        <EGrid TItem="Person" Name="classes" Items="People.Query().Take(3)" Key="p => p.Id"
+        <EGrid TItem="Person" Name="classes" Items="People.Query().Take(3)" ItemKey="p => p.Id"
                Classes="@(new GridClasses { Root = "demo-grid-framed", HeaderCell = "demo-grid-heading" })">
-            <EColumn Field="p => p.Name" />
-            <EColumn Field="p => p.Department" />
+            <EColumn Property="p => p.Name" />
+            <EColumn Property="p => p.Department" />
         </EGrid>
         @* /snippet *@
     </DemoSection>
@@ -190,7 +190,7 @@
         return Task.CompletedTask;
     }
 
-    private void SetOnCall(GridSelection<Person> selection)
+    private void SetOnCall(GridSelection selection)
     {
         var selected = selection.Keys.Cast<int>().ToHashSet();
         foreach (var person in People.Query().Take(10))

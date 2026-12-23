@@ -15,20 +15,20 @@
     <h2 class="sink-heading">Data</h2>
     <div class="sink">
         <KitchenSinkTile Demo="typeof(GridDemo)" Wide>
-            <EGrid TItem="Person" Name="sink" Items="People.Query().OrderBy(p => p.Id).Take(6)" Key="p => p.Id" OnRowUpdated="SavePerson">
-                <EColumn Field="p => p.Name" Editable Sortable Filterable />
-                <EColumn Field="p => p.Department" Editable Sortable />
-                <EColumn Field="p => p.Salary" Format="C0" Editable Sortable />
-                <EColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Sortable />
+            <EGrid TItem="Person" Name="sink" Items="People.Query().OrderBy(p => p.Id).Take(6)" ItemKey="p => p.Id" OnRowUpdated="SavePerson">
+                <EColumn Property="p => p.Name" Editable Sortable Filterable />
+                <EColumn Property="p => p.Department" Editable Sortable />
+                <EColumn Property="p => p.Salary" Format="C0" Editable Sortable />
+                <EColumn Property="p => p.HiredOn" Format="yyyy-MM-dd" Sortable />
             </EGrid>
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(ChartDemo)" Wide>
             <div class="demo-grid">
-                <EChart Items="_headcount" Type="ChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
+                <EChart Items="_headcount" Type="EChartType.Bar" Label="d => d.Name" Title="Headcount by department" LabelTitle="Department">
                     <EChartSeries Title="Active" Value="d => d.Active" />
                     <EChartSeries Title="Away" Value="d => d.Away" />
                 </EChart>
-                <EChart Items="_headcount" Type="ChartType.Donut" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department">
+                <EChart Items="_headcount" Type="EChartType.Donut" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department">
                     <EChartSeries Title="People" Value="d => d.Active + d.Away" />
                 </EChart>
             </div>
@@ -123,7 +123,7 @@
             </EDialog>
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(MenuDemo)">
-            <EMenu Name="sink-document" Text="Document">
+            <EMenu Name="sink-document" Label="Document">
                 <EMenuItem Name="publish" OnClick="Publish">Publish</EMenuItem>
                 <EMenuDivider />
                 <EMenuItem Href="/components/menu">More menus</EMenuItem>
@@ -139,7 +139,7 @@
     <h2 class="sink-heading">Feedback</h2>
     <div class="sink">
         <KitchenSinkTile Demo="typeof(AlertDemo)">
-            <EAlert Level="AlertLevel.Info" Title="Scheduled maintenance" Dismissible>Saturday from 02:00 to 04:00 UTC.</EAlert>
+            <EAlert Level="EMessageLevel.Info" Title="Scheduled maintenance" Dismissible>Saturday from 02:00 to 04:00 UTC.</EAlert>
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(ToastDemo)">
             <EButton Name="sink-toast" Variant="ButtonVariant.Outline" OnClick="ShowToast">Show a toast</EButton>
@@ -168,7 +168,7 @@
         <KitchenSinkTile Demo="typeof(CardDemo)">
             <ECard Title="Team plan" Description="Billed yearly">
                 <ChildContent>Up to 25 seats and priority support.</ChildContent>
-                <Footer><EButton Size="ButtonSize.Small">Upgrade</EButton></Footer>
+                <Footer><EButton Size="ESize.Small">Upgrade</EButton></Footer>
             </ECard>
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(AccordionDemo)">
@@ -191,8 +191,8 @@
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(BreadcrumbsDemo)">
             <EBreadcrumbs>
-                <EBreadcrumb Href="/" Text="Overview" />
-                <EBreadcrumb Text="Components" />
+                <EBreadcrumb Href="/" Label="Overview" />
+                <EBreadcrumb Label="Components" />
             </EBreadcrumbs>
         </KitchenSinkTile>
         <KitchenSinkTile Demo="typeof(PaginationDemo)">

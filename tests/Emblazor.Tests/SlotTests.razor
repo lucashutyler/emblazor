@@ -38,8 +38,8 @@
 
         var rendered = Render(
             @<EThemeProvider Theme="theme">
-                <EGrid TItem="Row" Items="Rows" Key="r => r.Id" Exportable="true">
-                    <EColumn Field="r => r.Id" />
+                <EGrid TItem="Row" Items="Rows" ItemKey="r => r.Id" Exportable="true">
+                    <EColumn Property="r => r.Id" />
                     <ERowAction Name="open" Href="/rows/{0}" Danger />
                 </EGrid>
             </EThemeProvider>);
@@ -55,17 +55,17 @@
     public void The_grids_empty_row_pagination_and_the_triggers_spinner_have_slots()
     {
         var empty = Render(
-            @<EGrid TItem="Row" Items="NoRows" Key="r => r.Id"
+            @<EGrid TItem="Row" Items="NoRows" ItemKey="r => r.Id"
                     Classes="@(new GridClasses { EmptyRow = "my-empty" })">
-                <EColumn Field="r => r.Id" />
+                <EColumn Property="r => r.Id" />
             </EGrid>);
         var paged = Render(
-            @<EGrid TItem="Row" Items="Rows" Key="r => r.Id" PageSize="1" Name="paged"
+            @<EGrid TItem="Row" Items="Rows" ItemKey="r => r.Id" PageSize="1" Name="paged"
                     Classes="@(new GridClasses { Pagination = "my-pages" })">
-                <EColumn Field="r => r.Id" />
+                <EColumn Property="r => r.Id" />
             </EGrid>);
         var button = Render(@<EButton Classes="@(new ButtonClasses { Spinner = "my-spin" })">Go</EButton>);
-        var menu = Render(@<EMenu Text="More" Classes="@(new MenuClasses { Spinner = "my-spin" })"></EMenu>);
+        var menu = Render(@<EMenu Label="More" Classes="@(new MenuClasses { Spinner = "my-spin" })"></EMenu>);
 
         Assert.Contains("my-empty", empty.Find("tr[data-e-empty]").ClassList);
         Assert.Contains("my-pages", paged.Find("nav").ClassList);
@@ -86,7 +86,7 @@
                         <ENavLink Href="/a" Classes="@(new NavMenuClasses { Link = "my-link" })">A</ENavLink>
                     </ENavGroup>
                 </ENavMenu>
-                <EMenu Text="More">
+                <EMenu Label="More">
                     <EMenuItem Href="/a" Classes="@(new MenuClasses { Item = "my-item" })">A</EMenuItem>
                 </EMenu>
             </div>);
@@ -101,8 +101,8 @@
     public void Variant_slots_can_be_looked_up_by_variant()
     {
         Assert.Equal("e-btn--danger", EmblazorThemes.Default.Button.Variant(ButtonVariant.Danger));
-        Assert.Equal("e-btn--sm", EmblazorThemes.Default.Button.Size(ButtonSize.Small));
-        Assert.Equal(EmblazorThemes.Default.Toast.Error, EmblazorThemes.Default.Toast.Level(ToastLevel.Error));
+        Assert.Equal("e-btn--sm", EmblazorThemes.Default.Button.Size(ESize.Small));
+        Assert.Equal(EmblazorThemes.Default.Toast.Error, EmblazorThemes.Default.Toast.Level(EMessageLevel.Error));
     }
 
     private sealed record Row(int Id);

@@ -60,8 +60,8 @@
     {
         var page = Render(
             @<EThemeProvider Theme="EmblazorThemes.Bootstrap">
-                <EGrid TItem="Row" Items="Rows" Key="r => r.Id">
-                    <EColumn Field="r => r.Id" />
+                <EGrid TItem="Row" Items="Rows" ItemKey="r => r.Id">
+                    <EColumn Property="r => r.Id" />
                     <ERowAction Name="remove" Href="/rows/{0}" Danger />
                 </EGrid>
             </EThemeProvider>);

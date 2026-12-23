@@ -61,7 +61,7 @@
         "EButton" => @<EButton OnClick="@(() => { })">Go</EButton>,
         "ESwitch" => @<ESwitch Name="active" Value="false" OnChange="@((ValueChange<bool> _) => { })" />,
         "EChip" => @<EChip OnRemove="@(() => { })">Tag</EChip>,
-        "EMenu" => @<EMenu Text="More"><EMenuItem Name="go" OnClick="@(() => { })">Go</EMenuItem></EMenu>,
+        "EMenu" => @<EMenu Label="More"><EMenuItem Name="go" OnClick="@(() => { })">Go</EMenuItem></EMenu>,
         _ => @<EForm Model="Names"></EForm>,
     };
 }

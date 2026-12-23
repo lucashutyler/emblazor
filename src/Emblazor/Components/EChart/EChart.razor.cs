@@ -20,7 +20,7 @@ public partial class EChart<TItem> : EmblazorComponentBase
     [Parameter] public IEnumerable<TItem>? Items { get; set; }
 
     /// <summary>Bar (grouped when there are several series), line, area, pie or donut.</summary>
-    [Parameter] public ChartType Type { get; set; }
+    [Parameter] public EChartType Type { get; set; }
 
     /// <summary>The category of an item: the x-axis label, or the slice name of a pie.</summary>
     [Parameter, EditorRequired] public Func<TItem, string> Label { get; set; } = default!;
@@ -84,7 +84,7 @@ public partial class EChart<TItem> : EmblazorComponentBase
             return null;
         }
 
-        if (Type is ChartType.Pie or ChartType.Donut)
+        if (Type is EChartType.Pie or EChartType.Donut)
         {
             return _values[0].Any(v => v > 0) ? new ChartPlot(Type, Height, _labels, [_values[0]], AxisFormat) : null;
         }

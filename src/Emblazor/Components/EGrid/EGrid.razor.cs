@@ -39,11 +39,11 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     [Parameter] public EGridItemsProvider<TItem>? ItemsProvider { get; set; }
 
     /// <summary>Identifies a row, e.g. <c>p => p.Id</c>. Required for editing, row actions and selection.</summary>
-    [Parameter] public Expression<Func<TItem, object>>? Key { get; set; }
+    [Parameter] public Expression<Func<TItem, object>>? ItemKey { get; set; }
 
     /// <summary>
     /// Rows per page. Setting it moves sorting, filtering and paging to the server. When no sort is chosen, pages
-    /// follow the order of <see cref="Items"/>, or <see cref="Key"/> when a database query has none.
+    /// follow the order of <see cref="Items"/>, or <see cref="ItemKey"/> when a database query has none.
     /// </summary>
     [Parameter] public int? PageSize { get; set; }
 
@@ -59,10 +59,10 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     /// <summary>Runs when someone clicks an <see cref="ERowAction{TItem}"/>.</summary>
     [Parameter] public EventCallback<RowAction<TItem>> OnRowAction { get; set; }
 
-    [Parameter] public GridSelectionMode SelectionMode { get; set; }
+    [Parameter] public ESelectionMode SelectionMode { get; set; }
 
     /// <summary>Runs with every selected key whenever the selection changes.</summary>
-    [Parameter] public EventCallback<GridSelection<TItem>> OnSelectionChanged { get; set; }
+    [Parameter] public EventCallback<GridSelection> OnSelectionChanged { get; set; }
 
     /// <summary>Which rows start selected.</summary>
     [Parameter] public Func<TItem, bool>? IsRowSelected { get; set; }
@@ -114,7 +114,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     private string FormName => FormNameFor("egrid", Name);
 
     // A region query for every row rather than a page of them, which only export and multiple selection need.
-    private bool WantsAllRows => !IsClientMode && (Exportable || SelectionMode == GridSelectionMode.Multiple)
+    private bool WantsAllRows => !IsClientMode && (Exportable || SelectionMode == ESelectionMode.Multiple)
         && PageRequest.RegionQueries.Contains(FormName) && HttpContext?.Request.Headers[AllRowsHeader].ToString() == FormName;
 
     private string ActionFormId => ActionForm.IdFor(FormName);
@@ -127,7 +127,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
 
     private bool IsClientMode => ItemsProvider is null && PageSize is null;
 
-    private bool HasSelection => SelectionMode != GridSelectionMode.None;
+    private bool HasSelection => SelectionMode != ESelectionMode.None;
 
     private bool HasEditing => _columns.Any(c => c.IsEditable);
 
@@ -173,10 +173,10 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             throw new ArgumentOutOfRangeException(nameof(PageSize), PageSize, "PageSize must be positive.");
         }
 
-        if (Key is not null && _key is null)
+        if (ItemKey is not null && _key is null)
         {
-            _key = MemberPath<TItem, object>.Parse(Key);
-            _keyExpression = GridExpressions.Unboxed(Key);
+            _key = MemberPath<TItem, object>.Parse(ItemKey);
+            _keyExpression = GridExpressions.Unboxed(ItemKey);
         }
     }
 
@@ -200,7 +200,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
     {
         if (_key is null && (HasEditing || HasRowActions || HasSelection))
         {
-            throw new InvalidOperationException("EGrid needs a Key (e.g. Key=\"p => p.Id\") for editing, row actions and selection.");
+            throw new InvalidOperationException("EGrid needs an ItemKey (e.g. ItemKey=\"p => p.Id\") for editing, row actions and selection.");
         }
     }
 
@@ -221,7 +221,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         {
             throw new InvalidOperationException(
                 $"EGrid '{FormName}' pages a query that has no order, so a database may repeat or skip rows between pages. " +
-                "Set Key, or order Items with OrderBy.");
+                "Set ItemKey, or order Items with OrderBy.");
         }
     }
 
@@ -308,7 +308,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             StartIndex = PageSize is { } size ? (int)Math.Min((long)(page - 1) * size, int.MaxValue) : 0,
             Count = count ?? PageSize,
             SortBy = sortColumn?.ColumnName,
-            SortDirection = descending ? SortDirection.Descending : SortDirection.Ascending,
+            SortDirection = descending ? ESortDirection.Descending : ESortDirection.Ascending,
             Filters = filters.ToDictionary(f => f.Column.ColumnName, f => f.Term),
             CancellationToken = cancellation,
             Sorting = source => Sorted(source, sortColumn, descending),
@@ -344,7 +344,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
         }
 
         var initial = _columns.FirstOrDefault(c => c.CanSort && c.InitialSort is not null);
-        return (initial, initial?.InitialSort == SortDirection.Descending);
+        return (initial, initial?.InitialSort == ESortDirection.Descending);
     }
 
     private List<(EColumnBase<TItem> Column, string Term)> ResolveFilters() =>
@@ -571,7 +571,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             return;
         }
 
-        if (SelectionMode == GridSelectionMode.Single && posted.Count > 1)
+        if (SelectionMode == ESelectionMode.Single && posted.Count > 1)
         {
             await Reject("Only one row can be selected.");
             return;
@@ -589,7 +589,7 @@ public partial class EGrid<TItem> : EmblazorComponentBase
             keys.Add(key);
         }
 
-        await OnSelectionChanged.InvokeAsync(new GridSelection<TItem>(keys));
+        await OnSelectionChanged.InvokeAsync(new GridSelection(keys));
     }
 
     // The runtime sends the keys as one JSON array, because a form takes only so many fields.

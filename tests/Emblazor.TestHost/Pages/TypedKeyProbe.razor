@@ -3,8 +3,8 @@
 
 <PageTitle>Typed key probe</PageTitle>
 
-<EGrid TItem="Ticket" Items="Tickets.AsQueryable()" Key="t => t.Id" OnRowUpdated="Update">
-    <EColumn Field="t => t.Title" Editable />
+<EGrid TItem="Ticket" Items="Tickets.AsQueryable()" ItemKey="t => t.Id" OnRowUpdated="Update">
+    <EColumn Property="t => t.Title" Editable />
 </EGrid>
 
 @code {

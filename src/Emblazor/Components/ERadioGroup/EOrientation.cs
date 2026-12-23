@@ -1,6 +1,6 @@
 namespace Emblazor;
 
-public enum Orientation
+public enum EOrientation
 {
     Vertical,
     Horizontal,

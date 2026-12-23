@@ -18,10 +18,10 @@ Install the package, put a component on a static SSR page, and it works:
 ```razor
 @page "/people"
 
-<EGrid TItem="Person" Items="people" Key="p => p.Id" OnRowUpdated="SaveAsync">
-    <EColumn Header="Name" Field="p => p.Name" Editable="true" Sortable="true" Filterable="true" />
-    <EColumn Header="Status" Field="p => p.Status" Editable="true" />
-    <EColumn Header="Hired" Field="p => p.Hired" Format="yyyy-MM-dd" Sortable="true" />
+<EGrid TItem="Person" Items="people" ItemKey="p => p.Id" OnRowUpdated="SaveAsync">
+    <EColumn Title="Name" Property="p => p.Name" Editable="true" Sortable="true" Filterable="true" />
+    <EColumn Title="Status" Property="p => p.Status" Editable="true" />
+    <EColumn Title="Hired" Property="p => p.Hired" Format="yyyy-MM-dd" Sortable="true" />
 </EGrid>
 
 @code {
@@ -184,7 +184,7 @@ Bundled Roslyn analyzers report the mistakes that would otherwise only show when
 | **EMB0001** | A handler or data provider reads state that its request doesn't rebuild, like `selectedPerson` above: a field or property that another handler assigns, a collection that another handler adds to or removes from, or a counter the handler increments. It follows the methods and properties the handler calls, including inherited ones. | State touched directly by a lambda in markup (`OnClick="@(() => count++)"`), base classes from other projects, and state reached through another object (`model.Tags.Add(...)`). Anything `OnInitialized` or `OnParametersSet` sets counts as rebuilt. |
 | **EMB0002** | A component with `@rendermode` hands Emblazor a handler or data provider. Server actions need static SSR. | A render mode set by a parent, or for the whole app in `App.razor`. |
 
-If EMB0001 is wrong about a value, suppress it with `#pragma warning disable EMB0001` and say why the value is there on every request. Mistakes that already fail when the page first renders, with a message saying what to fix (a grid without `Key`, two unnamed buttons), have no analyzer.
+If EMB0001 is wrong about a value, suppress it with `#pragma warning disable EMB0001` and say why the value is there on every request. Mistakes that already fail when the page first renders, with a message saying what to fix (a grid without `ItemKey`, two unnamed buttons), have no analyzer.
 
 The page's HTML is thrown away on an action request, so its own queries for that HTML can be skipped:
 
@@ -247,7 +247,7 @@ builder.Services.AddEmblazor(options => options.Theme = EmblazorThemes.Bootstrap
 
 ```razor
 @* Per-instance tweaks: classes are added to the theme's, not replacing them *@
-<EGrid TItem="Person" Items="people" Key="p => p.Id" Class="mb-4"
+<EGrid TItem="Person" Items="people" ItemKey="p => p.Id" Class="mb-4"
        Classes="@(new GridClasses { Row = "hover:bg-muted/50", Cell = "py-1" })">
     ...
 </EGrid>

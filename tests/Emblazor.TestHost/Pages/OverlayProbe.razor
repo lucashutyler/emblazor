@@ -3,7 +3,7 @@
 
 <PageTitle>Overlay probe</PageTitle>
 
-<EMenu Name="file" Text="File">
+<EMenu Name="file" Label="File">
     <EMenuLabel>Document</EMenuLabel>
     <EMenuItem Href="/probe">Open probe</EMenuItem>
     <EMenuItem Name="archive" OnClick="Archive">Archive</EMenuItem>
@@ -16,15 +16,15 @@
 
 @foreach (var row in new[] { 1, 2, 3 })
 {
-    <EMenu Name="@($"row-{row}")" Text="@($"Row {row}")" Variant="ButtonVariant.Ghost" Size="ButtonSize.Small">
+    <EMenu Name="@($"row-{row}")" Label="@($"Row {row}")" Variant="ButtonVariant.Ghost" Size="ESize.Small">
         <EMenuItem Name="archive" OnClick="() => ArchiveRow(row)">Archive</EMenuItem>
     </EMenu>
 }
 
-<EMenu Text="Go to">
+<EMenu Label="Go to">
     <EMenuItem Href="/probe/grid">Grid</EMenuItem>
 </EMenu>
-<EMenu Text="Help">
+<EMenu Label="Help">
     <EMenuItem Href="/probe/form">Forms</EMenuItem>
 </EMenu>
 
@@ -38,7 +38,7 @@
     <button type="button" id="copy">Copy</button>
 </ETooltip>
 
-<EAlert Level="AlertLevel.Warning" Title="Heads up" Dismissible>The probe alert.</EAlert>
+<EAlert Level="EMessageLevel.Warning" Title="Heads up" Dismissible>The probe alert.</EAlert>
 
 @code {
     private void Archive() => Toasts.Success("Archived the file");

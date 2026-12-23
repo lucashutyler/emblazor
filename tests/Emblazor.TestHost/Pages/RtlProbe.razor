@@ -6,8 +6,8 @@
     <h1>الإعدادات</h1>
 
     <EBreadcrumbs>
-        <EBreadcrumb Href="/" Text="الرئيسية" />
-        <EBreadcrumb Text="الإعدادات" />
+        <EBreadcrumb Href="/" Label="الرئيسية" />
+        <EBreadcrumb Label="الإعدادات" />
     </EBreadcrumbs>
 
     <ETabs>
@@ -16,7 +16,7 @@
         <ETab Title="الأمان" Name="security">كلمة المرور.</ETab>
     </ETabs>
 
-    <EMenu Text="الإجراءات">
+    <EMenu Label="الإجراءات">
         <EMenuItem Href="#copy">نسخ الرابط إلى الحافظة</EMenuItem>
         <EMenuItem Href="#archive">أرشفة</EMenuItem>
     </EMenu>
@@ -29,7 +29,7 @@
     <ESwitch @bind-Value="_notify" Label="تنبيهات البريد" />
     <ECheckbox @bind-Value="_agree" Label="أوافق على الشروط" />
 
-    <ETreeView TItem="Folder" Items="_folders" ChildrenOf="f => f.Children" ItemText="f => f.Name" Key="f => f.Name" />
+    <ETreeView TItem="Folder" Items="_folders" ChildrenOf="f => f.Children" ItemText="f => f.Name" ItemKey="f => f.Name" />
 
     <ENavMenu>
         <ENavGroup Title="المشاريع">
@@ -37,9 +37,9 @@
         </ENavGroup>
     </ENavMenu>
 
-    <EGrid TItem="Row" Items="_rows" Key="r => r.Name" Name="rtl">
-        <EColumn Field="r => r.Name" Header="الاسم" Sortable />
-        <EColumn Field="r => r.Count" Header="العدد" Sortable />
+    <EGrid TItem="Row" Items="_rows" ItemKey="r => r.Name" Name="rtl">
+        <EColumn Property="r => r.Name" Title="الاسم" Sortable />
+        <EColumn Property="r => r.Count" Title="العدد" Sortable />
     </EGrid>
 
     <EAlert Title="تنبيه" Dismissible="true">سيتم تحديث النظام الليلة.</EAlert>

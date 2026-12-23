@@ -30,7 +30,7 @@ public sealed class TreeViewTests : EmblazorTestContext
             p.Add(t => t.Items, Org)
                 .Add(t => t.ChildrenOf, n => n.Children)
                 .Add(t => t.ItemText, n => n.Name)
-                .Add(t => t.Key, n => n.Id);
+                .Add(t => t.ItemKey, n => n.Id);
             configure?.Invoke(p);
         });
 
@@ -110,7 +110,7 @@ public sealed class TreeViewTests : EmblazorTestContext
     public void Multiple_selection_renders_checkboxes_tied_to_the_action_form()
     {
         var tree = RenderOrg(p => p
-            .Add(t => t.SelectionMode, TreeSelectionMode.Multiple)
+            .Add(t => t.SelectionMode, ESelectionMode.Multiple)
             .Add(t => t.IsSelected, n => n.Id == 11)
             .Add(t => t.OnSelectionChanged, (TreeSelection _) => { }));
 
@@ -131,7 +131,7 @@ public sealed class TreeViewTests : EmblazorTestContext
     [Fact]
     public void Single_selection_renders_radio_buttons()
     {
-        var tree = RenderOrg(p => p.Add(t => t.SelectionMode, TreeSelectionMode.Single));
+        var tree = RenderOrg(p => p.Add(t => t.SelectionMode, ESelectionMode.Single));
 
         Assert.Null(tree.Find("ul[role=tree]").GetAttribute("aria-multiselectable"));
         Assert.All(tree.FindAll("input[data-e-select]"), input => Assert.Equal("radio", input.GetAttribute("type")));
@@ -152,7 +152,7 @@ public sealed class TreeViewTests : EmblazorTestContext
     {
         var error = Assert.Throws<InvalidOperationException>(() => Render<ETreeView<Node>>(p => p
             .Add(t => t.Items, Org)
-            .Add(t => t.SelectionMode, TreeSelectionMode.Single)));
+            .Add(t => t.SelectionMode, ESelectionMode.Single)));
 
         Assert.Contains("Key", error.Message);
     }

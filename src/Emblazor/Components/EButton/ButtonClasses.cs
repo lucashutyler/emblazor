@@ -27,10 +27,10 @@ public sealed record ButtonClasses
     };
 
     /// <summary>The slot for one size.</summary>
-    public string? Size(ButtonSize size) => size switch
+    public string? Size(ESize size) => size switch
     {
-        ButtonSize.Small => Small,
-        ButtonSize.Large => Large,
+        ESize.Small => Small,
+        ESize.Large => Large,
         _ => Medium,
     };
 

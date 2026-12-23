@@ -28,7 +28,7 @@
 
 @code {
     /// <summary>How important the message is. Warnings and errors are announced right away (<c>role="alert"</c>); the others politely.</summary>
-    [Parameter] public AlertLevel Level { get; set; } = AlertLevel.Info;
+    [Parameter] public EMessageLevel Level { get; set; } = EMessageLevel.Info;
 
     [Parameter] public string? Title { get; set; }
 
@@ -43,7 +43,7 @@
 
     [Parameter] public AlertClasses? Classes { get; set; }
 
-    private bool IsUrgent => Level is AlertLevel.Warning or AlertLevel.Error;
+    private bool IsUrgent => Level is EMessageLevel.Warning or EMessageLevel.Error;
 
     private string? AlertClass => Css.Join(
         RootClass(Theme.Alert.Root, Classes?.Root),

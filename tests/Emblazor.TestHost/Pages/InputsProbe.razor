@@ -34,7 +34,7 @@
 <ESwitch Name="active" Label="Active" Value="Person.Active" OnChange="SaveActive" />
 <ECheckbox TValue="bool" Name="remote" Label="Remote" Value="false" OnChange="Acknowledge" />
 <ESelect TValue="Department" Name="department" Label="Department" Value="Person.Department" OnChange="SaveDepartment" />
-<ERadioGroup TValue="Department" Name="team" Label="Team" Value="Person.Department" OnChange="SaveDepartment" Orientation="Orientation.Horizontal" />
+<ERadioGroup TValue="Department" Name="team" Label="Team" Value="Person.Department" OnChange="SaveDepartment" Orientation="EOrientation.Horizontal" />
 <ENumericField TValue="decimal" @bind-Value="Person.Salary" Label="Salary" OnChange="SaveSalary" />
 <EDateField TValue="DateOnly" Name="hired" Label="Hired" Value="Person.HiredOn" OnChange="SaveHired" />
 

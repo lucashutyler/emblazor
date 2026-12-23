@@ -24,6 +24,12 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0016](0016-actions-in-templates.md) | A server action in a grid or tree template fails at render time |
 | [0017](0017-action-forms-and-toasts-in-place.md) | Action forms and the toast region render in place, safely |
 | [0018](0018-analyzers.md) | Which mistakes get an analyzer, and how EMB0001 and EMB0002 decide |
+| [0021](0021-children-in-markup-order.md) | Columns and menu items register through wrappers, in markup order |
+| [0022](0022-grid-filter-terms.md) | What a column filter term matches |
+| [0023](0023-row-action-predicates.md) | Row actions can be hidden or disabled per row |
+| [0024](0024-every-row-of-a-paged-grid.md) | Export and selection cover every page of a paged grid |
 | [0025](0025-browser-baseline.md) | A stated browser baseline, and HTML for what a browser can't enhance |
 | [0031](0031-slot-and-state-vocabulary.md) | One vocabulary for slots, state attributes and theme hooks |
 | [0032](0032-default-theme-stylesheet.md) | The Default theme has its own stylesheet |
+| [0033](0033-grid-names-and-quickgrid.md) | Which QuickGrid names the grid uses |
+| [0034](0034-public-type-names.md) | Public types with general names take the E prefix, and duplicate enums are one |

@@ -10,13 +10,6 @@ public enum ButtonVariant
     Link,
 }
 
-public enum ButtonSize
-{
-    Small,
-    Medium,
-    Large,
-}
-
 public enum ButtonType
 {
     Button,

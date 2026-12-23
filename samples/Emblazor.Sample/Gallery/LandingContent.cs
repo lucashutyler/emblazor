@@ -8,10 +8,10 @@ public static class LandingContent
         builder.Services.AddEmblazor(options => options.Theme = EmblazorThemes.Bootstrap);
 
         @* People.razor *@
-        <EGrid Items="db.People" Key="p => p.Id" PageSize="20" OnRowUpdated="SaveAsync">
-            <EColumn Field="p => p.Name" Editable Sortable Filterable />
-            <EColumn Field="p => p.Email" Editable />
-            <EColumn Field="p => p.Salary" Format="C0" Sortable />
+        <EGrid Items="db.People" ItemKey="p => p.Id" PageSize="20" OnRowUpdated="SaveAsync">
+            <EColumn Property="p => p.Name" Editable Sortable Filterable />
+            <EColumn Property="p => p.Email" Editable />
+            <EColumn Property="p => p.Salary" Format="C0" Sortable />
         </EGrid>
 
         @code {

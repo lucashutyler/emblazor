@@ -30,7 +30,7 @@
                 @foreach (var crumb in _crumbs)
                 {
                     var current = crumb == _crumbs[^1] ? "page" : null;
-                    var content = crumb.ChildContent ?? (b => b.AddContent(0, crumb.Text));
+                    var content = crumb.ChildContent ?? (b => b.AddContent(0, crumb.Label));
                     <li class="@Slot(theme.Item, Classes?.Item)">
                         @if (crumb.Href is not null)
                         {

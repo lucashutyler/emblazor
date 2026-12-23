@@ -11,15 +11,15 @@ public sealed class ETemplateColumn<TItem> : EColumnBase<TItem>
 
     [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
 
-    /// <summary>The column's name in URLs and saved layouts. Defaults to <see cref="EColumnBase{TItem}.Header"/>.</summary>
+    /// <summary>The column's name in URLs and saved layouts. Defaults to <see cref="EColumnBase{TItem}.Title"/>.</summary>
     [Parameter] public string? Name { get; set; }
 
     /// <summary>The value this column sorts and filters by, e.g. <c>p => p.LastName</c>. Must be translatable by your LINQ provider.</summary>
     [Parameter] public Expression<Func<TItem, object?>>? SortBy { get; set; }
 
-    internal override string ColumnName => Name ?? Slug(Header ?? "");
+    internal override string ColumnName => Name ?? Slug(Title ?? "");
 
-    internal override string? HeaderText => Header ?? (Sortable ? Name : null);
+    internal override string? HeaderText => Title ?? (Sortable ? Name : null);
 
     internal override bool CanSort => Sortable && SortBy is not null;
 
@@ -38,7 +38,7 @@ public sealed class ETemplateColumn<TItem> : EColumnBase<TItem>
     {
         if (string.IsNullOrEmpty(ColumnName))
         {
-            throw new InvalidOperationException("An ETemplateColumn needs a Header or a Name, so its sort, filter and layout state can find it again.");
+            throw new InvalidOperationException("An ETemplateColumn needs a Title or a Name, so its sort, filter and layout state can find it again.");
         }
 
         if ((Sortable || Filterable) && SortBy is null)

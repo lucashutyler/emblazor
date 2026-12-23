@@ -2,15 +2,15 @@
 
 <PageTitle>Grid validation probe</PageTitle>
 
-<EGrid TItem="Booking" Name="bookings" Items="new[] { new Booking() }.AsQueryable()" Key="b => b.Id" OnRowUpdated="Save">
-    <EColumn Field="b => b.Guests" Editable />
-    <EColumn Field="b => b.Room" Editable />
-    <EColumn Field="b => b.Email" Editable />
-    <EColumn Field="b => b.Code" Editable />
+<EGrid TItem="Booking" Name="bookings" Items="new[] { new Booking() }.AsQueryable()" ItemKey="b => b.Id" OnRowUpdated="Save">
+    <EColumn Property="b => b.Guests" Editable />
+    <EColumn Property="b => b.Room" Editable />
+    <EColumn Property="b => b.Email" Editable />
+    <EColumn Property="b => b.Code" Editable />
 </EGrid>
 
-<EGrid TItem="Booking" Name="unapplied" Items="new[] { new Booking() }.AsQueryable()" Key="b => b.Id" OnRowUpdated="ReadWithoutApplying">
-    <EColumn Field="b => b.Code" Editable />
+<EGrid TItem="Booking" Name="unapplied" Items="new[] { new Booking() }.AsQueryable()" ItemKey="b => b.Id" OnRowUpdated="ReadWithoutApplying">
+    <EColumn Property="b => b.Code" Editable />
 </EGrid>
 
 @code {

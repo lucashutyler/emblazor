@@ -15,11 +15,11 @@ public sealed record AlertClasses
     public string? Close { get; init; }
 
     /// <summary>The slot for one level.</summary>
-    public string? Level(AlertLevel level) => level switch
+    public string? Level(EMessageLevel level) => level switch
     {
-        AlertLevel.Success => Success,
-        AlertLevel.Warning => Warning,
-        AlertLevel.Error => Error,
+        EMessageLevel.Success => Success,
+        EMessageLevel.Warning => Warning,
+        EMessageLevel.Error => Error,
         _ => Info,
     };
 

@@ -12,7 +12,7 @@
         }
         else
         {
-            @Text
+            @Label
             <svg class="@Slot(Theme.Menu.Chevron, Classes?.Chevron)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
         }
@@ -34,7 +34,7 @@
     private string _contentId = "";
 
     /// <summary>The text of the default trigger button, which is followed by a chevron.</summary>
-    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Label { get; set; }
 
     /// <summary>Custom content for the trigger button, such as an icon. Give a trigger without text an <see cref="AriaLabel"/>.</summary>
     [Parameter] public RenderFragment? Trigger { get; set; }
@@ -49,7 +49,7 @@
     [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Outline;
 
     /// <summary>The trigger button's size.</summary>
-    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
+    [Parameter] public ESize Size { get; set; } = ESize.Medium;
 
     /// <summary>Identifies the menu's actions on the page. Required when several menus on one page have items with an <c>OnClick</c>.</summary>
     [Parameter] public string? Name { get; set; }
@@ -74,9 +74,9 @@
 
     protected override void OnParametersSet()
     {
-        if (Text is null && Trigger is null)
+        if (Label is null && Trigger is null)
         {
-            throw new InvalidOperationException("EMenu needs a Text or a Trigger for its button.");
+            throw new InvalidOperationException("EMenu needs a Label or a Trigger for its button.");
         }
     }
 

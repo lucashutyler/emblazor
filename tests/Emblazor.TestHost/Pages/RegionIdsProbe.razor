@@ -9,13 +9,13 @@
     <EChip Removable>Inside</EChip>
 </ERegion>
 
-<EGrid TItem="Person" Name="ids" Items="People.Query().Take(3)" Key="p => p.Id" OnRowUpdated="Save">
-    <EColumn Field="p => p.Name" Editable>
+<EGrid TItem="Person" Name="ids" Items="People.Query().Take(3)" ItemKey="p => p.Id" OnRowUpdated="Save">
+    <EColumn Property="p => p.Name" Editable>
         <EChip Removable>@context.Name</EChip>
     </EColumn>
 </EGrid>
 
-<ETreeView TItem="string" Name="ids" Items="@(new[] { "root" })" Key="s => s.Length" HasChildren='s => s == "root"' ChildrenProvider="Children">
+<ETreeView TItem="string" Name="ids" Items="@(new[] { "root" })" ItemKey="s => s.Length" HasChildren='s => s == "root"' ChildrenProvider="Children">
     <EChip Removable>@context</EChip>
 </ETreeView>
 

@@ -27,16 +27,16 @@
 
     <DemoSection Title="Lazy loading and selection" Description="Departments load their people from the server the first time they open, and the server renders only those children. Selection is reported to OnSelectionChanged; without JavaScript, open links and a Save button do the same with plain requests." Snippet="lazy">
         @* snippet:lazy *@
-        <ETreeView TItem="OrgNode" Name="team" Items="_departments" Key="n => n.Id" ItemText="n => n.Name"
+        <ETreeView TItem="OrgNode" Name="team" Items="_departments" ItemKey="n => n.Id" ItemText="n => n.Name"
                    HasChildren="n => n.IsDepartment" ChildrenProvider="LoadPeople"
-                   SelectionMode="TreeSelectionMode.Multiple" OnSelectionChanged="SelectionChanged" />
+                   SelectionMode="ESelectionMode.Multiple" OnSelectionChanged="SelectionChanged" />
         @* /snippet *@
     </DemoSection>
 
     <DemoSection Title="Single selection" Description="One node at a time, as radio buttons, with the starting selection from IsSelected." Snippet="single">
         @* snippet:single *@
-        <ETreeView TItem="OrgNode" Name="owner" Items="_chart" ChildrenOf="n => n.Children" Key="n => n.Id" ItemText="n => n.Name"
-                   SelectionMode="TreeSelectionMode.Single" IsSelected="n => n.Id == _chart[0].Children![0].Id"
+        <ETreeView TItem="OrgNode" Name="owner" Items="_chart" ChildrenOf="n => n.Children" ItemKey="n => n.Id" ItemText="n => n.Name"
+                   SelectionMode="ESelectionMode.Single" IsSelected="n => n.Id == _chart[0].Children![0].Id"
                    IsExpanded="n => n == _chart[0]" OnSelectionChanged="OwnerChanged" />
         @* /snippet *@
     </DemoSection>

@@ -14,7 +14,7 @@ public abstract partial class EColumnBase<TItem> : ComponentBase, IDisposable
     [Inject] private IOptions<EmblazorOptions> Options { get; set; } = default!;
 
     /// <summary>The header text. <see cref="EColumn{TItem, TValue}"/> defaults it from [Display(Name)] or the property name.</summary>
-    [Parameter] public string? Header { get; set; }
+    [Parameter] public string? Title { get; set; }
 
     /// <summary>Lets people sort by this column: in the browser for loaded rows, on the server when the grid pages.</summary>
     [Parameter] public bool Sortable { get; set; }
@@ -23,7 +23,7 @@ public abstract partial class EColumnBase<TItem> : ComponentBase, IDisposable
     [Parameter] public bool Filterable { get; set; }
 
     /// <summary>Sorts by this column when the URL doesn't say otherwise.</summary>
-    [Parameter] public SortDirection? InitialSort { get; set; }
+    [Parameter] public ESortDirection? InitialSort { get; set; }
 
     /// <summary>Text alignment. Numbers default to the end.</summary>
     [Parameter] public ColumnAlign? Align { get; set; }

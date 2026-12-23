@@ -124,7 +124,7 @@ internal sealed class EmblazorAssets : EmblazorComponentBase, IDisposable
         builder.OpenRegion(100);
         builder.OpenElement(0, "span");
         builder.AddAttribute(1, "class", Css.Join(classes.Root, toast is null ? null : classes.Level(toast.Level)));
-        builder.AddAttribute(2, "role", toast?.Level == ToastLevel.Error ? "alert" : "status");
+        builder.AddAttribute(2, "role", toast?.Level == EMessageLevel.Error ? "alert" : "status");
         builder.AddAttribute(3, "data-e-toast");
         builder.AddAttribute(4, "data-level", toast?.Level.ToString().ToLowerInvariant());
         builder.AddAttribute(5, "data-e-level-classes", JsonSerializer.Serialize(new Dictionary<string, string?>

@@ -11,10 +11,10 @@ public sealed record SpinnerClasses
     public string? Large { get; init; }
 
     /// <summary>The slot for one size.</summary>
-    public string? Size(SpinnerSize size) => size switch
+    public string? Size(ESize size) => size switch
     {
-        SpinnerSize.Small => Small,
-        SpinnerSize.Large => Large,
+        ESize.Small => Small,
+        ESize.Large => Large,
         _ => Medium,
     };
 

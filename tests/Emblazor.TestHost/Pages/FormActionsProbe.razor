@@ -7,7 +7,7 @@
 <EForm Model="Input" Name="edit" OnValidSubmit="Save">
     <ETextField @bind-Value="Input.Name" />
     <EChip Name="tag" OnRemove="@(() => Toasts.Info("Tag removed"))">Tag</EChip>
-    <EMenu Name="more" Text="More">
+    <EMenu Name="more" Label="More">
         <EMenuItem Name="archive" OnClick="@(() => Toasts.Info("Archived"))">Archive</EMenuItem>
     </EMenu>
     <EButton Name="delete" Variant="ButtonVariant.Danger" OnClick="@(() => Toasts.Info("Deleted"))">Delete</EButton>

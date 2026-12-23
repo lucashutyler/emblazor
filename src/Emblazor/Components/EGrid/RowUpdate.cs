@@ -29,7 +29,7 @@ public sealed record RowUpdate<TItem>
         _services = services;
     }
 
-    /// <summary>The row's key, converted to the type of the grid's <c>Key</c> expression.</summary>
+    /// <summary>The row's key, converted to the type of the grid's <c>ItemKey</c> expression.</summary>
     public object Key { get; }
 
     /// <summary>

@@ -18,8 +18,8 @@
     <Header>
         <a class="preview-brand" href="/components/app-shell/preview">@DemoIcons.Flame Acme</a>
         <div class="preview-actions">
-            <EButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Href="/components/app-shell/preview/help">Help</EButton>
-            <EButton Size="ButtonSize.Small" Href="/components/app-shell/preview/projects/new">New project</EButton>
+            <EButton Variant="ButtonVariant.Ghost" Size="ESize.Small" Href="/components/app-shell/preview/help">Help</EButton>
+            <EButton Size="ESize.Small" Href="/components/app-shell/preview/projects/new">New project</EButton>
         </div>
     </Header>
     <Sidebar>
@@ -37,10 +37,10 @@
     </Sidebar>
     <ChildContent>
         <EBreadcrumbs AriaLabel="Preview breadcrumb">
-            <EBreadcrumb Href="/components/app-shell/preview" Text="Acme" />
+            <EBreadcrumb Href="/components/app-shell/preview" Label="Acme" />
             @foreach (var (href, text) in Trail)
             {
-                <EBreadcrumb Href="@href" Text="@text" />
+                <EBreadcrumb Href="@href" Label="@text" />
             }
         </EBreadcrumbs>
         <h1 class="preview-title">@CurrentTitle</h1>

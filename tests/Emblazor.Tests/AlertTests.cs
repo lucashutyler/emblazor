@@ -3,11 +3,11 @@ namespace Emblazor.Tests;
 public sealed class AlertTests : EmblazorTestContext
 {
     [Theory]
-    [InlineData(AlertLevel.Info, "status")]
-    [InlineData(AlertLevel.Success, "status")]
-    [InlineData(AlertLevel.Warning, "alert")]
-    [InlineData(AlertLevel.Error, "alert")]
-    public void Urgent_levels_are_alerts_and_the_rest_are_status_messages(AlertLevel level, string role)
+    [InlineData(EMessageLevel.Info, "status")]
+    [InlineData(EMessageLevel.Success, "status")]
+    [InlineData(EMessageLevel.Warning, "alert")]
+    [InlineData(EMessageLevel.Error, "alert")]
+    public void Urgent_levels_are_alerts_and_the_rest_are_status_messages(EMessageLevel level, string role)
     {
         var alert = Render<EAlert>(p => p.Add(a => a.Level, level).AddChildContent("Message"));
 
@@ -17,7 +17,7 @@ public sealed class AlertTests : EmblazorTestContext
     [Fact]
     public void The_level_is_a_theme_class_and_a_data_attribute()
     {
-        var alert = Render<EAlert>(p => p.Add(a => a.Level, AlertLevel.Warning).AddChildContent("Careful"));
+        var alert = Render<EAlert>(p => p.Add(a => a.Level, EMessageLevel.Warning).AddChildContent("Careful"));
 
         var root = alert.Find("[data-level]");
         Assert.Equal(["e-alert", "e-alert--warning"], root.ClassList);

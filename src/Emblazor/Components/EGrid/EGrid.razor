@@ -43,7 +43,7 @@
                     @Toolbar
                     @if (ColumnPicker)
                     {
-                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" popovertarget="@PickerId" hidden data-e-columns-button>@Strings.Columns</button>
+                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ESize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" popovertarget="@PickerId" hidden data-e-columns-button>@Strings.Columns</button>
                         <div id="@PickerId" popover class="@Slot(theme.ColumnPicker, Classes?.ColumnPicker)" data-e-popover role="group" aria-label="@Strings.Columns">
                             @foreach (var column in _columns)
                             {
@@ -56,11 +56,11 @@
                     }
                     @if (Exportable)
                     {
-                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-export>@Strings.ExportCsv</button>
+                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ESize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-export>@Strings.ExportCsv</button>
                     }
                     @if (ColumnPicker || ResizableColumns || ReorderableColumns)
                     {
-                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-reset-layout>@Strings.ResetColumns</button>
+                        <button type="button" class="@NestedButtonClass(ButtonVariant.Outline, ESize.Small, theme.ToolbarButton, Classes?.ToolbarButton)" hidden data-e-reset-layout>@Strings.ResetColumns</button>
                     }
                 </div>
             }
@@ -78,7 +78,7 @@
 
             <div class="@Slot(theme.TableWrapper, Classes?.TableWrapper)" data-e-table-wrapper>
                 <table class="@Slot(theme.Table, Classes?.Table)" role="@(IsInteractiveGrid ? "grid" : null)" data-e-table
-                       aria-multiselectable="@(SelectionMode == GridSelectionMode.Multiple ? "true" : null)"
+                       aria-multiselectable="@(SelectionMode == ESelectionMode.Multiple ? "true" : null)"
                        aria-readonly="@(IsInteractiveGrid && !HasEditing ? "true" : null)">
                     @if (Caption is not null)
                     {
@@ -89,7 +89,7 @@
                             @if (HasSelection)
                             {
                                 <th scope="col" class="@Css.Join(Slot(theme.HeaderCell, Classes?.HeaderCell), Slot(theme.SelectCell, Classes?.SelectCell))" data-e-select-col>
-                                    @if (SelectionMode == GridSelectionMode.Multiple)
+                                    @if (SelectionMode == ESelectionMode.Multiple)
                                     {
                                         <input type="checkbox" class="@Slot(theme.Checkbox, Classes?.Checkbox)" aria-label="@Strings.SelectAllRows" hidden data-e-select-all />
                                     }
@@ -238,7 +238,7 @@
             @if (HasSelection && OnSelectionChanged.HasDelegate)
             {
                 <noscript>
-                    <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
+                    <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@NestedButtonClass(ButtonVariant.Outline, ESize.Small, theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
                 </noscript>
             }
 
@@ -277,7 +277,7 @@
             @if (HasSelection)
             {
                 <td class="@Slot(theme.SelectCell, Classes?.SelectCell)" data-e-select-col>
-                    <input type="@(SelectionMode == GridSelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
+                    <input type="@(SelectionMode == ESelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
                            form="@ActionFormId" name="e.selected" value="@key" checked="@selected" aria-label="@Strings.SelectRow" data-e-select />
                 </td>
             }
@@ -307,15 +307,15 @@
                         var disabled = action.IsDisabled?.Invoke(item) == true;
                         if (action.Href is not null)
                         {
-                            <a class="@NestedButtonClass(ButtonVariant.Ghost, ButtonSize.Small, theme.ActionButton, Classes?.ActionButton)" href="@(disabled ? null : string.Format(action.Href, Uri.EscapeDataString(key ?? "")))"
-                               aria-disabled="@(disabled ? "true" : null)" data-variant="@(action.Danger ? "danger" : null)">@action.Label</a>
+                            <a class="@NestedButtonClass(ButtonVariant.Ghost, ESize.Small, theme.ActionButton, Classes?.ActionButton)" href="@(disabled ? null : string.Format(action.Href, Uri.EscapeDataString(key ?? "")))"
+                               aria-disabled="@(disabled ? "true" : null)" data-variant="@(action.Danger ? "danger" : null)">@action.DisplayLabel</a>
                         }
                         else
                         {
                             var ticket = action.IsConditional && !disabled ? Tickets.Issue(action.Name, key!) : null;
-                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{ticket ?? key}")" class="@NestedButtonClass(ButtonVariant.Ghost, ButtonSize.Small, theme.ActionButton, Classes?.ActionButton)"
+                            <button type="submit" form="@ActionFormId" name="e.row" value="@($"{action.Name}:{ticket ?? key}")" class="@NestedButtonClass(ButtonVariant.Ghost, ESize.Small, theme.ActionButton, Classes?.ActionButton)"
                                     disabled="@disabled" data-variant="@(action.Danger ? "danger" : null)" data-e-row-action="@action.Name" data-e-ticket="@ticket"
-                                    data-e-confirm="@action.Confirm">@action.Label</button>
+                                    data-e-confirm="@action.Confirm">@action.DisplayLabel</button>
                         }
                     }
                 </td>

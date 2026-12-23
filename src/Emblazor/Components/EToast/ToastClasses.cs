@@ -14,11 +14,11 @@ public sealed record ToastClasses
     public string? Close { get; init; }
 
     /// <summary>The slot for one level.</summary>
-    public string? Level(ToastLevel level) => level switch
+    public string? Level(EMessageLevel level) => level switch
     {
-        ToastLevel.Success => Success,
-        ToastLevel.Warning => Warning,
-        ToastLevel.Error => Error,
+        EMessageLevel.Success => Success,
+        EMessageLevel.Warning => Warning,
+        EMessageLevel.Error => Error,
         _ => Info,
     };
 

@@ -54,7 +54,7 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Lays the options out in a column or a row. Arrow keys move between them either way.</summary>
-    [Parameter] public Orientation Orientation { get; set; } = Orientation.Vertical;
+    [Parameter] public EOrientation Orientation { get; set; } = EOrientation.Vertical;
 
     /// <summary>Extra classes per slot, added to the theme's.</summary>
     [Parameter] public RadioGroupClasses? Classes { get; set; }

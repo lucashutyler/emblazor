@@ -15,7 +15,7 @@ public sealed record RowAction<TItem>
     /// <summary>The <see cref="ERowAction{TItem}.Name"/> of the clicked action.</summary>
     public string Name { get; }
 
-    /// <summary>The row's key, converted to the type of the grid's <c>Key</c> expression.</summary>
+    /// <summary>The row's key, converted to the type of the grid's <c>ItemKey</c> expression.</summary>
     public object Key { get; }
 
     internal bool Remove { get; private set; }

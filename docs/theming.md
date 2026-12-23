@@ -121,7 +121,7 @@ Every component takes `Class` (added to its root element) and `Classes` (a class
 to add to). Instance classes are **added** to the theme's classes, never replacing them:
 
 ```razor
-<EGrid TItem="Person" Items="people" Key="p => p.Id" Class="mb-4"
+<EGrid TItem="Person" Items="people" ItemKey="p => p.Id" Class="mb-4"
        Classes="@(new GridClasses { Row = "hover:bg-muted/50", Cell = "py-1" })">
     ...
 </EGrid>

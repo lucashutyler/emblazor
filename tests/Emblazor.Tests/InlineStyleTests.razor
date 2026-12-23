@@ -14,11 +14,11 @@
                     <EChartSeries TItem="Sale" TValue="int" Title="Units" Value="s => s.Units" />
                     <EChartSeries TItem="Sale" TValue="int" Title="More" Value="s => s.Units" />
                 </EChart>
-                <EChart TItem="Sale" Items="sales" Label="s => s.Label" Title="Share" Type="ChartType.Donut">
+                <EChart TItem="Sale" Items="sales" Label="s => s.Label" Title="Share" Type="EChartType.Donut">
                     <EChartSeries TItem="Sale" TValue="int" Title="Units" Value="s => s.Units" />
                 </EChart>
-                <EGrid TItem="Sale" Items="sales.AsQueryable()" Key="s => s.Label">
-                    <EColumn Field="s => s.Units" />
+                <EGrid TItem="Sale" Items="sales.AsQueryable()" ItemKey="s => s.Label">
+                    <EColumn Property="s => s.Units" />
                 </EGrid>
             </div>);
 

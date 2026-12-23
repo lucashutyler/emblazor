@@ -1,6 +1,6 @@
 @* The README's "Works" handler: everything comes from the request. *@
-<EGrid TItem="AnalyzedPerson" Items="people" Key="p => p.Id" OnRowUpdated="SaveAsync">
-    <EColumn Field="p => p.Name" Editable="true" />
+<EGrid TItem="AnalyzedPerson" Items="people" ItemKey="p => p.Id" OnRowUpdated="SaveAsync">
+    <EColumn Property="p => p.Name" Editable="true" />
 </EGrid>
 
 @code {

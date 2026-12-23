@@ -1,6 +1,6 @@
 namespace Emblazor;
 
-public enum ChartType
+public enum EChartType
 {
     /// <summary>Vertical bars, grouped side by side when there are several series.</summary>
     Bar,

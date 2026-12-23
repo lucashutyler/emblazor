@@ -7,7 +7,7 @@
         @* snippet:form *@
         <EForm Model="Survey" OnValidSubmit="Submit">
             <ERadioGroup @bind-Value="Survey.Department" />
-            <ERadioGroup @bind-Value="Survey.Rating" Orientation="Orientation.Horizontal" Hint="5 is best.">
+            <ERadioGroup @bind-Value="Survey.Rating" Orientation="EOrientation.Horizontal" Hint="5 is best.">
                 @foreach (var score in Scores)
                 {
                     <EOption Value="score" />
@@ -25,7 +25,7 @@
 
     <DemoSection Title="Saving on change" Description="Outside a form, OnChange saves the choice at once. Without JavaScript the group gets a Save button." Snippet="standalone">
         @* snippet:standalone *@
-        <ERadioGroup TValue="string" Name="shipping" Label="Shipping" Value="@("standard")" Orientation="Orientation.Horizontal" OnChange="SaveShipping">
+        <ERadioGroup TValue="string" Name="shipping" Label="Shipping" Value="@("standard")" Orientation="EOrientation.Horizontal" OnChange="SaveShipping">
             <EOption Value="@("standard")">Standard</EOption>
             <EOption Value="@("express")">Express</EOption>
             <EOption Value="@("pickup")">Pick up</EOption>

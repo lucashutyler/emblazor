@@ -7,18 +7,18 @@
         AddAuthorization().SetAuthorized("ada");
         Services.GetRequiredService<NavigationManager>().NavigateTo(uri);
         return Render(@<CascadingAuthenticationState>
-            <EGrid TItem="Person" Items="Person.Many()" Key="p => p.Id" OnRowAction="_ => { }">
-                <EColumn Field="p => p.Id" />
+            <EGrid TItem="Person" Items="Person.Many()" ItemKey="p => p.Id" OnRowAction="_ => { }">
+                <EColumn Property="p => p.Id" />
                 <AuthorizeView>
-                    <EColumn Field="p => p.Name" Sortable Filterable />
+                    <EColumn Property="p => p.Name" Sortable Filterable />
                     <ERowAction Name="archive" />
                 </AuthorizeView>
                 <Passthrough>
                     <Passthrough>
-                        <EColumn Field="p => p.Salary" Sortable InitialSort="SortDirection.Descending" />
+                        <EColumn Property="p => p.Salary" Sortable InitialSort="ESortDirection.Descending" />
                     </Passthrough>
                 </Passthrough>
-                <EColumn Field="p => p.Status" />
+                <EColumn Property="p => p.Status" />
                 <ERowAction Name="delete" />
             </EGrid>
         </CascadingAuthenticationState>);
@@ -50,7 +50,7 @@
     [Fact]
     public void Wrapped_menu_items_get_the_menus_form()
     {
-        var menu = Render(@<EMenu Text="Actions">
+        var menu = Render(@<EMenu Label="Actions">
             <Passthrough>
                 <Passthrough>
                     <EMenuItem Name="archive" OnClick="() => { }">Archive</EMenuItem>

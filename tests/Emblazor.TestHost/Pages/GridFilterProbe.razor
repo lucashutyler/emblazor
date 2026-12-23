@@ -8,16 +8,16 @@
    a change made in OnInitialized ends with that async method. *@
 @{ CultureInfo.CurrentCulture = new CultureInfo("de-DE"); }
 
-<EGrid Name="loaded" Items="Lines" Key="l => l.Id">
-    <EColumn Field="l => l.Id" />
-    <EColumn Field="l => l.Price" Format="C0" Filterable />
-    <EColumn Field="l => l.On" Format="dd.MM.yyyy" Filterable />
+<EGrid Name="loaded" Items="Lines" ItemKey="l => l.Id">
+    <EColumn Property="l => l.Id" />
+    <EColumn Property="l => l.Price" Format="C0" Filterable />
+    <EColumn Property="l => l.On" Format="dd.MM.yyyy" Filterable />
 </EGrid>
 
-<EGrid Name="paged" Items="Lines" Key="l => l.Id" PageSize="10">
-    <EColumn Field="l => l.Id" />
-    <EColumn Field="l => l.Price" Format="C0" Filterable />
-    <EColumn Field="l => l.On" Format="dd.MM.yyyy" Filterable />
+<EGrid Name="paged" Items="Lines" ItemKey="l => l.Id" PageSize="10">
+    <EColumn Property="l => l.Id" />
+    <EColumn Property="l => l.Price" Format="C0" Filterable />
+    <EColumn Property="l => l.On" Format="dd.MM.yyyy" Filterable />
 </EGrid>
 
 @code {

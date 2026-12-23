@@ -3,16 +3,16 @@
 
 <PageTitle>Swap probe</PageTitle>
 
-<EGrid TItem="Person" Name="swaps" Items="People.Query().Take(3)" Key="p => p.Id" OnRowUpdated="Save">
-    <EColumn Field="p => p.Name" Editable />
-    <EColumn Field="p => p.Active" Editable>
+<EGrid TItem="Person" Name="swaps" Items="People.Query().Take(3)" ItemKey="p => p.Id" OnRowUpdated="Save">
+    <EColumn Property="p => p.Name" Editable />
+    <EColumn Property="p => p.Active" Editable>
         <ETooltip Text="@($"Status of {context.Name}")">
             <button type="button">@(context.Active ? "Active" : "Away")</button>
         </ETooltip>
     </EColumn>
 </EGrid>
 
-<ETreeView TItem="Topic" Name="lazy" Items='new[] { new Topic("Guides") }' Key="t => t.Name" ItemText="t => t.Name"
+<ETreeView TItem="Topic" Name="lazy" Items='new[] { new Topic("Guides") }' ItemKey="t => t.Name" ItemText="t => t.Name"
            HasChildren='t => t.Name == "Guides"' ChildrenProvider="Children">
     <ETooltip Text="@($"About {context.Name}")">
         <a href="/probe/overlays">@context.Name</a>

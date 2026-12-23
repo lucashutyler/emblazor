@@ -11,8 +11,8 @@
 <PageTitle>@Project.Name · @Workspace.Settings.Name</PageTitle>
 
 <EBreadcrumbs>
-    <EBreadcrumb Href="/projects" Text="Projects" />
-    <EBreadcrumb Text="@Project.Name" />
+    <EBreadcrumb Href="/projects" Label="Projects" />
+    <EBreadcrumb Label="@Project.Name" />
 </EBreadcrumbs>
 
 <PageHeader Title="@Project.Name" Lead="@($"For {Project.Client}{(Project.Due is { } due ? $", due {due:MMMM d}" : "")}")">

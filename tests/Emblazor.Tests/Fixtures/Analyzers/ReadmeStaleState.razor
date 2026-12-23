@@ -1,7 +1,7 @@
 @* The README's "Doesn't work" handler: selectedPerson was set while an earlier request was handled. *@
-<EGrid TItem="AnalyzedPerson" Items="people" Key="p => p.Id" OnRowUpdated="SaveAsync" OnRowAction="Select">
-    <EColumn Field="p => p.Name" Editable="true" />
-    <ERowAction Name="select" Text="Select" />
+<EGrid TItem="AnalyzedPerson" Items="people" ItemKey="p => p.Id" OnRowUpdated="SaveAsync" OnRowAction="Select">
+    <EColumn Property="p => p.Name" Editable="true" />
+    <ERowAction Name="select" Label="Select" />
 </EGrid>
 
 @code {

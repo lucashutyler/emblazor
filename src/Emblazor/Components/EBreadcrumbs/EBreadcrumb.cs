@@ -12,7 +12,7 @@ public sealed class EBreadcrumb : ComponentBase, IDisposable
     [Parameter] public string? Href { get; set; }
 
     /// <summary>The step's text. Ignored when <see cref="ChildContent"/> is set.</summary>
-    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Label { get; set; }
 
     /// <summary>The step's content, e.g. an icon and text.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

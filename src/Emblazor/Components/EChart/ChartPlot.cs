@@ -20,19 +20,19 @@ internal sealed class ChartPlot
     private readonly double _min;
     private readonly double _max;
 
-    public ChartPlot(ChartType type, double height, IReadOnlyList<string> labels, IReadOnlyList<double[]> series, string? axisFormat)
+    public ChartPlot(EChartType type, double height, IReadOnlyList<string> labels, IReadOnlyList<double[]> series, string? axisFormat)
     {
         Height = height;
         Labels = labels;
         Series = series;
-        IsRound = type is ChartType.Pie or ChartType.Donut;
+        IsRound = type is EChartType.Pie or EChartType.Donut;
         if (IsRound)
         {
             return;
         }
 
         var values = series.SelectMany(s => s).ToList();
-        var includeZero = type is ChartType.Bar or ChartType.Area;
+        var includeZero = type is EChartType.Bar or EChartType.Area;
         (_min, _max, Step) = Domain(values.Min(), values.Max(), includeZero, Math.Clamp((int)Math.Round((height - 40) / 50), 2, 8));
 
         var ticks = new List<double>();

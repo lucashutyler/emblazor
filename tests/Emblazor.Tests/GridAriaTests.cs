@@ -7,10 +7,10 @@ public sealed class GridAriaTests : EmblazorTestContext
     {
         var grid = Render<EGrid<Person>>(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .Add(g => g.SelectionMode, GridSelectionMode.Multiple)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Editable, true))
-            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Field, x => x.Salary)));
+            .Add(g => g.ItemKey, x => x.Id)
+            .Add(g => g.SelectionMode, ESelectionMode.Multiple)
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Editable, true))
+            .AddChildContent<EColumn<Person, decimal>>(c => c.Add(x => x.Property, x => x.Salary)));
 
         var table = grid.Find("table");
         Assert.Equal("true", table.GetAttribute("aria-multiselectable"));
@@ -24,9 +24,9 @@ public sealed class GridAriaTests : EmblazorTestContext
     {
         var grid = Render<EGrid<Person>>(p => p
             .Add(g => g.Items, Person.Many())
-            .Add(g => g.Key, x => x.Id)
-            .Add(g => g.SelectionMode, GridSelectionMode.Single)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name)));
+            .Add(g => g.ItemKey, x => x.Id)
+            .Add(g => g.SelectionMode, ESelectionMode.Single)
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
         var table = grid.Find("table");
         Assert.Equal("true", table.GetAttribute("aria-readonly"));
@@ -39,7 +39,7 @@ public sealed class GridAriaTests : EmblazorTestContext
         var grid = Render<EGrid<Person>>(p => p
             .Add(g => g.Items, Person.Many())
             .Add(g => g.ResizableColumns, true)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
         var handle = grid.Find("[data-e-resize]");
         Assert.Equal("separator", handle.GetAttribute("role"));

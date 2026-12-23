@@ -9,7 +9,7 @@ public sealed partial class ChartTests : EmblazorTestContext
 
     private static readonly Sales[] Data = [new("North", 10, 1), new("South", 20, 2), new("West", 40, 4)];
 
-    private IRenderedComponent<EChart<Sales>> RenderChart(ChartType type, bool twoSeries = false, IEnumerable<Sales>? items = null, string? color = null) =>
+    private IRenderedComponent<EChart<Sales>> RenderChart(EChartType type, bool twoSeries = false, IEnumerable<Sales>? items = null, string? color = null) =>
         Render<EChart<Sales>>(p =>
         {
             p.Add(c => c.Items, items ?? Data)
@@ -30,7 +30,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Value_ticks_are_round_steps_from_zero_past_the_largest_value()
     {
-        var chart = RenderChart(ChartType.Bar);
+        var chart = RenderChart(EChartType.Bar);
 
         Assert.Equal(["0", "10", "20", "30", "40"], chart.FindAll("text[data-e-tick]").Select(t => t.TextContent));
     }
@@ -48,7 +48,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Bar_heights_are_proportional_to_their_values()
     {
-        var chart = RenderChart(ChartType.Bar);
+        var chart = RenderChart(EChartType.Bar);
 
         var heights = chart.FindAll("path[data-e-mark]").Select(bar =>
         {
@@ -64,7 +64,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Bars_of_several_series_are_grouped_side_by_side_with_a_legend()
     {
-        var chart = RenderChart(ChartType.Bar, twoSeries: true);
+        var chart = RenderChart(EChartType.Bar, twoSeries: true);
 
         var north = chart.FindAll("path[data-e-mark][data-e-i='0']").Select(bar => Numbers(bar.GetAttribute("d")!)[0]).ToArray();
         Assert.Equal(2, north.Length);
@@ -76,7 +76,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Marks_and_toggling_legend_items_are_elements_that_may_carry_their_aria()
     {
-        var chart = RenderChart(ChartType.Bar, twoSeries: true);
+        var chart = RenderChart(EChartType.Bar, twoSeries: true);
 
         Assert.All(chart.FindAll("path[data-e-mark]"), mark => Assert.Equal("img", mark.GetAttribute("role")));
         Assert.All(chart.FindAll("[data-e-legend-item]"), item => Assert.Equal("SPAN", item.TagName));
@@ -85,13 +85,13 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void A_single_series_has_no_legend()
     {
-        Assert.Empty(RenderChart(ChartType.Line).FindAll("[data-e-legend]"));
+        Assert.Empty(RenderChart(EChartType.Line).FindAll("[data-e-legend]"));
     }
 
     [Fact]
     public void Pie_slices_sweep_one_full_circle_in_proportion()
     {
-        var chart = RenderChart(ChartType.Pie);
+        var chart = RenderChart(EChartType.Pie);
         var svg = chart.Find("svg[data-e-plot]");
         var (cx, cy) = (320d, 150d);
         double Angle(double x, double y) => (Math.Atan2(x - cx, cy - y) + Math.Tau) % Math.Tau;
@@ -116,7 +116,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void A_donut_shows_the_total_in_the_middle()
     {
-        var chart = RenderChart(ChartType.Donut);
+        var chart = RenderChart(EChartType.Donut);
 
         Assert.Equal("70", chart.Find("text[data-e-total]").TextContent);
         Assert.Equal(["North", "South", "West"], chart.FindAll("[data-e-legend] li").Select(li => li.TextContent.Trim()));
@@ -125,7 +125,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Line_charts_draw_a_path_and_a_focusable_point_per_value()
     {
-        var chart = RenderChart(ChartType.Area, twoSeries: true);
+        var chart = RenderChart(EChartType.Area, twoSeries: true);
 
         Assert.Equal(6, chart.FindAll("circle[data-e-mark]").Count);
         Assert.Equal("North, Units: 10", chart.Find("circle[data-e-i='0'][data-e-s='0']").GetAttribute("aria-label"));
@@ -136,7 +136,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Screen_readers_get_a_titled_image_and_a_data_table()
     {
-        var chart = RenderChart(ChartType.Bar, twoSeries: true);
+        var chart = RenderChart(EChartType.Bar, twoSeries: true);
 
         var svg = chart.Find("svg[data-e-plot]");
         Assert.Equal("img", svg.GetAttribute("role"));
@@ -153,7 +153,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var items = Enumerable.Range(1, 60).Select(i => new Sales($"Territory number {i}", i, 0)).ToList();
 
-        var chart = RenderChart(ChartType.Bar, items: items);
+        var chart = RenderChart(EChartType.Bar, items: items);
 
         var labels = chart.FindAll("text[data-e-category-label]");
         Assert.InRange(labels.Count, 2, 59);
@@ -164,7 +164,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Without_items_the_chart_says_there_is_nothing_to_show()
     {
-        var chart = RenderChart(ChartType.Bar, items: []);
+        var chart = RenderChart(EChartType.Bar, items: []);
 
         Assert.Empty(chart.FindAll("svg"));
         Assert.Equal("No items to display.", chart.Find("[role=note]").TextContent);
@@ -173,13 +173,13 @@ public sealed partial class ChartTests : EmblazorTestContext
     [Fact]
     public void Series_colors_that_could_escape_the_style_attribute_are_rejected()
     {
-        Assert.Throws<ArgumentException>(() => RenderChart(ChartType.Bar, color: "red; background: url(x)"));
+        Assert.Throws<ArgumentException>(() => RenderChart(EChartType.Bar, color: "red; background: url(x)"));
     }
 
     [Fact]
     public void A_series_color_overrides_the_palette()
     {
-        var chart = RenderChart(ChartType.Bar, color: "#0f766e");
+        var chart = RenderChart(EChartType.Bar, color: "#0f766e");
 
         Assert.Equal("#0f766e", chart.Find("g[data-e-series='1']").GetAttribute("color"));
         Assert.Null(chart.Find("g[data-e-series='1']").GetAttribute("data-e-color"));

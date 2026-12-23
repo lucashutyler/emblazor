@@ -3,15 +3,7 @@ using Emblazor.Actions;
 
 namespace Emblazor;
 
-public enum ToastLevel
-{
-    Info,
-    Success,
-    Warning,
-    Error,
-}
-
-public sealed record EmblazorToast(string Message, ToastLevel Level = ToastLevel.Info, string? Title = null);
+public sealed record EmblazorToast(string Message, EMessageLevel Level = EMessageLevel.Info, string? Title = null);
 
 /// <summary>
 /// Shows toast notifications from any server handler. Inject it and call <see cref="Show"/>: after an
@@ -42,7 +34,7 @@ public sealed class EmblazorToasts
 
     internal IReadOnlyList<EmblazorToast> Pending => _pending;
 
-    public void Show(string message, ToastLevel level = ToastLevel.Info, string? title = null)
+    public void Show(string message, EMessageLevel level = EMessageLevel.Info, string? title = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         _pending.Add(new EmblazorToast(message, level, title));
@@ -56,13 +48,13 @@ public sealed class EmblazorToasts
         Changed?.Invoke();
     }
 
-    public void Info(string message, string? title = null) => Show(message, ToastLevel.Info, title);
+    public void Info(string message, string? title = null) => Show(message, EMessageLevel.Info, title);
 
-    public void Success(string message, string? title = null) => Show(message, ToastLevel.Success, title);
+    public void Success(string message, string? title = null) => Show(message, EMessageLevel.Success, title);
 
-    public void Warning(string message, string? title = null) => Show(message, ToastLevel.Warning, title);
+    public void Warning(string message, string? title = null) => Show(message, EMessageLevel.Warning, title);
 
-    public void Error(string message, string? title = null) => Show(message, ToastLevel.Error, title);
+    public void Error(string message, string? title = null) => Show(message, EMessageLevel.Error, title);
 
     internal static IReadOnlyList<EmblazorToast> ReadCookie(HttpContext context)
     {

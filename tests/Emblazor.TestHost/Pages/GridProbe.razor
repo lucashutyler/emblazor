@@ -4,25 +4,25 @@
 
 <PageTitle>Grid probe</PageTitle>
 
-<EGrid TItem="Person" Name="people" Items="People.Query()" Key="p => p.Id" OnRowUpdated="SaveAsync" OnRowAction="RunAsync"
-       SelectionMode="GridSelectionMode.Multiple" OnSelectionChanged="Selected" Exportable ColumnPicker ResizableColumns ReorderableColumns
+<EGrid TItem="Person" Name="people" Items="People.Query()" ItemKey="p => p.Id" OnRowUpdated="SaveAsync" OnRowAction="RunAsync"
+       SelectionMode="ESelectionMode.Multiple" OnSelectionChanged="Selected" Exportable ColumnPicker ResizableColumns ReorderableColumns
        Caption="People">
-    <EColumn Field="p => p.Name" Editable Sortable Filterable InitialSort="SortDirection.Ascending" />
-    <EColumn Field="p => p.Email" Editable Filterable />
-    <EColumn Field="p => p.Department" Editable Sortable Filterable />
-    <EColumn Field="p => p.Salary" Format="C0" Editable Sortable />
-    <EColumn Field="p => p.HiredOn" Format="yyyy-MM-dd" Editable Sortable />
-    <EColumn Field="p => p.Active" Editable Sortable>
+    <EColumn Property="p => p.Name" Editable Sortable Filterable InitialSort="ESortDirection.Ascending" />
+    <EColumn Property="p => p.Email" Editable Filterable />
+    <EColumn Property="p => p.Department" Editable Sortable Filterable />
+    <EColumn Property="p => p.Salary" Format="C0" Editable Sortable />
+    <EColumn Property="p => p.HiredOn" Format="yyyy-MM-dd" Editable Sortable />
+    <EColumn Property="p => p.Active" Editable Sortable>
         <span data-active="@context.Active">@(context.Active ? "● Active" : "○ Away")</span>
     </EColumn>
-    <ERowAction Name="promote" Text="Promote" />
-    <ERowAction Name="delete" Text="Delete" Danger Confirm="Delete this person?" />
+    <ERowAction Name="promote" Label="Promote" />
+    <ERowAction Name="delete" Label="Delete" Danger Confirm="Delete this person?" />
 </EGrid>
 
-<EGrid Name="paged" Items="People.Query()" Key="p => p.Id" PageSize="10">
-    <EColumn Field="p => p.Name" Sortable Filterable />
-    <EColumn Field="p => p.Department" Sortable Filterable />
-    <EColumn Field="p => p.Salary" Format="C0" Sortable />
+<EGrid Name="paged" Items="People.Query()" ItemKey="p => p.Id" PageSize="10">
+    <EColumn Property="p => p.Name" Sortable Filterable />
+    <EColumn Property="p => p.Department" Sortable Filterable />
+    <EColumn Property="p => p.Salary" Format="C0" Sortable />
 </EGrid>
 
 @code {
@@ -73,5 +73,5 @@
         return Task.CompletedTask;
     }
 
-    private void Selected(GridSelection<Person> selection) => Toasts.Info($"{selection.Keys.Count} selected: {string.Join(", ", selection.Keys)}");
+    private void Selected(GridSelection selection) => Toasts.Info($"{selection.Keys.Count} selected: {string.Join(", ", selection.Keys)}");
 }

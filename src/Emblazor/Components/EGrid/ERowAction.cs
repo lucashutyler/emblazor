@@ -12,7 +12,7 @@ public sealed class ERowAction<TItem> : ComponentBase, IDisposable
     [Parameter, EditorRequired] public string Name { get; set; } = "";
 
     /// <summary>The button text. Defaults to <see cref="Name"/>.</summary>
-    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Label { get; set; }
 
     /// <summary>Asks for confirmation before running, e.g. <c>Delete this person?</c></summary>
     [Parameter] public string? Confirm { get; set; }
@@ -35,7 +35,7 @@ public sealed class ERowAction<TItem> : ComponentBase, IDisposable
     /// </summary>
     [Parameter] public Func<TItem, bool>? IsDisabled { get; set; }
 
-    internal string Label => Text ?? Name;
+    internal string DisplayLabel => Label ?? Name;
 
     internal bool IsConditional => IsVisible is not null || IsDisabled is not null;
 

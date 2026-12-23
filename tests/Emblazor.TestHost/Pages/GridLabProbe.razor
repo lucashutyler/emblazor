@@ -4,39 +4,39 @@
 
 <PageTitle>Grid lab probe</PageTitle>
 
-<EGrid TItem="Visit" Name="dates" Items="Visits" Key="v => v.Id" OnRowUpdated="Posted">
-    <EColumn Field="v => v.Name" Editable />
-    <EColumn Field="v => v.Due" Editable />
-    <EColumn Field="v => v.Created" Editable />
+<EGrid TItem="Visit" Name="dates" Items="Visits" ItemKey="v => v.Id" OnRowUpdated="Posted">
+    <EColumn Property="v => v.Name" Editable />
+    <EColumn Property="v => v.Due" Editable />
+    <EColumn Property="v => v.Created" Editable />
 </EGrid>
 
-<EGrid TItem="Person" Name="few" Items="People.Query().Take(2)" Key="p => p.Id" OnRowAction="Remove">
+<EGrid TItem="Person" Name="few" Items="People.Query().Take(2)" ItemKey="p => p.Id" OnRowAction="Remove">
     <EmptyContent>Nobody left.</EmptyContent>
     <ChildContent>
-        <EColumn Field="p => p.Name" />
-        <ERowAction Name="delete" Text="Delete" />
+        <EColumn Property="p => p.Name" />
+        <ERowAction Name="delete" Label="Delete" />
     </ChildContent>
 </EGrid>
 
-<EGrid TItem="Person" Name="lab" Items="People.Query()" Key="p => p.Id" PageSize="5" OnRowAction="Remove"
-       SelectionMode="GridSelectionMode.Multiple" OnSelectionChanged="Selected" IsRowSelected="p => p.Id == 8"
+<EGrid TItem="Person" Name="lab" Items="People.Query()" ItemKey="p => p.Id" PageSize="5" OnRowAction="Remove"
+       SelectionMode="ESelectionMode.Multiple" OnSelectionChanged="Selected" IsRowSelected="p => p.Id == 8"
        Exportable ColumnPicker ResizableColumns ReorderableColumns>
-    <EColumn Field="p => p.Id" Sortable />
-    <EColumn Field="p => p.Name" Filterable />
-    <EColumn Field="p => p.Department" Filterable />
-    <ERowAction Name="delete" Text="Delete" />
+    <EColumn Property="p => p.Id" Sortable />
+    <EColumn Property="p => p.Name" Filterable />
+    <EColumn Property="p => p.Department" Filterable />
+    <ERowAction Name="delete" Label="Delete" />
 </EGrid>
 
-<EGrid TItem="Person" Name="provided" ItemsProvider="LoadAsync" Key="p => p.Id" PageSize="4">
-    <EColumn Field="p => p.Name" Sortable Filterable />
+<EGrid TItem="Person" Name="provided" ItemsProvider="LoadAsync" ItemKey="p => p.Id" PageSize="4">
+    <EColumn Property="p => p.Name" Sortable Filterable />
 </EGrid>
 
-<EGrid TItem="Person" Name="guarded" Items="People.Query().Take(3)" Key="p => p.Id" OnRowAction="Raise">
-    <EColumn Field="p => p.Name" />
-    <EColumn Field="p => p.Salary" />
-    <ERowAction Name="raise" Text="Raise" IsDisabled="p => p.Id == 1" />
-    <ERowAction Name="drop" Text="Drop" IsVisible="p => p.Id != 2" />
-    <ERowAction Name="open" Text="Open" Href="/people/{0}" IsDisabled="p => p.Id == 1" />
+<EGrid TItem="Person" Name="guarded" Items="People.Query().Take(3)" ItemKey="p => p.Id" OnRowAction="Raise">
+    <EColumn Property="p => p.Name" />
+    <EColumn Property="p => p.Salary" />
+    <ERowAction Name="raise" Label="Raise" IsDisabled="p => p.Id == 1" />
+    <ERowAction Name="drop" Label="Drop" IsVisible="p => p.Id != 2" />
+    <ERowAction Name="open" Label="Open" Href="/people/{0}" IsDisabled="p => p.Id == 1" />
 </EGrid>
 
 <EGrid TItem="string" Name="keyless" Items="@(new[] { "pear", "apple", "plum" }.AsQueryable())">
@@ -72,7 +72,7 @@
         action.RemoveRow();
     }
 
-    private void Selected(GridSelection<Person> selection) => Toasts.Info($"{selection.Keys.Count} selected: {string.Join(",", selection.Keys.Cast<int>().Order())}");
+    private void Selected(GridSelection selection) => Toasts.Info($"{selection.Keys.Count} selected: {string.Join(",", selection.Keys.Cast<int>().Order())}");
 
     private ValueTask<EGridItemsResult<Person>> LoadAsync(EGridItemsRequest<Person> request)
     {

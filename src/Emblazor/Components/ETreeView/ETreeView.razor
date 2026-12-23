@@ -20,7 +20,7 @@ else
     <ul @attributes="AdditionalAttributes" role="tree" class="@RootClass(theme.Root, Classes?.Root)" data-e="tree" data-e-id="@FormName"
         data-e-action-form="@(HasActions ? ActionFormId : null)" data-e-selection="@SelectionName"
         data-e-report-selection="@(HasSelection && OnSelectionChanged.HasDelegate)" data-e-loading="@Strings.Loading"
-        aria-multiselectable="@(SelectionMode == TreeSelectionMode.Multiple ? "true" : null)">
+        aria-multiselectable="@(SelectionMode == ESelectionMode.Multiple ? "true" : null)">
         @foreach (var item in _roots)
         {
             RenderNode(__builder, item, 1);
@@ -29,7 +29,7 @@ else
     @if (HasSelection && OnSelectionChanged.HasDelegate)
     {
         <noscript>
-            <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
+            <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@NestedButtonClass(ButtonVariant.Outline, ESize.Small, theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
         </noscript>
     }
 }
@@ -99,7 +99,7 @@ else
         @if (HasSelection)
         {
             <label class="@Slot(theme.Label, Classes?.Label)" data-e-label>
-                <input type="@(SelectionMode == TreeSelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
+                <input type="@(SelectionMode == ESelectionMode.Multiple ? "checkbox" : "radio")" class="@Slot(theme.Checkbox, Classes?.Checkbox)"
                        form="@ActionFormId" name="e.selected" value="@key" checked="@selected" data-e-select />
                 @NodeContent(item, key)
             </label>

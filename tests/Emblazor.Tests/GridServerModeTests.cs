@@ -11,9 +11,9 @@ public sealed class GridServerModeTests : EmblazorTestContext
 
     private IRenderedComponent<EGrid<Person>> RenderPaged(IQueryable<Person> items, int pageSize = 2) => Render<EGrid<Person>>(p => p
         .Add(g => g.Items, items)
-        .Add(g => g.Key, x => x.Id)
+        .Add(g => g.ItemKey, x => x.Id)
         .Add(g => g.PageSize, pageSize)
-        .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Sortable, true).Add(x => x.Filterable, true)));
+        .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Sortable, true).Add(x => x.Filterable, true)));
 
     private static string[] Names(IRenderedComponent<EGrid<Person>> grid) =>
         grid.FindAll("tbody tr[data-e-key] td").Select(td => td.TextContent.Trim()).ToArray();
@@ -54,9 +54,9 @@ public sealed class GridServerModeTests : EmblazorTestContext
         var error = Assert.Throws<InvalidOperationException>(() => Render<EGrid<Person>>(p => p
             .Add(g => g.Items, new DatabaseQuery<Person>(Unsorted))
             .Add(g => g.PageSize, 2)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name))));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name))));
 
-        Assert.Contains("Set Key, or order Items", error.Message);
+        Assert.Contains("Set ItemKey, or order Items", error.Message);
     }
 
     [Fact]
@@ -67,13 +67,13 @@ public sealed class GridServerModeTests : EmblazorTestContext
 
         var grid = Render<EGrid<Person>>(p => p
             .Add(g => g.PageSize, 2)
-            .Add(g => g.Key, x => x.Id)
+            .Add(g => g.ItemKey, x => x.Id)
             .Add(g => g.ItemsProvider, request =>
             {
                 starts.Add(request.StartIndex);
                 return ValueTask.FromResult(new EGridItemsResult<Person>(Unsorted.Skip(request.StartIndex).Take(2).ToList(), Unsorted.Length));
             })
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
         Assert.Equal(["Grace"], Names(grid));
         Assert.Contains("3–3 of 3", grid.Find("[data-e-summary]").TextContent);
@@ -86,13 +86,13 @@ public sealed class GridServerModeTests : EmblazorTestContext
         GoTo("people?sort=-Name&q.Name=a");
 
         var grid = Render<EGrid<Person>>(p => p
-            .Add(g => g.Key, x => x.Id)
+            .Add(g => g.ItemKey, x => x.Id)
             .Add(g => g.ItemsProvider, request =>
             {
                 var rows = request.ApplySorting(request.ApplyFilters(Unsorted.Append(new Person { Id = 4, Name = "Ken" }).AsQueryable())).ToList();
                 return ValueTask.FromResult(new EGridItemsResult<Person>(rows, rows.Count));
             })
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name).Add(x => x.Sortable, true).Add(x => x.Filterable, true)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name).Add(x => x.Sortable, true).Add(x => x.Filterable, true)));
 
         Assert.Equal(["Grace", "Alan", "Ada"], Names(grid));
     }
@@ -102,8 +102,8 @@ public sealed class GridServerModeTests : EmblazorTestContext
     {
         var error = Assert.Throws<InvalidOperationException>(() => Render<EGrid<Person>>(p => p
             .Add(g => g.Items, Person.Many())
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name))
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name))));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name))
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name))));
 
         Assert.Contains("more than one column named 'Name'", error.Message);
     }
@@ -112,7 +112,7 @@ public sealed class GridServerModeTests : EmblazorTestContext
     public void A_grid_with_neither_items_nor_a_provider_fails_to_render()
     {
         var error = Assert.Throws<InvalidOperationException>(() => Render<EGrid<Person>>(p => p
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name))));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name))));
 
         Assert.Contains("Items or ItemsProvider", error.Message);
     }
@@ -122,7 +122,7 @@ public sealed class GridServerModeTests : EmblazorTestContext
     {
         var grid = Render<EGrid<Person>>(p => p
             .Add(g => g.Items, (IQueryable<Person>?)null)
-            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Field, x => x.Name)));
+            .AddChildContent<EColumn<Person, string>>(c => c.Add(x => x.Property, x => x.Name)));
 
         Assert.NotEmpty(grid.FindAll("tr[data-e-empty]"));
     }

@@ -4,9 +4,9 @@
 
 <PageTitle>Over-posting probe</PageTitle>
 
-<EGrid TItem="Person" Name="directory" Items="People.Query()" Key="p => p.Id" OnRowUpdated="Update">
-    <EColumn Field="p => p.Name" Editable />
-    <EColumn Field="p => p.Email" />
+<EGrid TItem="Person" Name="directory" Items="People.Query()" ItemKey="p => p.Id" OnRowUpdated="Update">
+    <EColumn Property="p => p.Name" Editable />
+    <EColumn Property="p => p.Email" />
 </EGrid>
 
 <EForm Model="Input" Name="account" OnValidSubmit="Submit">

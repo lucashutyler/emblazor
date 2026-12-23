@@ -4,13 +4,13 @@ using Emblazor.Binding;
 
 namespace Emblazor;
 
-/// <summary>A grid column bound to a property. Sorting, filtering, editing and formatting all come from <see cref="Field"/>.</summary>
+/// <summary>A grid column bound to a property. Sorting, filtering, editing and formatting all come from <see cref="Property"/>.</summary>
 public sealed class EColumn<TItem, TValue> : EColumnBase<TItem>, IGridEditor
 {
     private MemberPath<TItem, TValue> _path = default!;
 
     /// <summary>The property shown in this column, e.g. <c>p => p.Name</c> or <c>p => p.Address.City</c>.</summary>
-    [Parameter, EditorRequired] public Expression<Func<TItem, TValue>> Field { get; set; } = default!;
+    [Parameter, EditorRequired] public Expression<Func<TItem, TValue>> Property { get; set; } = default!;
 
     /// <summary>A .NET format string for the value, e.g. <c>yyyy-MM-dd</c> or <c>C2</c>.</summary>
     [Parameter] public string? Format { get; set; }
@@ -26,7 +26,7 @@ public sealed class EColumn<TItem, TValue> : EColumnBase<TItem>, IGridEditor
 
     internal override string ColumnName => _path.Name;
 
-    internal override string? HeaderText => Header ?? _path.Metadata.Label;
+    internal override string? HeaderText => Title ?? _path.Metadata.Label;
 
     internal override bool IsEditable => Editable;
 
@@ -65,7 +65,7 @@ public sealed class EColumn<TItem, TValue> : EColumnBase<TItem>, IGridEditor
 
     protected override void OnParametersSet()
     {
-        _path = MemberPath<TItem, TValue>.Parse(Field);
+        _path = MemberPath<TItem, TValue>.Parse(Property);
         if (Editable && _path.Setter is null)
         {
             throw new InvalidOperationException($"The '{_path.Name}' column is Editable, but {typeof(TItem).Name}.{_path.Name} has no public setter.");
@@ -88,10 +88,10 @@ public sealed class EColumn<TItem, TValue> : EColumnBase<TItem>, IGridEditor
     internal override string? RawValue(TItem item) => ValueConverter.ToInputValue(_path.Getter(item));
 
     internal override IQueryable<TItem> ApplySort(IQueryable<TItem> source, bool descending, bool thenBy) =>
-        GridExpressions.Sort(source, Field, descending, thenBy);
+        GridExpressions.Sort(source, Property, descending, thenBy);
 
     internal override IQueryable<TItem> ApplyFilter(IQueryable<TItem> source, string term) =>
-        GridExpressions.Filter(source, Field, term, Strings, Format);
+        GridExpressions.Filter(source, Property, term, Strings, Format);
 
     internal override bool TryConvert(string? input, out object? value) => ValueConverter.TryConvert(input, typeof(TValue), out value);
 

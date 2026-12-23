@@ -112,7 +112,7 @@ public sealed class MenuTests : EmblazorTestContext
             .Add(m => m.Trigger, "⋮")
             .Add(m => m.AriaLabel, "More actions")
             .Add(m => m.Variant, ButtonVariant.Ghost)
-            .Add(m => m.Size, ButtonSize.Small));
+            .Add(m => m.Size, ESize.Small));
 
         var trigger = menu.Find("[data-e-menu-trigger]");
         Assert.Equal("⋮", trigger.TextContent.Trim());
@@ -149,7 +149,7 @@ public sealed class MenuTests : EmblazorTestContext
     public void An_action_item_needs_a_name()
     {
         Assert.Throws<InvalidOperationException>(() => Render<EMenu>(p => p
-            .Add(m => m.Text, "Menu")
+            .Add(m => m.Label, "Menu")
             .AddChildContent<EMenuItem>(i => i.Add(x => x.OnClick, () => { }).AddChildContent("Run"))));
     }
 
@@ -157,7 +157,7 @@ public sealed class MenuTests : EmblazorTestContext
     public void Item_names_are_unique_within_a_menu()
     {
         Assert.Throws<InvalidOperationException>(() => Render<EMenu>(p => p
-            .Add(m => m.Text, "Menu")
+            .Add(m => m.Label, "Menu")
             .AddChildContent<EMenuItem>(i => i.Add(x => x.Name, "run").Add(x => x.OnClick, () => { }))
             .AddChildContent<EMenuItem>(i => i.Add(x => x.Name, "run").Add(x => x.OnClick, () => { }))));
     }

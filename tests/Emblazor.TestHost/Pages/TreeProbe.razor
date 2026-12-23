@@ -5,12 +5,12 @@
 
 <PageTitle>Tree probe</PageTitle>
 
-<ETreeView TItem="OrgNode" Name="org" Items="Departments()" Key="n => n.Id" ItemText="n => n.Name"
+<ETreeView TItem="OrgNode" Name="org" Items="Departments()" ItemKey="n => n.Id" ItemText="n => n.Name"
            HasChildren="n => n.IsDepartment" ChildrenProvider="LoadPeople"
-           SelectionMode="TreeSelectionMode.Multiple" OnSelectionChanged="Selected" />
+           SelectionMode="ESelectionMode.Multiple" OnSelectionChanged="Selected" />
 
-<ETreeView TItem="OrgNode" Name="single" Items="OrgNode.Chart(People.Query())" Key="n => n.Id" ItemText="n => n.Name"
-           ChildrenOf="n => n.Children" SelectionMode="TreeSelectionMode.Single" OnSelectionChanged="Selected" />
+<ETreeView TItem="OrgNode" Name="single" Items="OrgNode.Chart(People.Query())" ItemKey="n => n.Id" ItemText="n => n.Name"
+           ChildrenOf="n => n.Children" SelectionMode="ESelectionMode.Single" OnSelectionChanged="Selected" />
 
 @code {
     private IEnumerable<OrgNode> Departments() =>

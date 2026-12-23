@@ -11,9 +11,9 @@
 <PageTitle>@Item.Title · @Workspace.Settings.Name</PageTitle>
 
 <EBreadcrumbs>
-    <EBreadcrumb Href="/projects" Text="Projects" />
-    <EBreadcrumb Href="@($"/projects/{Item.ProjectId}")" Text="@Workspace.FindProject(Item.ProjectId)?.Name" />
-    <EBreadcrumb Text="@Item.Title" />
+    <EBreadcrumb Href="/projects" Label="Projects" />
+    <EBreadcrumb Href="@($"/projects/{Item.ProjectId}")" Label="@Workspace.FindProject(Item.ProjectId)?.Name" />
+    <EBreadcrumb Label="@Item.Title" />
 </EBreadcrumbs>
 
 <PageHeader Title="@Item.Title" />
@@ -22,7 +22,7 @@
     <EForm Model="Item" Name="task-form" OnValidSubmit="Save">
         <ETextField @bind-Value="Item.Title" />
         <ETextField @bind-Value="Item.Notes" Multiline Rows="5" />
-        <ERadioGroup @bind-Value="Item.Status" Orientation="Orientation.Horizontal" />
+        <ERadioGroup @bind-Value="Item.Status" Orientation="EOrientation.Horizontal" />
         <div class="form-row">
             <ESelect @bind-Value="Item.Priority" />
             <EDateField @bind-Value="Item.Due" />

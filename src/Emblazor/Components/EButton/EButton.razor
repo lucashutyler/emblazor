@@ -30,7 +30,7 @@ else
 
     [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
 
-    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Medium;
+    [Parameter] public ESize Size { get; set; } = ESize.Medium;
 
     /// <summary>The native button type. Ignored when <see cref="OnClick"/> is set, because the button then submits its action.</summary>
     [Parameter] public ButtonType Type { get; set; } = ButtonType.Button;
