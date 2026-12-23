@@ -1,0 +1,75 @@
+@inherits EmblazorTestContext
+@using System.Text.RegularExpressions
+
+@code {
+    private static string[] Stylesheets(IRenderedComponent<IComponent> page) =>
+        [.. page.FindAll("link[rel=stylesheet]").Select(link => link.GetAttribute("href")!)];
+
+    [Fact]
+    public void Only_the_default_theme_links_its_look()
+    {
+        var page = Render(@<EButton>Go</EButton>);
+
+        Assert.Equal(["_content/Emblazor/emblazor.css", "_content/Emblazor/themes/default.css"], Stylesheets(page));
+    }
+
+    [Fact]
+    public void Every_theme_on_the_page_gets_its_stylesheets_once()
+    {
+        var page = Render(
+            @<div>
+                <EButton>Default first</EButton>
+                <EThemeProvider Theme="EmblazorThemes.Bootstrap">
+                    <EButton>Bootstrap</EButton>
+                    <EButton>Again</EButton>
+                </EThemeProvider>
+            </div>);
+
+        Assert.Equal(
+            ["_content/Emblazor/emblazor.css", "_content/Emblazor/themes/default.css", "_content/Emblazor/themes/bootstrap.css"],
+            Stylesheets(page));
+    }
+
+    [Fact]
+    public void A_framework_theme_does_not_link_the_default_look()
+    {
+        var page = Render(@<EThemeProvider Theme="EmblazorThemes.Tailwind"><EButton>Go</EButton></EThemeProvider>);
+
+        Assert.Equal(["_content/Emblazor/emblazor.css"], Stylesheets(page));
+    }
+
+    [Fact]
+    public void The_bootstrap_adapter_only_matches_emblazor_markup()
+    {
+        var css = Regex.Replace(
+            File.ReadAllText(Path.Combine(ThemeTests.RepositoryRoot(), "src", "Emblazor", "wwwroot", "themes", "bootstrap.css")),
+            @"/\*.*?\*/", "", RegexOptions.Singleline);
+
+        var unscoped =
+            from rule in Regex.Matches(css, @"^[ \t]*([^@{}\n;][^{};]*?)\s*\{", RegexOptions.Multiline)
+            from selector in Regex.Split(rule.Groups[1].Value, @",(?![^()]*\))")
+            let trimmed = selector.Trim()
+            where trimmed is not ("from" or "to") && !trimmed.EndsWith('%') && !Regex.IsMatch(trimmed, @"\.e-bs-|\[data-e[\]=""-]")
+            select trimmed;
+
+        Assert.Empty(unscoped);
+    }
+
+    [Fact]
+    public void A_danger_row_action_that_is_a_link_says_so()
+    {
+        var page = Render(
+            @<EThemeProvider Theme="EmblazorThemes.Bootstrap">
+                <EGrid TItem="Row" Items="Rows" Key="r => r.Id">
+                    <EColumn Field="r => r.Id" />
+                    <ERowAction Name="remove" Href="/rows/{0}" Danger />
+                </EGrid>
+            </EThemeProvider>);
+
+        Assert.Equal("danger", page.Find("td a.btn").GetAttribute("data-variant"));
+    }
+
+    private sealed record Row(int Id);
+
+    private static readonly IQueryable<Row> Rows = new[] { new Row(1) }.AsQueryable();
+}

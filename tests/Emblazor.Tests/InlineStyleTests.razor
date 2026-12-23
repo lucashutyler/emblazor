@@ -1,0 +1,29 @@
+@inherits EmblazorTestContext
+
+@code {
+    // What still renders inline styles is listed in docs/theming.md, under "Content-Security-Policy".
+    [Fact]
+    public void Components_with_nothing_of_their_own_to_style_render_no_style_attribute()
+    {
+        var sales = new[] { new Sale("a", 1), new Sale("b", 2) };
+
+        var page = Render(
+            @<div>
+                <EAppShell><Sidebar>Menu</Sidebar><ChildContent>Body</ChildContent></EAppShell>
+                <EChart TItem="Sale" Items="sales" Label="s => s.Label" Title="Sales">
+                    <EChartSeries TItem="Sale" TValue="int" Title="Units" Value="s => s.Units" />
+                    <EChartSeries TItem="Sale" TValue="int" Title="More" Value="s => s.Units" />
+                </EChart>
+                <EChart TItem="Sale" Items="sales" Label="s => s.Label" Title="Share" Type="ChartType.Donut">
+                    <EChartSeries TItem="Sale" TValue="int" Title="Units" Value="s => s.Units" />
+                </EChart>
+                <EGrid TItem="Sale" Items="sales.AsQueryable()" Key="s => s.Label">
+                    <EColumn Field="s => s.Units" />
+                </EGrid>
+            </div>);
+
+        Assert.Empty(page.FindAll("[style]"));
+    }
+
+    private sealed record Sale(string Label, int Units);
+}

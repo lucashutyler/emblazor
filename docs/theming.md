@@ -22,9 +22,16 @@ different parts of one app (a marketing area and an admin area, say), wrap a sub
 </EThemeProvider>
 ```
 
+Every theme used on a page gets its stylesheets linked. The toast region and the confirm dialog are made once per
+page and take the classes of the theme of the first Emblazor component on it.
+
+Every theme used on a page gets its stylesheets linked. The toast region and the confirm dialog are made once per
+page and take the classes of the theme of the first component on it, so put the theme you want for them on whatever
+renders first (or configure it with `AddEmblazor`).
+
 ## Default
 
-Nothing to set up. `emblazor.css` loads with the first component on the page and styles everything through
+Nothing to set up. `themes/default.css` loads with the first component on the page and styles everything through
 `--e-*` custom properties. It follows the system color scheme, or you can force one with `data-e-mode="dark"`
 (or `light`), or a `dark`/`light` class on `<html>`.
 
@@ -45,8 +52,8 @@ dark value too, under `@media (prefers-color-scheme: dark)` or the `data-e-mode`
 
 Chart series use `--e-chart-1` to `--e-chart-6`; the other themes set those from their framework's palette.
 
-The full token list is at the top of section 2 in
-[`emblazor.css`](../src/Emblazor/wwwroot/emblazor.css): surfaces (`--e-bg`, `--e-surface`, `--e-muted`, ...),
+The full token list is at the top of
+[`themes/default.css`](../src/Emblazor/wwwroot/themes/default.css): surfaces (`--e-bg`, `--e-surface`, `--e-muted`, ...),
 text, borders, the `primary`/`danger`/`success`/`warning`/`info` scales, radii, shadows and fonts.
 
 ## Bootstrap 5.3
@@ -139,6 +146,27 @@ builder.Services.AddEmblazor(options => options.Theme = theme);
 If you change Tailwind classes this way, Tailwind won't find them in the manifest. Put the new classes somewhere
 Tailwind scans (the C# file that defines the theme works, since Tailwind reads `.cs` files in your project).
 
+### Fields, buttons and variants
+
+`Field` holds what every field shares (`Label`, `Hint`, `Error`, `Input` and the rest), so one change restyles them all.
+A field's own record sets one of these only where that field differs, and then it replaces the shared one:
+
+```csharp
+var theme = EmblazorThemes.Default with
+{
+    Field = EmblazorThemes.Default.Field with { Label = "acme-label" },
+};
+```
+
+Buttons inside components (grid toolbar and row actions, stepper Back and Next, a tree's Save, a menu's trigger) are
+built from `Button`, so restyling `Button` reaches them. The component's own slot, such as `GridClasses.ToolbarButton`,
+only adds to that.
+
+`ButtonClasses.Variant(...)` and `Size(...)`, `BadgeClasses.Variant(...)`, `SpinnerClasses.Size(...)` and `Level(...)` on
+alerts and toasts give you the slot for an enum value, for markup of your own that should match.
+
+`EAccordionItem`, `ENavLink`, `ENavGroup` and `EMenuItem` take their parent's classes record as their own `Classes`.
+
 ### Writing your own theme
 
 Start from the closest built-in theme and replace what you need; everything you don't replace keeps that theme's
@@ -151,7 +179,7 @@ public static class AcmeTheme
     public static EmblazorTheme Instance { get; } = EmblazorThemes.Default with
     {
         Name = "acme",
-        Stylesheet = "css/acme-states.css", // optional: loaded automatically after emblazor.css
+        Stylesheets = [.. EmblazorThemes.Default.Stylesheets, "css/acme.css"], // loaded after emblazor.css
         Button = new ButtonClasses
         {
             Root = "acme-button",
@@ -163,12 +191,43 @@ public static class AcmeTheme
 }
 ```
 
-`Stylesheet` is for the same job the Bootstrap adapter does: mapping state attributes to your design system when
-it can't be done with class variants.
+`Stylesheets` carries what the theme needs beyond class names: the Default theme's own look
+(`themes/default.css`, which a theme derived from it keeps), or an adapter like Bootstrap's that maps state
+attributes to your design system when class variants can't. A theme built from scratch starts with none.
+
+`emblazor.css` itself holds only the structural rules behavior needs, and loads under every theme.
+
+## Right-to-left
+
+Set `dir="rtl"` on `<html>` (or any container). Styles use logical properties, popovers open from the side the text
+starts on, and arrow keys in tabs, trees and grids follow the reading direction.
+
+- With the Bootstrap theme, load Bootstrap's `bootstrap.rtl.min.css`, as Bootstrap asks of any right-to-left page.
+- The spreadsheet's sheet stays left-to-right.
+- Positions on a presentation slide are the author's and aren't mirrored.
+
+## Content-Security-Policy
+
+Emblazor adds no inline `<script>` or `<style>` elements, and components render no `style` attributes except where
+the value is one you chose:
+
+| Renders a `style` attribute | When |
+|-----------------------------|------|
+| `EColumn` / `ETemplateColumn` | `Width` is set |
+| `EAppShell` | `SidebarWidth` is set |
+| `EChart` legend swatches | a series has its own `Color` |
+| `EPresentation` and `EDocumentEditor` content | the author gave a slide, element or text a position, color, size or alignment |
+
+If you use any of these under a strict policy, add `style-src-attr 'unsafe-inline'`; `style-src` itself can stay
+strict. The runtime sets styles through the CSSOM, which policies don't block, but a region the server renders again
+is applied to the page as attributes and needs the same directive.
 
 ## Styling state
 
-State is always an attribute, so any CSS approach can style it:
+State is always an attribute, so any CSS approach can style it. These attributes, your slot classes,
+`data-e="<component>"` on a component's root and `data-e-glyph` on a text glyph are what a theme may rely on; other
+`data-e-*` attributes belong to the runtime and may change
+([ADR 0031](decisions/0031-slot-and-state-vocabulary.md)).
 
 | Attribute | Where | Meaning |
 |-----------|-------|---------|
@@ -189,6 +248,9 @@ State is always an attribute, so any CSS approach can style it:
 | `aria-current="page"` | navigation, pagination | Current item |
 | `data-variant` | buttons, badges | The chosen variant |
 | `data-level` | alerts, toasts | Info, success, warning or error |
+| `data-align` | grid cells and headers | Column alignment |
+| `data-command` | editor toolbar buttons | Which command the button runs |
+| `data-actions` | card headers | The header has actions |
 
 ```css
 /* Plain CSS */

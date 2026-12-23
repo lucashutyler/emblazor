@@ -33,7 +33,8 @@ src/
       emblazor.js              Runtime entry: discovers and initializes components
       core/                    Action POST, response region extraction, DOM morphing
       components/              Per-component enhancement modules
-      emblazor.css             Theme tokens and base styles
+      emblazor.css             Structural rules, loaded under every theme
+      themes/                  default.css (the Default theme) and framework adapters
   Emblazor.Analyzers/          Roslyn analyzers, packed into the Emblazor package
 SampleProject/                 Starter app on the Default theme: small, complete, meant to be copied
 samples/
@@ -102,7 +103,8 @@ Emblazor owns behavior and structure. The theme owns the look.
 
 - **Slots.** Every element a consumer might want to style is a named slot on the component's classes record (`GridClasses.Root`, `.Header`, `.Row`, `.Cell`, `.Editor`, ...). Render slot classes through a single helper that merges the theme's classes, the instance's `Classes` and `Class`. Instance classes are added, never replacing the theme's.
 - **State as data attributes.** Editing, invalid, selected, disabled, open, pending and similar states are `data-` attributes (`data-state="editing"`, `data-invalid`). Never express state by switching theme classes in component code. Themes can map state to classes only through their own selectors or variants.
-- **Structural CSS vs. visual CSS.** `emblazor.css` may contain only what behavior requires (positioning for popovers, the editing overlay, visually hidden helpers) plus the Default theme's tokens and styles. Structural rules must not set colors, fonts, radii or spacing that would fight a framework theme.
+- **Structural CSS vs. visual CSS.** `emblazor.css` may contain only what behavior requires (positioning for popovers, the editing overlay, visually hidden helpers); the Default theme's tokens and styles are in `themes/default.css` (ADR 0032). Structural rules must not set colors, fonts, radii or spacing that would fight a framework theme.
+- **Vocabulary.** Slot names, state attributes and theme hooks follow ADR 0031.
 - **Tokens.** The Default theme uses `--e-*` custom properties. Framework themes map those to the framework's own variables rather than defining new colors.
 - **Built-in themes:** Default, Bootstrap, Tailwind, Shadcn. A new slot must be filled in by every built-in theme in the same PR.
 - **Tailwind class manifest.** Tailwind can't see classes inside our assembly, so the package ships a generated manifest of every class used by the Tailwind and Shadcn themes, for consumers to reference with `@source`. Generate it from the theme definitions during build; never hand-edit it. A test fails if any theme class is missing from it.

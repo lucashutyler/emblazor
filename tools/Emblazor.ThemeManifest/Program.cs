@@ -17,7 +17,7 @@ var classes = new SortedSet<string>(StringComparer.Ordinal);
 foreach (var themeName in new[] { "Tailwind", "Shadcn" })
 {
     var theme = themes.GetProperty(themeName, BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
-    foreach (var slots in theme.GetType().GetProperties().Where(p => p.PropertyType != typeof(string) && p.Name != "EqualityContract"))
+    foreach (var slots in theme.GetType().GetProperties().Where(p => p.PropertyType != typeof(string) && p.Name is not ("EqualityContract" or "Stylesheets")))
     {
         Collect(slots, theme);
     }

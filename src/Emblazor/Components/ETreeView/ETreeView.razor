@@ -29,7 +29,7 @@ else
     @if (HasSelection && OnSelectionChanged.HasDelegate)
     {
         <noscript>
-            <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@Slot(theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
+            <button type="submit" form="@ActionFormId" name="e.action" value="select" class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Small, theme.SaveButton, Classes?.SaveButton)">@Strings.SaveSelection</button>
         </noscript>
     }
 }
@@ -88,7 +88,7 @@ else
     private void RenderLabel(RenderTreeBuilder __builder, TItem item, string? key, bool selected, bool isBranch)
     {
         var theme = Theme.TreeView;
-        <span class="@Slot(theme.Toggle, Classes?.Toggle)" aria-hidden="true" data-e-toggle>
+        <span class="@Slot(theme.Chevron, Classes?.Chevron)" aria-hidden="true" data-e-toggle>
             @if (isBranch)
             {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

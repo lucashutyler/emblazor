@@ -15,12 +15,12 @@
         }
         @if (ChildContent is not null)
         {
-            <div class="@Slot(Theme.Alert.Description, Classes?.Description)" data-e-alert-description>@ChildContent</div>
+            <div class="@Slot(Theme.Alert.Description, Classes?.Description)">@ChildContent</div>
         }
     </div>
     @if (Dismissible)
     {
-        <button type="button" class="@Slot(Theme.Alert.Dismiss, Classes?.Dismiss)" aria-label="@Strings.Dismiss" hidden data-e-dismiss>
+        <button type="button" class="@Slot(Theme.Alert.Close, Classes?.Close)" aria-label="@Strings.Dismiss" hidden data-e-dismiss>
             <span aria-hidden="true" data-e-glyph>✕</span>
         </button>
     }

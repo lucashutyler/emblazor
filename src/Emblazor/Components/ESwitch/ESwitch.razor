@@ -4,7 +4,7 @@
 
 @EmblazorAssetsFragment
 @StandaloneActionForm
-<div class="@FieldRootClass(Theme.Switch.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
+<div class="@FieldRootClass(Theme.Switch.Root ?? Theme.Field.Root, Classes?.Root)" data-e="@(HasStandaloneAction ? "field" : null)" data-e-field
      data-e-action-form="@StandaloneFormId" data-invalid="@HasErrors" data-disabled="@Disabled" data-required="@MustBeOn">
     <div class="@Slot(Theme.Switch.Control, Classes?.Control)">
         <span class="@Slot(Theme.Switch.Track, Classes?.Track)">
@@ -15,10 +15,10 @@
         </span>
         @if (EffectiveLabel is not null)
         {
-            <label for="@InputId" class="@Slot(Theme.Switch.Label, Classes?.Label)">
+            <label for="@InputId" class="@Slot(Theme.Switch.Label ?? Theme.Field.Label, Classes?.Label)">
                 @EffectiveLabel@if (MustBeOn)
                 {
-                    <span class="@Slot(Theme.Switch.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
+                    <span class="@Slot(Theme.Switch.RequiredMark ?? Theme.Field.RequiredMark, Classes?.RequiredMark)" aria-hidden="true">*</span>
                 }
             </label>
         }
@@ -29,9 +29,9 @@
     </div>
     @if (Hint is not null)
     {
-        <p id="@HintId" class="@Slot(Theme.Switch.Hint, Classes?.Hint)">@Hint</p>
+        <p id="@HintId" class="@Slot(Theme.Switch.Hint ?? Theme.Field.Hint, Classes?.Hint)">@Hint</p>
     }
-    <p id="@ErrorId" class="@Slot(Theme.Switch.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
+    <p id="@ErrorId" class="@Slot(Theme.Switch.Error ?? Theme.Field.Error, Classes?.Error)" data-e-error-for="@InputName" hidden="@(!HasErrors)">@string.Join(" ", Errors)</p>
     @if (HasStandaloneAction)
     {
         <noscript><button type="submit" form="@StandaloneFormId" class="@SaveButtonClass">@Strings.Save</button></noscript>

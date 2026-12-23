@@ -1,5 +1,3 @@
-using Emblazor.Theming;
-
 namespace Emblazor;
 
 public sealed record AutocompleteClasses
@@ -28,62 +26,34 @@ public sealed record AutocompleteClasses
 
     internal static readonly AutocompleteClasses Default = new()
     {
-        Root = FieldLook.Default.Root,
-        Label = FieldLook.Default.Label,
-        RequiredMark = FieldLook.Default.RequiredMark,
-        Input = FieldLook.Default.Input,
-        Select = FieldLook.Default.Select,
         Popup = "e-autocomplete__popup",
         Listbox = "e-autocomplete__listbox",
         Option = "e-autocomplete__option",
         Status = "e-autocomplete__status",
-        Hint = FieldLook.Default.Hint,
-        Error = FieldLook.Default.Error,
     };
 
     internal static readonly AutocompleteClasses Bootstrap = new()
     {
-        Root = FieldLook.Bootstrap.Root,
-        Label = FieldLook.Bootstrap.Label,
-        RequiredMark = FieldLook.Bootstrap.RequiredMark,
-        Input = FieldLook.Bootstrap.Input,
-        Select = FieldLook.Bootstrap.Select,
         Popup = "dropdown-menu p-1 shadow",
         Listbox = "",
         Option = "dropdown-item rounded-1",
         Status = "dropdown-item-text text-body-secondary small",
-        Hint = FieldLook.Bootstrap.Hint,
-        Error = FieldLook.Bootstrap.Error,
     };
 
     internal static readonly AutocompleteClasses Tailwind = new()
     {
-        Root = FieldLook.Tailwind.Root,
-        Label = FieldLook.Tailwind.Label,
-        RequiredMark = FieldLook.Tailwind.RequiredMark,
-        Input = FieldLook.Tailwind.Input,
-        Select = FieldLook.Tailwind.Select,
         Popup = "rounded-md border border-zinc-200 bg-white p-1 text-zinc-900 shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100",
         Listbox = "flex flex-col",
         Option = "cursor-pointer select-none rounded-sm px-2 py-1.5 text-sm aria-selected:bg-zinc-100 data-[selected]:font-semibold dark:aria-selected:bg-zinc-800",
         Status = "px-2 py-1.5 text-sm text-zinc-500 dark:text-zinc-400",
-        Hint = FieldLook.Tailwind.Hint,
-        Error = FieldLook.Tailwind.Error,
     };
 
     internal static readonly AutocompleteClasses Shadcn = new()
     {
-        Root = FieldLook.Shadcn.Root,
-        Label = FieldLook.Shadcn.Label,
-        RequiredMark = FieldLook.Shadcn.RequiredMark,
-        Input = FieldLook.Shadcn.Input,
-        Select = FieldLook.Shadcn.Select,
         Popup = "rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
         Listbox = "flex flex-col",
         Option = "relative flex cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-hidden select-none aria-selected:bg-accent aria-selected:text-accent-foreground data-[selected]:font-medium",
         Status = "py-6 text-center text-sm text-muted-foreground",
-        Hint = FieldLook.Shadcn.Hint,
-        Error = FieldLook.Shadcn.Error,
     };
 }
 

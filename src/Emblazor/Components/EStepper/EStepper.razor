@@ -51,20 +51,20 @@
             <div class="@Slot(theme.Footer, Classes?.Footer)">
                 @if (currentIndex > 0)
                 {
-                    <a class="@Slot(theme.BackButton, Classes?.BackButton)" href="@HrefFor(currentIndex - 1)" rel="prev" data-e-step-back>@Strings.Back</a>
+                    <a class="@NestedButtonClass(ButtonVariant.Outline, ButtonSize.Medium, theme.BackButton, Classes?.BackButton)" href="@HrefFor(currentIndex - 1)" rel="prev" data-e-step-back>@Strings.Back</a>
                 }
                 <span class="@Slot(theme.Status, Classes?.Status)">@string.Format(CultureInfo.CurrentCulture, Strings.StepOf, currentIndex + 1, _steps.Count)</span>
                 @if (current.Form is { } form)
                 {
-                    <button type="submit" form="@FormIdFor(form)" class="@Slot(theme.NextButton, Classes?.NextButton)" data-e-step-next>@(isLast ? Strings.Finish : Strings.Next)</button>
+                    <button type="submit" form="@FormIdFor(form)" class="@NestedButtonClass(ButtonVariant.Primary, ButtonSize.Medium, theme.NextButton, Classes?.NextButton)" data-e-step-next>@(isLast ? Strings.Finish : Strings.Next)</button>
                 }
                 else if (!isLast)
                 {
-                    <a class="@Slot(theme.NextButton, Classes?.NextButton)" href="@HrefFor(currentIndex + 1)" rel="next" data-e-step-next>@Strings.Next</a>
+                    <a class="@NestedButtonClass(ButtonVariant.Primary, ButtonSize.Medium, theme.NextButton, Classes?.NextButton)" href="@HrefFor(currentIndex + 1)" rel="next" data-e-step-next>@Strings.Next</a>
                 }
                 else if (FinishHref is not null)
                 {
-                    <a class="@Slot(theme.NextButton, Classes?.NextButton)" href="@FinishHref" data-e-step-next>@Strings.Finish</a>
+                    <a class="@NestedButtonClass(ButtonVariant.Primary, ButtonSize.Medium, theme.NextButton, Classes?.NextButton)" href="@FinishHref" data-e-step-next>@Strings.Finish</a>
                 }
             </div>
         </div>
@@ -74,7 +74,7 @@
     {
         var theme = Theme.Stepper;
         <span class="@Slot(theme.Indicator, Classes?.Indicator)" aria-hidden="true">@(state == "complete" ? "✓" : (index + 1).ToString(CultureInfo.CurrentCulture))</span>
-        <span class="@Slot(theme.Text, Classes?.Text)">
+        <span class="@Slot(theme.Content, Classes?.Content)">
             <span id="@titleId" class="@Slot(theme.Title, Classes?.Title)">@step.Title</span>
             @if (state == "complete")
             {

@@ -1,0 +1,19 @@
+@inherits EmblazorTestContext
+
+@code {
+    [Fact]
+    public void A_sortable_template_column_without_a_header_is_headed_by_its_name()
+    {
+        var rows = new[] { "a" };
+
+        var grid = Render(
+            @<EGrid TItem="string" Items="rows.AsQueryable()">
+                <ETemplateColumn TItem="string" Name="Tenure" SortBy="r => r" Sortable>@context</ETemplateColumn>
+                <ETemplateColumn TItem="string" Name="Actions">@context</ETemplateColumn>
+            </EGrid>);
+
+        var headers = grid.FindAll("thead th").Select(th => th.TextContent.Trim()).ToArray();
+        Assert.StartsWith("Tenure", headers[0]);
+        Assert.Equal("", headers[1]);
+    }
+}

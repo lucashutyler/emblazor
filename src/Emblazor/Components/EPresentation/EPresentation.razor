@@ -120,7 +120,7 @@
     }
 
     private RenderFragment Command(string name, string glyph, string label, bool toggle = false) =>
-        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
+        @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-label="@label" title="@label" aria-pressed="@(toggle ? "false" : null)" data-command="@name" data-e-command="@name"><span aria-hidden="true" data-e-glyph>@glyph</span></button>;
 
     private RenderFragment MenuButton(string label, string menu) =>
         @<button type="button" class="@Slot(Theme.Editor.Button, Classes?.Editor?.Button)" aria-haspopup="menu" data-e-menu-button="@menu">@label <span aria-hidden="true" data-e-glyph>▾</span></button>;

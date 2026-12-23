@@ -57,7 +57,7 @@ public sealed record DeckClasses
         SlideItem = "flex cursor-pointer gap-2 rounded p-1.5 text-xs text-zinc-500 hover:bg-zinc-100 aria-selected:bg-blue-100 aria-selected:text-blue-800 max-sm:w-32 max-sm:shrink-0 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:aria-selected:bg-blue-950 dark:aria-selected:text-blue-200",
         Stage = "overflow-hidden bg-zinc-100 p-6 dark:bg-zinc-900",
         Slide = "bg-white text-zinc-900 shadow-sm",
-        Notes = "block w-full resize-y border-t border-zinc-200 bg-transparent px-3 py-2 text-sm outline-none dark:border-zinc-800",
+        Notes = "block w-full resize-y border-t border-zinc-200 bg-transparent px-3 py-2 text-sm focus-visible:outline-hidden dark:border-zinc-800",
         Pages = "grid gap-6 bg-zinc-100 p-6 dark:bg-zinc-900",
         PrintedNotes = "mt-2 text-sm whitespace-pre-wrap text-zinc-500 dark:text-zinc-400",
     };
@@ -65,11 +65,11 @@ public sealed record DeckClasses
     internal static readonly DeckClasses Shadcn = new()
     {
         Body = "grid h-[34rem] grid-cols-[11rem_minmax(0,1fr)] max-sm:h-auto max-sm:grid-cols-1",
-        SlideList = "flex flex-col gap-1 overflow-auto border-e p-2 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset max-sm:h-28 max-sm:flex-row max-sm:border-e-0 max-sm:border-b",
+        SlideList = "flex flex-col gap-1 overflow-auto border-e p-2 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-hidden focus-visible:ring-inset max-sm:h-28 max-sm:flex-row max-sm:border-e-0 max-sm:border-b",
         SlideItem = "flex cursor-pointer gap-2 rounded-md p-1.5 text-xs text-muted-foreground hover:bg-accent aria-selected:bg-accent aria-selected:text-accent-foreground max-sm:w-32 max-sm:shrink-0",
         Stage = "overflow-hidden bg-muted/40 p-6",
         Slide = "bg-white text-black shadow-sm",
-        Notes = "block w-full resize-y border-t bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground",
+        Notes = "block w-full resize-y border-t bg-transparent px-3 py-2 text-sm focus-visible:outline-hidden placeholder:text-muted-foreground",
         Pages = "grid gap-6 bg-muted/40 p-6",
         PrintedNotes = "mt-2 text-sm whitespace-pre-wrap text-muted-foreground",
     };

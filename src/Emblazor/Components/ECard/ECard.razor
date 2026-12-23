@@ -5,7 +5,7 @@
 <div @attributes="AdditionalAttributes" class="@RootClass(Theme.Card.Root, Classes?.Root)" data-e-card data-interactive="@(Href is not null)">
     @if (Header is not null || Title is not null || Description is not null || Actions is not null)
     {
-        <div class="@Slot(Theme.Card.Header, Classes?.Header)">
+        <div class="@Slot(Theme.Card.Header, Classes?.Header)" data-actions="@(Actions is not null)">
             @Header
             @if (Title is not null)
             {

@@ -26,6 +26,8 @@ internal sealed partial class EmblazorRequest
 
     public bool AssetsRendered { get; set; }
 
+    public HashSet<string> LinkedStylesheets { get; } = new(StringComparer.Ordinal);
+
     public ActionResponse? Result { get; private set; }
 
     /// <summary>True once the POST reached the action form it was meant for and passed antiforgery validation.</summary>

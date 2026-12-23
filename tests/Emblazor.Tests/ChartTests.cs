@@ -70,7 +70,16 @@ public sealed partial class ChartTests : EmblazorTestContext
         Assert.Equal(2, north.Length);
         Assert.True(north[1] > north[0]);
         Assert.Equal(["Units", "Returns"], chart.FindAll("[data-e-legend-item]").Select(li => li.TextContent.Trim()));
-        Assert.Equal("var(--e-chart-2)", chart.Find("g[data-e-series='2']").GetAttribute("style")!.Split(':')[1].Trim());
+        Assert.Equal("2", chart.Find("g[data-e-series='2']").GetAttribute("data-e-color"));
+    }
+
+    [Fact]
+    public void Marks_and_toggling_legend_items_are_elements_that_may_carry_their_aria()
+    {
+        var chart = RenderChart(ChartType.Bar, twoSeries: true);
+
+        Assert.All(chart.FindAll("path[data-e-mark]"), mark => Assert.Equal("img", mark.GetAttribute("role")));
+        Assert.All(chart.FindAll("[data-e-legend-item]"), item => Assert.Equal("SPAN", item.TagName));
     }
 
     [Fact]
@@ -172,7 +181,8 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(ChartType.Bar, color: "#0f766e");
 
-        Assert.Equal("color: #0f766e", chart.Find("g[data-e-series='1']").GetAttribute("style"));
+        Assert.Equal("#0f766e", chart.Find("g[data-e-series='1']").GetAttribute("color"));
+        Assert.Null(chart.Find("g[data-e-series='1']").GetAttribute("data-e-color"));
     }
 
     [GeneratedRegex(@"-?\d+(\.\d+)?")]

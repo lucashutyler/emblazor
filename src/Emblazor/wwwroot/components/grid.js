@@ -744,10 +744,11 @@ export function init(root) {
             const among = stops(r);
             return among.find(stop => kindOf(stop) === kindOf(current)) ?? among[Math.min(index, among.length - 1)];
         };
+        const forward = directionOf(row);
         let target;
         switch (event.key) {
-            case 'ArrowRight': target = inRow[index + 1]; break;
-            case 'ArrowLeft': target = inRow[index - 1]; break;
+            case 'ArrowRight': target = inRow[index + forward]; break;
+            case 'ArrowLeft': target = inRow[index - forward]; break;
             case 'ArrowDown': target = sameColumn(rows[rowIndex + 1]); break;
             case 'ArrowUp': target = sameColumn(rows[rowIndex - 1]); break;
             case 'Home': target = event.ctrlKey ? stops(rows[0])[0] : inRow[0]; break;
@@ -1326,7 +1327,7 @@ export function init(root) {
         }
         event.preventDefault();
         const rect = th.getBoundingClientRect();
-        const after = event.clientX > rect.left + rect.width / 2;
+        const after = (event.clientX - rect.left - rect.width / 2) * directionOf(th) > 0;
         const before = after ? th.nextElementSibling?.dataset.eCol ?? null : th.dataset.eCol;
         moveColumn(dragged, before);
         saveLayout({ order: headers().map(h => h.dataset.eCol) });
