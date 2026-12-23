@@ -23,8 +23,7 @@ public sealed class AntiforgeryTests(SampleApp app)
         ["grid row action"] = new("/probe/grid", "egrid-people", "Deleted.", ("e.action", "row"), ("e.name", "delete"), ("e.key", "33"), ("e.confirmed", "true")),
         ["grid selection"] = new("/probe/grid", "egrid-people", "2 selected", ("e.action", "select"), ("e.selected", "1"), ("e.selected", "2")),
         ["tree selection"] = new("/probe/tree", "etree-single", "Selected:", ("e.action", "select"), ("e.selected", "1")),
-        ["stepper"] = new("/components/stepper?hire.step=confirm&hire.name=Ada&hire.email=ada@example.com&hire.title=Engineer&hire.team=Platform",
-            "eform-hire-confirm", "Ada joins Platform"),
+        ["stepper"] = new("/components/stepper?hire.step=confirm", "eform-hire-confirm", "missing or invalid"),
     };
 
     public static TheoryData<string, Token, bool> Cases()

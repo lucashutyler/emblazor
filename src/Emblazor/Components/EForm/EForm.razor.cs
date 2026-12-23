@@ -137,6 +137,11 @@ public partial class EForm
             {
                 await OnValidSubmit.InvokeAsync(new FormSubmission(Model, Context));
             }
+
+            if (!Context.HasErrors && http.Response.StatusCode is not (>= 300 and < 400) && Stepper?.Submits(Name) == true)
+            {
+                Stepper.Advance();
+            }
         }
         catch (Exception ex) when (PageRequest.IsAction && ex is not NavigationException)
         {

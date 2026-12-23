@@ -40,3 +40,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0041](0041-localization.md) | Built-in strings follow the request culture, with a singular and a plural |
 | [0042](0042-autocomplete-complex-options.md) | Autocomplete binds whole objects by key; multi-select is declined |
 | [0043](0043-without-javascript.md) | What Confirm, server search and grid filters do without JavaScript |
+| [0044](0044-stepper-data.md) | A stepper carries its data encrypted in the URL |
