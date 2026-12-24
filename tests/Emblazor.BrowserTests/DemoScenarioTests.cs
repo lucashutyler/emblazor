@@ -17,7 +17,7 @@ public sealed class DemoScenarioTests(SampleServer server)
         Assert.Equal("BODY", await page.EvaluateAsync<string>("() => document.activeElement.tagName"));
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "138")]
+    [Fact]
     public async Task The_sidebar_stays_in_view_while_the_page_scrolls()
     {
         var page = await server.OpenAsync("/components/grid");
@@ -70,7 +70,7 @@ public sealed class DemoScenarioTests(SampleServer server)
         Assert.Equal(before, await ScrollAsync(page));
     }
 
-    [Theory(Skip = DemoRoutes.Issue + "140")]
+    [Theory]
     [InlineData("Theme", "Bootstrap")]
     [InlineData("Color mode", "Dark")]
     public async Task Switching_the_look_keeps_the_place_on_the_page(string switcher, string choice)
@@ -85,29 +85,32 @@ public sealed class DemoScenarioTests(SampleServer server)
         Assert.InRange(await ScrollAsync(page), 2000, 4000);
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "143")]
-    public async Task Saving_the_nickname_updates_what_the_demo_says_the_server_has()
+    [Fact]
+    public async Task A_saved_nickname_is_there_after_a_reload_and_nothing_shows_an_older_one()
     {
         var page = await server.OpenAsync("/components/text-field");
 
         await page.GetByLabel("Nickname").FillAsync("flame");
         await page.GetByLabel("Nickname").BlurAsync();
         await Assertions.Expect(page.Locator("[data-e-field]:has([name=nickname])")).ToHaveAttributeAsync("data-state", "saved");
+        await Assertions.Expect(page.Locator("#autosave")).Not.ToContainTextAsync("nothing yet");
 
-        await Assertions.Expect(page.Locator(".demo-output")).ToContainTextAsync("flame");
+        await page.GotoReadyAsync("/components/text-field");
+        await Assertions.Expect(page.GetByLabel("Nickname")).ToHaveValueAsync("flame");
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "142")]
-    public async Task Choosing_who_is_on_call_updates_the_on_call_column()
+    [Fact]
+    public async Task Choosing_who_is_on_call_lasts_and_no_column_says_otherwise()
     {
         var page = await server.OpenAsync("/components/grid");
         var row = page.Locator("[data-e-id='egrid-actions'] tbody tr[data-e-key]").First;
-        await Assertions.Expect(row.Locator("[data-e-col=OnCall]")).ToHaveTextAsync("No");
 
         await row.Locator("input[type=checkbox]").CheckAsync();
         await Assertions.Expect(page.Locator("[data-e-toast]")).ToContainTextAsync("on call");
+        await Assertions.Expect(row.Locator("[data-e-col=OnCall]")).ToHaveCountAsync(0);
 
-        await Assertions.Expect(row.Locator("[data-e-col=OnCall]")).ToHaveTextAsync("Yes");
+        await page.GotoReadyAsync("/components/grid");
+        await Assertions.Expect(row.Locator("input[type=checkbox]")).ToBeCheckedAsync();
     }
 
     [Fact]
@@ -124,7 +127,7 @@ public sealed class DemoScenarioTests(SampleServer server)
         await Assertions.Expect(grid).ToContainTextAsync("9 rows");
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "139")]
+    [Fact]
     public async Task The_navigation_drawer_closes_after_a_link_in_it_is_followed()
     {
         var page = await server.OpenAsync("/components/button");
@@ -168,7 +171,7 @@ public sealed class DemoScenarioTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 145, new[] { "/components/checkbox-and-switch", "/components/date-and-time-fields", "/components/number-field", "/components/radio-group", "/components/select", "/components/tree-view" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task The_classes_a_demo_adds_have_styles(string route)
     {
         var page = await server.OpenAsync(route);
@@ -183,10 +186,10 @@ public sealed class DemoScenarioTests(SampleServer server)
     }
 
     [Theory]
-    [InlineData("default", Skip = DemoRoutes.Issue + "146")]
+    [InlineData("default")]
     [InlineData("bootstrap")]
-    [InlineData("tailwind", Skip = DemoRoutes.Issue + "146")]
-    [InlineData("shadcn", Skip = DemoRoutes.Issue + "146")]
+    [InlineData("tailwind")]
+    [InlineData("shadcn")]
     public async Task Fields_side_by_side_line_up_and_their_adornments_are_as_tall_as_their_inputs(string theme)
     {
         var page = await server.OpenAsync($"/gallery/preferences?theme={theme}&returnUrl=%2Fcomponents%2Ftext-field");
@@ -197,7 +200,7 @@ public sealed class DemoScenarioTests(SampleServer server)
         Assert.InRange(await page.Locator("input[name=domain]").EvaluateAsync<double>("input => Math.abs(input.parentElement.getBoundingClientRect().height - input.getBoundingClientRect().height)"), 0, 3);
     }
 
-    [Theory(Skip = DemoRoutes.Issue + "147")]
+    [Theory]
     [InlineData("default")]
     [InlineData("bootstrap")]
     [InlineData("tailwind")]
@@ -208,7 +211,7 @@ public sealed class DemoScenarioTests(SampleServer server)
         const string Look = """
             input => {
                 const field = input.closest('[data-e=file-upload]') ?? input.closest('[data-e-field]');
-                const prompt = [...field.querySelectorAll('*')].filter(e => e.checkVisibility() && /drop them here/.test(e.textContent));
+                const prompt = [...field.querySelectorAll('*')].filter(e => e.checkVisibility() && /drop (them|it) here/.test(e.textContent));
                 return prompt.map(e => { const s = getComputedStyle(e); return [s.opacity, s.cursor, s.color, s.backgroundColor, s.borderColor].join(); }).join(' | ');
             }
             """;
@@ -221,7 +224,7 @@ public sealed class DemoScenarioTests(SampleServer server)
     }
 
     [Theory]
-    [MemberData(nameof(DemoRoutes.Skipping), 150, new[] { "/components/chip", "/components/document-editor", "/components/file-upload", "/components/pagination", "/components/presentation" }, MemberType = typeof(DemoRoutes))]
+    [MemberData(nameof(DemoRoutes.All), MemberType = typeof(DemoRoutes))]
     public async Task A_page_shows_display_names_and_csharp_type_names(string route)
     {
         var page = await server.OpenAsync(route);
@@ -231,7 +234,7 @@ public sealed class DemoScenarioTests(SampleServer server)
         Assert.DoesNotMatch(@"\bInt64\b", text);
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "148")]
+    [Fact]
     public async Task The_pie_is_drawn_as_large_as_the_donut_next_to_it()
     {
         var page = await server.OpenAsync("/components/chart");
@@ -242,11 +245,11 @@ public sealed class DemoScenarioTests(SampleServer server)
         Assert.InRange(widths[0] / widths[1], 0.95, 1.05);
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "149")]
+    [Fact]
     public async Task Chart_labels_are_the_same_size_however_wide_the_chart_is()
     {
         var page = await server.OpenAsync("/components/chart");
-        const string LabelHeight = "charts => charts[0].querySelector('text').getBoundingClientRect().height";
+        const string LabelHeight = "charts => charts.find(chart => chart.checkVisibility()).querySelector('text').getBoundingClientRect().height";
         var wide = await page.Locator("#bar-chart svg:has(text)").EvaluateAllAsync<double>(LabelHeight);
 
         await page.GotoReadyAsync("/components");

@@ -35,7 +35,7 @@ OnRemove runs on the server. The chip disappears right away and comes back with 
 <div class="demo-row">
     @foreach (var department in Enum.GetValues<Department>())
     {
-        <EChip Name="@($"department-{department}")" OnRemove="() => Remove(department)">@department</EChip>
+        <EChip Name="@($"department-{department}")" OnRemove="() => Remove(department)">@OrgNode.DisplayName(department)</EChip>
     }
     <EChip Name="locked" OnRemove="RemoveLocked">Locked</EChip>
 </div>

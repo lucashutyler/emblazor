@@ -42,7 +42,7 @@ A real file input that posts with the form (EForm is already multipart) and bind
 |---|---|---|---|
 | `Accept` | `string` |  | Allowed file types, as in the input's accept attribute: extensions (.pdf), MIME types or wildcards (image/*). |
 | `Classes` | `FileUploadClasses` |  | Classes added to the theme's for this instance. |
-| `MaxFileSize` | `Int64?` |  | The largest file accepted, in bytes. |
+| `MaxFileSize` | `long?` |  | The largest file accepted, in bytes. |
 | `MaxFiles` | `int?` |  | How many files can be chosen at once, when Multiple. |
 | `Multiple` | `bool` |  | Allows choosing several files. Bind to IReadOnlyList&lt;IFormFile>. |
 | `OnUpload` | `EventCallback<FileUpload>` |  | For a field outside a form: uploads the files as soon as they're chosen, with a progress bar. Without JavaScript, the field gets an Upload button instead. |

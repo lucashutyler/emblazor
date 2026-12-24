@@ -1,5 +1,6 @@
 import { strings } from './dom.js';
 import { morph, parseElement } from './morph.js';
+import { isStaticPreview } from './preview.js';
 import { showToast, showToasts } from './toast.js';
 
 export const ACTION_HEADER = 'Emblazor-Action';
@@ -212,10 +213,6 @@ async function requestRegions(elements, url, { signal, headers }) {
         return fail(strings().loadError, result?.status ?? 0, false);
     }
     return result;
-}
-
-function isStaticPreview() {
-    return document.querySelector('[data-e-static-preview]') !== null;
 }
 
 // fetch can't report upload progress, so requests that need it go through XMLHttpRequest.

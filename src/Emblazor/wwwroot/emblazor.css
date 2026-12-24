@@ -429,6 +429,9 @@ html:has([data-e-shell-sidebar]:modal) {
 
 [data-e-chart-canvas] {
     position: relative;
+    container: e-chart / inline-size;
+    /* Containment hides the drawing's width from a flex row or a shrunken box, which still needs one to go by. */
+    contain-intrinsic-inline-size: 20rem;
 }
 
 [data-e="chart"] svg[data-e-plot] {
@@ -436,6 +439,40 @@ html:has([data-e-shell-sidebar]:modal) {
     width: 100%;
     height: auto;
     overflow: visible;
+}
+
+/* The drawing scales with its container and its text along with it, so wider charts set it smaller. Never larger:
+   the layout has room for the size the drawing comes with. */
+[data-e="chart"] svg[data-e-plot="compact"] {
+    display: none;
+}
+
+@container e-chart (width < 520px) {
+    [data-e="chart"] svg[data-e-plot="wide"] {
+        display: none;
+    }
+
+    [data-e="chart"] svg[data-e-plot="compact"] {
+        display: block;
+    }
+}
+
+@container e-chart (440px <= width < 520px) {
+    [data-e="chart"] svg[data-e-plot] {
+        font-size: 10px;
+    }
+}
+
+@container e-chart (width >= 760px) {
+    [data-e="chart"] svg[data-e-plot] {
+        font-size: 10px;
+    }
+}
+
+@container e-chart (width >= 900px) {
+    [data-e="chart"] svg[data-e-plot] {
+        font-size: 8.5px;
+    }
 }
 
 [data-e-chart-tooltip] {
@@ -565,6 +602,36 @@ html:has([data-e-shell-sidebar]:modal) {
 
 [data-e="spreadsheet"][data-e-readonly] [data-e-sheet-resize] {
     display: none;
+}
+
+/* ── Document tools: structural ── */
+
+/* What the script will show keeps its place from the start, so the page doesn't move when it does. */
+[data-e-reserved] {
+    visibility: hidden;
+}
+
+[data-e-reserved]:empty::before {
+    content: "\00a0";
+}
+
+@media (scripting: none) {
+    [data-e] [data-e-reserved] {
+        display: none;
+    }
+}
+
+/* Until then the slides show in the place the editor will take. */
+@media (scripting: enabled) {
+    [data-e="presentation"]:has(> [data-e-reserved]) {
+        position: relative;
+    }
+
+    [data-e-slot="app"][data-e-reserved] ~ [data-e-slot="static"] {
+        position: absolute;
+        inset: 0;
+        overflow: auto;
+    }
 }
 
 /* ── Document editor: structural ── */

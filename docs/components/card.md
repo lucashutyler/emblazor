@@ -23,8 +23,8 @@ Title, Description and Actions form the header; ChildContent is the body; Footer
         <p>Up to 25 seats, priority support and single sign-on.</p>
     </ChildContent>
     <Footer>
-        <EButton Size="ESize.Small">Upgrade</EButton>
-        <EButton Size="ESize.Small" Variant="ButtonVariant.Ghost">Cancel</EButton>
+        <EButton Name="upgrade" OnClick="Upgrade" Size="ESize.Small">Upgrade</EButton>
+        <EButton Name="cancel" OnClick="Cancel" Size="ESize.Small" Variant="ButtonVariant.Ghost">Cancel</EButton>
     </Footer>
 </ECard>
 ```
@@ -34,7 +34,7 @@ Title, Description and Actions form the header; ChildContent is the body; Footer
 Href makes the whole card clickable. The title is the link, so a screen reader hears a short name, not the whole card. Actions and the footer stay clickable.
 
 ```razor
-<div class="demo-row">
+<div class="demo-grid">
     <ECard Title="Buttons" Description="Actions and links" Href="/components/button">
         <Header><EBadge Variant="BadgeVariant.Info">Actions</EBadge></Header>
         <ChildContent>Server actions, confirmation and pending states.</ChildContent>

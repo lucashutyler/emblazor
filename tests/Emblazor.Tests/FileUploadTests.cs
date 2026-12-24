@@ -45,6 +45,16 @@ public sealed class FileUploadTests : EmblazorTestContext
     }
 
     [Fact]
+    public void The_prompt_asks_for_one_file_unless_several_are_allowed()
+    {
+        var one = Render<EFileUpload<IFormFile>>(p => p.Add(u => u.Name, "avatar"));
+        var several = Render<EFileUpload<IReadOnlyList<IFormFile>>>(p => p.Add(u => u.Name, "docs").Add(u => u.Multiple, true));
+
+        Assert.Equal("Choose a file or drop it here", one.Find("[data-e-prompt]").TextContent.Trim());
+        Assert.Equal("Choose files or drop them here", several.Find("[data-e-prompt]").TextContent.Trim());
+    }
+
+    [Fact]
     public void Standalone_with_OnUpload_it_posts_through_its_own_multipart_action()
     {
         var rendered = Render<EFileUpload<IReadOnlyList<IFormFile>>>(p => p

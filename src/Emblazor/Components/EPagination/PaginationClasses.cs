@@ -34,7 +34,7 @@ public sealed record PaginationClasses
         Root = "",
         Item = "",
         List = "flex flex-wrap items-center gap-1",
-        Link = "inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 aria-[current=page]:bg-zinc-900 aria-[current=page]:text-white aria-disabled:pointer-events-none aria-disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:aria-[current=page]:bg-white dark:aria-[current=page]:text-zinc-900",
+        Link = "inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white aria-disabled:pointer-events-none aria-disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:aria-[current=page]:bg-blue-600 dark:aria-[current=page]:text-white",
         Ellipsis = "inline-flex h-8 min-w-8 items-center justify-center text-zinc-500",
     };
 

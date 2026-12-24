@@ -14,6 +14,8 @@ public partial class DialogDemo
 
     private InviteInput Invite { get; } = new();
 
+    private ReleaseInput Release { get; } = new();
+
     private void SendInvite(FormSubmission submission)
     {
         if (Invite.Email?.EndsWith("@blocked.example", StringComparison.OrdinalIgnoreCase) == true)
@@ -25,9 +27,9 @@ public partial class DialogDemo
         Toasts.Success($"Invite sent to {Invite.Email}.");
     }
 
-    private void CancelPublish() => Toasts.Info("Publishing cancelled.");
-
     private void Publish() => Toasts.Success("v1.0.0 is live.", "Published");
+
+    private sealed class ReleaseInput;
 
     private sealed class InviteInput
     {

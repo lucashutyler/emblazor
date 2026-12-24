@@ -404,6 +404,11 @@ progress.e-bs-meter:indeterminate::-moz-progress-bar {
     transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
+.e-bs-dropzone:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .e-bs-dropzone:has(input:focus-visible) {
     border-color: var(--bs-primary);
     box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);

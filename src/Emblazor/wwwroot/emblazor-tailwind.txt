@@ -50,6 +50,8 @@
 [--e-chart-6:var(--primary)]
 [[data-active]>&]:font-medium
 [[data-active]>&]:text-zinc-900
+[[data-disabled]_&]:cursor-not-allowed
+[[data-disabled]_&]:opacity-50
 [[data-state=disconnected]>&]:bg-destructive/10
 [[data-state=disconnected]>&]:bg-red-50
 [[data-state=disconnected]>&]:text-destructive
@@ -79,7 +81,7 @@ aria-[current=page]:bg-accent
 aria-[current=page]:bg-background
 aria-[current=page]:bg-blue-100
 aria-[current=page]:bg-blue-50
-aria-[current=page]:bg-zinc-900
+aria-[current=page]:bg-blue-600
 aria-[current=page]:border
 aria-[current=page]:font-medium
 aria-[current=page]:font-normal
@@ -191,6 +193,7 @@ caption-bottom
 checked:bg-blue-600
 checked:bg-primary
 col-start-2
+content-start
 cursor-default
 cursor-pointer
 cursor-text
@@ -207,14 +210,14 @@ dark:[[data-state=disconnected]>&]:text-red-200
 dark:[[data-state=retrying]>&]:text-amber-400
 dark:after:bg-zinc-700
 dark:aria-[current=page]:bg-blue-500/15
+dark:aria-[current=page]:bg-blue-600
 dark:aria-[current=page]:bg-blue-950
 dark:aria-[current=page]:bg-input/30
-dark:aria-[current=page]:bg-white
 dark:aria-[current=page]:border-input
 dark:aria-[current=page]:text-blue-200
 dark:aria-[current=page]:text-blue-300
+dark:aria-[current=page]:text-white
 dark:aria-[current=page]:text-zinc-100
-dark:aria-[current=page]:text-zinc-900
 dark:aria-invalid:ring-destructive/40
 dark:aria-pressed:bg-blue-950
 dark:aria-pressed:text-blue-200
@@ -538,6 +541,8 @@ h-[40rem]
 h-[calc(100%-1px)]
 h-auto
 h-px
+has-[:disabled]:cursor-not-allowed
+has-[:disabled]:opacity-50
 has-[:focus-visible]:border-ring
 has-[:focus-visible]:ring-2
 has-[:focus-visible]:ring-[3px]
@@ -546,7 +551,6 @@ has-[:focus-visible]:ring-ring/50
 hover:after:bg-blue-500
 hover:after:bg-ring
 hover:bg-accent
-hover:bg-accent/50
 hover:bg-blue-50/70
 hover:bg-blue-700
 hover:bg-destructive/90
@@ -558,7 +562,6 @@ hover:bg-transparent
 hover:bg-zinc-100
 hover:bg-zinc-200
 hover:bg-zinc-50
-hover:border-zinc-400
 hover:opacity-100
 hover:text-accent-foreground
 hover:text-foreground
@@ -646,6 +649,8 @@ mx-auto
 my-1
 my-8
 no-underline
+not-has-[:disabled]:hover:bg-accent/50
+not-has-[:disabled]:hover:border-zinc-400
 opacity-50
 opacity-60
 opacity-70

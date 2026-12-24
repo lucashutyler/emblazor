@@ -28,7 +28,7 @@
         <div class="demo-row">
             @foreach (var department in Enum.GetValues<Department>())
             {
-                <EChip Name="@($"department-{department}")" OnRemove="() => Remove(department)">@department</EChip>
+                <EChip Name="@($"department-{department}")" OnRemove="() => Remove(department)">@OrgNode.DisplayName(department)</EChip>
             }
             <EChip Name="locked" OnRemove="RemoveLocked">Locked</EChip>
         </div>

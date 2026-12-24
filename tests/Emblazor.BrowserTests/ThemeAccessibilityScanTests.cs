@@ -20,6 +20,8 @@ public sealed class ThemeAccessibilityScanTests(SampleServer server)
     {
         // The app shell demo frames the same app twice, at two sizes.
         "landmark-unique" => target.Contains("iframe"),
+        // WCAG 1.4.3 exempts disabled controls, but axe can't tell that this text belongs to a disabled input.
+        "color-contrast" => target.Contains("div[data-disabled=\"\"]") && target.Contains("[data-e-prompt=\"\"]"),
         _ => false,
     };
 

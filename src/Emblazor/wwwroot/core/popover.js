@@ -32,21 +32,28 @@ export function anchor(popover, anchorElement, { placement = 'bottom-start', off
 /** Keeps a popover anchored while it's open. Returns a cleanup function. */
 export function follow(popover, anchorElement, options) {
     let place = () => {};
-    const onToggle = event => {
-        if (event.newState === 'open') {
-            place = anchor(popover, anchorElement, options);
-            window.addEventListener('scroll', reposition, true);
-            window.addEventListener('resize', reposition);
-        } else {
-            window.removeEventListener('scroll', reposition, true);
-            window.removeEventListener('resize', reposition);
-        }
-    };
     const reposition = () => place();
-    popover.addEventListener('toggle', onToggle);
-    return () => {
-        popover.removeEventListener('toggle', onToggle);
+    const stop = () => {
         window.removeEventListener('scroll', reposition, true);
         window.removeEventListener('resize', reposition);
+    };
+    // The toggle event can come after the popover was painted in the wrong place, and before it opens there is
+    // nothing to measure. A frame's callbacks run in between: after it opens and before it's painted.
+    const onBeforeToggle = event => {
+        stop();
+        if (event.newState === 'open') {
+            requestAnimationFrame(() => {
+                if (popover.matches(':popover-open')) {
+                    place = anchor(popover, anchorElement, options);
+                    window.addEventListener('scroll', reposition, true);
+                    window.addEventListener('resize', reposition);
+                }
+            });
+        }
+    };
+    popover.addEventListener('beforetoggle', onBeforeToggle);
+    return () => {
+        popover.removeEventListener('beforetoggle', onBeforeToggle);
+        stop();
     };
 }

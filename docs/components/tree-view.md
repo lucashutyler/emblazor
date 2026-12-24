@@ -19,7 +19,7 @@ ChildContent renders each node. The template is any markup; the tree keeps the r
 
 ```razor
 <ETreeView TItem="OrgNode" Name="directory" Items="_chart" ChildrenOf="n => n.Children">
-    <span class="demo-tree-node">
+    <span>
         <strong>@context.Name</strong>
         @if (context.Detail is not null)
         {

@@ -119,7 +119,7 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
         await route.FulfillAsync(new() { Response = await route.FetchAsync(new() { Url = url.ToString() }) });
     });
 
-    [Fact(Skip = DemoRoutes.Issue + "134")]
+    [Fact]
     public async Task The_dialog_that_only_its_buttons_close_can_be_closed()
     {
         var page = await server.OpenAsync("/components/dialog");
@@ -132,7 +132,7 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
         await Assertions.Expect(dialog).ToBeHiddenAsync();
     }
 
-    [Fact(Skip = DemoRoutes.Issue + "135")]
+    [Fact]
     public async Task Reloading_with_the_dialog_open_shows_the_dialog_or_says_it_needs_a_server()
     {
         var page = await server.OpenAsync("/components/dialog");
@@ -147,8 +147,8 @@ public sealed class StaticPreviewTests(StaticPreviewServer server)
     [InlineData("/components/stepper", "#free-navigation", "Next")]
     [InlineData("/components/grid", "#server-paging", "Next")]
     [InlineData("/components/grid", "#server-paging", "Department")]
-    [InlineData("/components/pagination", "#window-and-query-key", "Next", Skip = DemoRoutes.Issue + "136")]
-    [InlineData("/components/grid", "#row-actions-and-selection", "Profile", Skip = DemoRoutes.Issue + "136")]
+    [InlineData("/components/pagination", "#window-and-query-key", "Next")]
+    [InlineData("/components/grid", "#row-actions-and-selection", "Profile")]
     public async Task A_link_that_changes_the_query_string_changes_the_page_or_says_it_needs_a_server(string route, string section, string link)
     {
         var page = await server.OpenAsync(route);

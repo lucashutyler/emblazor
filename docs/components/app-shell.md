@@ -61,7 +61,7 @@ Below 48rem the sidebar becomes a modal drawer, opened by the menu button with i
 |---|---|---|---|
 | `ChildContent` | `RenderFragment` |  | The page content, rendered in &lt;main>. |
 | `Classes` | `AppShellClasses` |  | Classes added to the theme's for this instance. |
-| `Footer` | `RenderFragment` |  | Content at the end of the sidebar. |
+| `Footer` | `RenderFragment` |  | Content below the page content, rendered in a &lt;footer> beside the sidebar. |
 | `Header` | `RenderFragment` |  | The header bar's content, typically a brand link and actions. Its first and last children sit at opposite ends. |
 | `Sidebar` | `RenderFragment` |  | Navigation, usually an ENavMenu. Shown beside the content once the shell is 48rem wide, and as a drawer below that. |
 | `SidebarWidth` | `string` |  | A CSS width for the sidebar and the drawer, e.g. 18rem; 16rem if unset. Setting it renders a style attribute, which a strict Content-Security-Policy has to allow. |

@@ -47,7 +47,7 @@ public sealed record FieldClasses
 
     internal static readonly FieldClasses Tailwind = new()
     {
-        Root = "grid gap-1.5",
+        Root = "grid content-start gap-1.5",
         Label = "text-sm font-medium text-zinc-900 dark:text-zinc-100",
         RequiredMark = "ms-0.5 text-red-600 dark:text-red-400",
         Hint = "text-sm text-zinc-500 dark:text-zinc-400",
@@ -61,7 +61,7 @@ public sealed record FieldClasses
 
     internal static readonly FieldClasses Shadcn = new()
     {
-        Root = "grid gap-2",
+        Root = "grid content-start gap-2",
         Label = "flex items-center gap-1 text-sm leading-none font-medium select-none",
         RequiredMark = "text-destructive",
         Hint = "text-muted-foreground text-sm",

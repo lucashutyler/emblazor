@@ -68,9 +68,9 @@ class Presentation {
 
     update() {
         if (this.#loaded) {
-            slot(this.root, 'app').hidden = false;
+            slot(this.root, 'app').removeAttribute('data-e-reserved');
             slot(this.root, 'static').hidden = true;
-            this.shell.status.hidden = false;
+            this.shell.showStatus();
         }
     }
 

@@ -40,7 +40,7 @@
 
     <DemoSection Title="Pie and donut" Description="Pie and donut charts plot the first series, with a legend of categories, and the donut shows the total in the middle. Charts side by side with the same categories can share a legend: ShowLegend hides the pie's." Snippet="pie">
         @* snippet:pie *@
-        <div class="demo-row">
+        <div class="demo-grid">
             <EChart Items="_departments" Type="EChartType.Pie" Label="d => d.Name" Title="Share of headcount" LabelTitle="Department" Height="240"
                     ShowLegend="false">
                 <EChartSeries Title="People" Value="d => d.Headcount" />

@@ -45,6 +45,7 @@ public static partial class ApiDocs
                 "String" => "string",
                 "Boolean" => "bool",
                 "Int32" => "int",
+                "Int64" => "long",
                 "Object" => "object",
                 "Decimal" => "decimal",
                 "Double" => "double",
@@ -70,6 +71,7 @@ public static partial class ApiDocs
             string s when s.Length > 0 => $"\"{s}\"",
             Enum e => $"{e.GetType().Name}.{e}",
             int i when i != 0 => i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            long l when l != 0 => l.ToString(System.Globalization.CultureInfo.InvariantCulture),
             _ => null,
         };
     }

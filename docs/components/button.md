@@ -25,7 +25,7 @@ Buttons and links that run server actions, confirm first, open dialogs, and stil
     <EButton Size="ESize.Medium">Medium</EButton>
     <EButton Size="ESize.Large">Large</EButton>
     <EButton Disabled>Disabled</EButton>
-    <EButton Href="/components/grid" Variant="ButtonVariant.Outline">A link</EButton>
+    <EButton Href="/components/button#sizes" Variant="ButtonVariant.Outline">A link</EButton>
 </div>
 ```
 

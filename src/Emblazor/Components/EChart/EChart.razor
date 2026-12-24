@@ -18,7 +18,8 @@
         }
 
         var theme = Theme.Chart;
-        var plot = BuildPlot();
+        ReadValues();
+        var plot = BuildPlot(ChartPlot.WideWidth, Height);
         <div @attributes="AdditionalAttributes" class="@RootClass(theme.Root, Classes?.Root)" data-e="chart" data-e-type="@Type.ToString().ToLowerInvariant()">
             @if (plot is null)
             {
@@ -26,26 +27,11 @@
             }
             else
             {
-                var titleId = NewId("echart-title");
-                var descriptionId = NewId("echart-desc");
                 <div class="@Slot(theme.Canvas, Classes?.Canvas)" data-e-chart-canvas>
-                    <svg class="@Slot(theme.Svg, Classes?.Svg)" viewBox="0 0 @ChartPlot.Width @ChartPlot.F(Height)" role="group" aria-labelledby="@titleId"
-                         aria-describedby="@(Description is null ? null : descriptionId)" data-e-plot data-e-left="@ChartPlot.F(plot.Left)" data-e-band="@ChartPlot.F(plot.Band)"
-                         font-size="@ChartPlot.FontSize" font-family="inherit">
-                        <title id="@titleId">@Title</title>
-                        @if (Description is not null)
-                        {
-                            <desc id="@descriptionId">@Description</desc>
-                        }
-                        @if (plot.IsRound)
-                        {
-                            RenderRound(__builder, plot);
-                        }
-                        else
-                        {
-                            RenderCartesian(__builder, plot);
-                        }
-                    </svg>
+                    @{
+                        RenderPlot(__builder, plot, "wide");
+                        RenderPlot(__builder, BuildPlot(ChartPlot.CompactWidth, Math.Max(120, Height * 0.8))!, "compact");
+                    }
                     <div class="@Slot(theme.Tooltip, Classes?.Tooltip)" data-e-chart-tooltip hidden aria-hidden="true">
                         <span class="@Slot(theme.TooltipLabel, Classes?.TooltipLabel)" data-e-slot="label"></span>
                         <div data-e-slot="rows"></div>
@@ -65,6 +51,32 @@
                 RenderTable(__builder);
             }
         </div>
+    }
+
+    // Both layouts are in the page and the stylesheet shows the one that fits, so text stays readable in a narrow
+    // chart without JavaScript, and nothing moves when it loads.
+    private void RenderPlot(RenderTreeBuilder __builder, ChartPlot plot, string size)
+    {
+        var theme = Theme.Chart;
+        var titleId = NewId("echart-title");
+        var descriptionId = NewId("echart-desc");
+        <svg class="@Slot(theme.Svg, Classes?.Svg)" viewBox="0 0 @ChartPlot.F(plot.Width) @ChartPlot.F(plot.Height)" role="group" aria-labelledby="@titleId"
+             aria-describedby="@(Description is null ? null : descriptionId)" data-e-plot="@size" data-e-left="@ChartPlot.F(plot.Left)" data-e-band="@ChartPlot.F(plot.Band)"
+             font-size="@ChartPlot.FontSize" font-family="inherit">
+            <title id="@titleId">@Title</title>
+            @if (Description is not null)
+            {
+                <desc id="@descriptionId">@Description</desc>
+            }
+            @if (plot.IsRound)
+            {
+                RenderRound(__builder, plot);
+            }
+            else
+            {
+                RenderCartesian(__builder, plot);
+            }
+        </svg>
     }
 
     private void RenderCartesian(RenderTreeBuilder __builder, ChartPlot plot)

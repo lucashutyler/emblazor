@@ -13,7 +13,12 @@ export class DocumentShell {
         this.readOnly = readOnly;
         this.status = slot(root, 'status');
         this.notices = slot(root, 'notice');
+        this.showStatus();
+    }
+
+    showStatus() {
         this.status.hidden = false;
+        this.status.removeAttribute('data-e-reserved');
     }
 
     state(name, message) {

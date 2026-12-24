@@ -32,7 +32,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Bar);
 
-        Assert.Equal(["0", "10", "20", "30", "40"], chart.FindAll("text[data-e-tick]").Select(t => t.TextContent));
+        Assert.Equal(["0", "10", "20", "30", "40"], chart.FindAll("[data-e-plot=wide] text[data-e-tick]").Select(t => t.TextContent));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Bar);
 
-        var heights = chart.FindAll("path[data-e-mark]").Select(bar =>
+        var heights = chart.FindAll("[data-e-plot=wide] path[data-e-mark]").Select(bar =>
         {
             var ys = Numbers(bar.GetAttribute("d")!).Where((_, i) => i % 2 == 1).ToArray();
             return ys.Max() - ys.Min();
@@ -66,11 +66,11 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Bar, twoSeries: true);
 
-        var north = chart.FindAll("path[data-e-mark][data-e-i='0']").Select(bar => Numbers(bar.GetAttribute("d")!)[0]).ToArray();
+        var north = chart.FindAll("[data-e-plot=wide] path[data-e-mark][data-e-i='0']").Select(bar => Numbers(bar.GetAttribute("d")!)[0]).ToArray();
         Assert.Equal(2, north.Length);
         Assert.True(north[1] > north[0]);
         Assert.Equal(["Units", "Returns"], chart.FindAll("[data-e-legend-item]").Select(li => li.TextContent.Trim()));
-        Assert.Equal("2", chart.Find("g[data-e-series='2']").GetAttribute("data-e-color"));
+        Assert.Equal("2", chart.Find("[data-e-plot=wide] g[data-e-series='2']").GetAttribute("data-e-color"));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Bar, twoSeries: true);
 
-        Assert.All(chart.FindAll("path[data-e-mark]"), mark => Assert.Equal("img", mark.GetAttribute("role")));
+        Assert.All(chart.FindAll("[data-e-plot=wide] path[data-e-mark]"), mark => Assert.Equal("img", mark.GetAttribute("role")));
         Assert.All(chart.FindAll("[data-e-legend-item]"), item => Assert.Equal("SPAN", item.TagName));
     }
 
@@ -92,11 +92,11 @@ public sealed partial class ChartTests : EmblazorTestContext
     public void Pie_slices_sweep_one_full_circle_in_proportion()
     {
         var chart = RenderChart(EChartType.Pie);
-        var svg = chart.Find("svg[data-e-plot]");
+        var svg = chart.Find("svg[data-e-plot=wide]");
         var (cx, cy) = (320d, 150d);
         double Angle(double x, double y) => (Math.Atan2(x - cx, cy - y) + Math.Tau) % Math.Tau;
 
-        var sweeps = chart.FindAll("path[data-e-mark]").Select(slice =>
+        var sweeps = chart.FindAll("[data-e-plot=wide] path[data-e-mark]").Select(slice =>
         {
             var n = Numbers(slice.GetAttribute("d")!);
             Assert.Equal((cx, cy), (n[0], n[1]));
@@ -110,7 +110,7 @@ public sealed partial class ChartTests : EmblazorTestContext
         Assert.Equal(Math.Tau, sweeps.Sum(), 2);
         Assert.Equal(Math.Tau * 4 / 7, sweeps[2], 2);
         Assert.Equal("0 0 640 300", svg.GetAttribute("viewBox"));
-        Assert.Equal("40 (57%)", chart.Find("path[data-e-i='2']").GetAttribute("data-e-value"));
+        Assert.Equal("40 (57%)", chart.Find("[data-e-plot=wide] path[data-e-i='2']").GetAttribute("data-e-value"));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Donut);
 
-        Assert.Equal("70", chart.Find("text[data-e-total]").TextContent);
+        Assert.Equal("70", chart.Find("[data-e-plot=wide] text[data-e-total]").TextContent);
         Assert.Equal(["North", "South", "West"], chart.FindAll("[data-e-legend] li").Select(li => li.TextContent.Trim()));
     }
 
@@ -127,10 +127,10 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Area, twoSeries: true);
 
-        Assert.Equal(6, chart.FindAll("circle[data-e-mark]").Count);
-        Assert.Equal("North, Units: 10", chart.Find("circle[data-e-i='0'][data-e-s='0']").GetAttribute("aria-label"));
-        Assert.NotNull(chart.Find("[data-e-crosshair]"));
-        Assert.Equal(2, chart.FindAll("path[fill-opacity]").Count);
+        Assert.Equal(6, chart.FindAll("[data-e-plot=wide] circle[data-e-mark]").Count);
+        Assert.Equal("North, Units: 10", chart.Find("[data-e-plot=wide] circle[data-e-i='0'][data-e-s='0']").GetAttribute("aria-label"));
+        Assert.NotNull(chart.Find("[data-e-plot=wide] [data-e-crosshair]"));
+        Assert.Equal(2, chart.FindAll("[data-e-plot=wide] path[fill-opacity]").Count);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Bar, twoSeries: true);
 
-        var svg = chart.Find("svg[data-e-plot]");
+        var svg = chart.Find("svg[data-e-plot=wide]");
         Assert.Equal("group", svg.GetAttribute("role"));
         Assert.Equal("Units by region", chart.Find($"title#{svg.GetAttribute("aria-labelledby")}").TextContent);
         var table = chart.Find("table[data-e-chart-table]");
@@ -155,7 +155,7 @@ public sealed partial class ChartTests : EmblazorTestContext
 
         var chart = RenderChart(EChartType.Bar, items: items);
 
-        var labels = chart.FindAll("text[data-e-category-label]");
+        var labels = chart.FindAll("[data-e-plot=wide] text[data-e-category-label]");
         Assert.InRange(labels.Count, 2, 59);
         Assert.All(labels, label => Assert.StartsWith("rotate(-45", label.GetAttribute("transform")));
         Assert.EndsWith("…", labels[0].TextContent);
@@ -181,8 +181,21 @@ public sealed partial class ChartTests : EmblazorTestContext
     {
         var chart = RenderChart(EChartType.Bar, color: "#0f766e");
 
-        Assert.Equal("#0f766e", chart.Find("g[data-e-series='1']").GetAttribute("color"));
-        Assert.Null(chart.Find("g[data-e-series='1']").GetAttribute("data-e-color"));
+        Assert.Equal("#0f766e", chart.Find("[data-e-plot=wide] g[data-e-series='1']").GetAttribute("color"));
+        Assert.Null(chart.Find("[data-e-plot=wide] g[data-e-series='1']").GetAttribute("data-e-color"));
+    }
+
+    [Theory]
+    [InlineData(EChartType.Bar)]
+    [InlineData(EChartType.Pie)]
+    public void A_chart_comes_with_a_layout_for_wide_and_for_narrow_containers(EChartType type)
+    {
+        var chart = RenderChart(type);
+
+        Assert.Equal(["0 0 640 300", "0 0 360 240"], chart.FindAll("svg[data-e-plot]").Select(svg => svg.GetAttribute("viewBox")));
+        Assert.Single(chart.FindAll("table[data-e-chart-table]"));
+        var ids = chart.FindAll("[id]").Select(element => element.Id).ToArray();
+        Assert.Equal(ids.Distinct(), ids);
     }
 
     [GeneratedRegex(@"-?\d+(\.\d+)?")]

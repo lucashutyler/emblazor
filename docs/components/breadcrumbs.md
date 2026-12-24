@@ -22,11 +22,11 @@ ChildContent replaces Text, e.g. for an icon. A current step with an Href stays 
 
 ```razor
 <EBreadcrumbs AriaLabel="You are here">
-    <EBreadcrumb Href="/components/app-shell/preview">
+    <EBreadcrumb Href="/components">
         <span style="display: inline-flex; align-items: center; gap: 0.375rem">@DemoIcons.Home Home</span>
     </EBreadcrumb>
-    <EBreadcrumb Href="/components/app-shell/preview/reports" Label="Reports" />
-    <EBreadcrumb Href="/components/breadcrumbs" Label="Quarterly sales" />
+    <EBreadcrumb Href="/components/nav-menu" Label="Navigation" />
+    <EBreadcrumb Href="/components/breadcrumbs" Label="Breadcrumbs" />
 </EBreadcrumbs>
 ```
 
