@@ -45,4 +45,4 @@ one; if a decision is reversed, mark the old record superseded and link the new 
 | [0046](0046-playground.md) | The playground is a GitHub Codespace (superseded by 0049) |
 | [0047](0047-browser-suite-engines.md) | The browser suite runs on three engines |
 | [0048](0048-chart-layouts.md) | A chart is drawn twice, for wide and for narrow containers |
-| [0049](0049-no-playground.md) | There is no editable playground |
+| [0049](0049-live-demo.md) | The live demo is the hosted gallery, not a playground |

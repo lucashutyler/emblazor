@@ -1,6 +1,6 @@
 # 0046: The playground is a GitHub Codespace
 
-Superseded by [0049](0049-no-playground.md).
+Superseded by [0049](0049-live-demo.md).
 
 ## Context
 
