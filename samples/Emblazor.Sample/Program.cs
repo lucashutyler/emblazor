@@ -1,7 +1,6 @@
 using Emblazor.Sample.Components;
 using Emblazor.Sample.Data;
 using Emblazor.Sample.Gallery;
-using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,13 +19,6 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error", createScopeForErrors: true);
     app.UseHsts();
-}
-
-// A Codespace's port forwarder calls the app at localhost and says which address the visitor used in headers.
-// Components build links from the current address, so they need that one. The proxy is on loopback, which is trusted.
-if (builder.Configuration.GetValue<bool>("CODESPACES"))
-{
-    app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto });
 }
 
 app.UseStatusCodePagesWithReExecute("/not-found");

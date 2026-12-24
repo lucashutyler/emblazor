@@ -12,8 +12,7 @@
 The live gallery is a static copy on GitHub Pages. Everything that runs in the browser works there, and edits stick
 until you reload, but nothing is saved, and searching and submitting need a server.
 To try everything, and to edit the demos and see what changes,
-[open it in a Codespace](https://codespaces.new/lucashutyler/emblazor?quickstart=1) (needs a GitHub account and uses
-your Codespaces allowance) or [run it locally](https://github.com/lucashutyler/emblazor#run-the-gallery-locally).
+[run it locally](https://github.com/lucashutyler/emblazor#run-the-gallery-locally).
 
 Install the package, put a component on a static SSR page, and it works:
 
