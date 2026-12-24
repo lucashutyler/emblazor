@@ -6,11 +6,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents();
 builder.Services.AddEmblazor(options => options.StaticPreview = builder.Configuration.GetValue<bool>("Gallery:StaticPreview"));
-builder.Services.AddSingleton<PeopleStore>();
-builder.Services.AddSingleton<DocumentStore>();
-builder.Services.AddSingleton<LedgerStore>();
-builder.Services.AddSingleton<ImageStore>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(new VisitorLimits());
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<VisitorDataSets>();
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorDataSets>().For(services.GetRequiredService<IHttpContextAccessor>().HttpContext!));
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().People);
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().Documents);
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().Ledger);
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().Images);
 builder.Services.AddScoped<GalleryPreferences>();
 
 var app = builder.Build();

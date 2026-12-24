@@ -1,8 +1,8 @@
 namespace Emblazor.Sample.Data;
 
 /// <summary>
-/// The sample's stand-in for a database: one shared, process-wide list. It's demo data, not per-user state,
-/// and every component reads it fresh on each request just as it would a real database.
+/// The sample's stand-in for a table of people. Every component reads it fresh on each request, just as it would a
+/// real database. The gallery is public, so <see cref="VisitorDataSets"/> gives each visitor one of their own.
 /// </summary>
 public sealed class PeopleStore
 {
