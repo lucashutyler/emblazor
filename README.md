@@ -4,16 +4,14 @@
 
 [![CI](https://github.com/lucashutyler/emblazor/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashutyler/emblazor/actions/workflows/ci.yml)
 
-**[Try the live gallery →](https://lucashutyler.github.io/emblazor/)** in the [Default](https://lucashutyler.github.io/emblazor/), [Bootstrap](https://lucashutyler.github.io/emblazor/bootstrap/),
-[Tailwind](https://lucashutyler.github.io/emblazor/tailwind/) or [shadcn](https://lucashutyler.github.io/emblazor/shadcn/) theme, light or dark.
+**[Try the live demo →](https://emblazor.twohuts.com)** in the Default, Bootstrap, Tailwind or shadcn theme, light or dark.
 
-[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](https://raw.githubusercontent.com/lucashutyler/emblazor/main/docs/images/themes.png)](https://lucashutyler.github.io/emblazor/)
+[![The same Emblazor grid in the Default, Bootstrap, Tailwind and shadcn themes, mid-edit and sorted](https://raw.githubusercontent.com/lucashutyler/emblazor/main/docs/images/themes.png)](https://emblazor.twohuts.com)
 
-The live gallery is a static copy on GitHub Pages. Everything that runs in the browser works there, and edits stick
-until you reload, but nothing is saved, and searching and submitting need a server.
-To try everything, and to edit the demos and see what changes,
-[open it in a Codespace](https://codespaces.new/lucashutyler/emblazor?quickstart=1) (needs a GitHub account and uses
-your Codespaces allowance) or [run it locally](https://github.com/lucashutyler/emblazor#run-the-gallery-locally).
+The live demo is a real app: edits save, searches search and forms submit. What you change is yours alone, and is
+cleared after a couple of hours. There is also a [static preview](https://lucashutyler.github.io/emblazor/) on GitHub
+Pages, where only what runs in the browser works. To edit the demos and see what changes,
+[run it locally](https://github.com/lucashutyler/emblazor#run-the-gallery-locally).
 
 Install the package, put a component on a static SSR page, and it works:
 
@@ -312,7 +310,7 @@ Then open http://localhost:5190.
 ## Run the gallery locally
 
 `samples/Emblazor.Sample` is the gallery behind the live demo: every component with live demos, code and API
-tables. Run it to try the parts that need a server too: saving edits, search, uploads and form submits. Switch
+tables. Run it to edit the demos and see what changes. Switch
 between the Default, Bootstrap, Tailwind and shadcn themes and light or dark mode from the header.
 
 ```bash

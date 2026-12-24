@@ -1,17 +1,20 @@
 using Emblazor.Sample.Components;
 using Emblazor.Sample.Data;
 using Emblazor.Sample.Gallery;
-using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents();
 builder.Services.AddEmblazor(options => options.StaticPreview = builder.Configuration.GetValue<bool>("Gallery:StaticPreview"));
-builder.Services.AddSingleton<PeopleStore>();
-builder.Services.AddSingleton<DocumentStore>();
-builder.Services.AddSingleton<LedgerStore>();
-builder.Services.AddSingleton<ImageStore>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(new VisitorLimits());
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<VisitorDataSets>();
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorDataSets>().For(services.GetRequiredService<IHttpContextAccessor>().HttpContext!));
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().People);
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().Documents);
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().Ledger);
+builder.Services.AddScoped(services => services.GetRequiredService<VisitorData>().Images);
 builder.Services.AddScoped<GalleryPreferences>();
 
 var app = builder.Build();
@@ -20,13 +23,6 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error", createScopeForErrors: true);
     app.UseHsts();
-}
-
-// A Codespace's port forwarder calls the app at localhost and says which address the visitor used in headers.
-// Components build links from the current address, so they need that one. The proxy is on loopback, which is trusted.
-if (builder.Configuration.GetValue<bool>("CODESPACES"))
-{
-    app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto });
 }
 
 app.UseStatusCodePagesWithReExecute("/not-found");

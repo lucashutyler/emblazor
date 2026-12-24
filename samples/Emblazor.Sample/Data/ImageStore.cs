@@ -36,14 +36,20 @@ public sealed class ImageStore
             return;
         }
 
+        upload.Accept(Add(type, bytes));
+    }
+
+    /// <summary>Keeps an image, and returns the address it is served at.</summary>
+    public string Add(string type, byte[] content)
+    {
         var id = Guid.NewGuid().ToString("N");
-        _images[id] = (type, bytes);
+        _images[id] = (type, content);
         _order.Enqueue(id);
         if (_order.Count > MaxImages && _order.TryDequeue(out var oldest))
         {
             _images.TryRemove(oldest, out _);
         }
 
-        upload.Accept($"/images/{id}");
+        return $"/images/{id}";
     }
 }

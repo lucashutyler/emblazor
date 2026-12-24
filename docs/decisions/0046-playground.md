@@ -1,5 +1,7 @@
 # 0046: The playground is a GitHub Codespace
 
+Superseded by [0049](0049-live-demo.md).
+
 ## Context
 
 People should be able to change a sample and see the result without installing anything. Compiling visitor-supplied

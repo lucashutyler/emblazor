@@ -1,0 +1,63 @@
+[Unit]
+Description=Emblazor live demo
+After=network.target
+
+[Service]
+Type=exec
+ExecStart=/opt/emblazor-demo/current/Emblazor.Sample
+WorkingDirectory=/opt/emblazor-demo/current
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://unix:/run/emblazor-demo/http.sock
+# The tunnel ends HTTPS, and says so in X-Forwarded-Proto. Only it can reach the socket.
+Environment=ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+Environment=DOTNET_EnableDiagnostics=0
+Environment=Logging__LogLevel__Microsoft.AspNetCore=Warning
+Restart=always
+RestartSec=5
+SyslogIdentifier=emblazor-demo
+
+# A user that exists only while the service runs, and a socket only root and that user can open.
+DynamicUser=yes
+RuntimeDirectory=emblazor-demo
+RuntimeDirectoryMode=0750
+UMask=0077
+
+# Visitors' data is in memory and capped by the app; these hold if that fails.
+MemoryMax=1536M
+MemorySwapMax=0
+CPUQuota=200%
+TasksMax=256
+
+# No network at all, not even the server's own loopback.
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+
+# Nothing to write to, and nothing of the other services to see.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+TemporaryFileSystem=/opt:ro /mnt:ro /srv:ro /media:ro
+BindReadOnlyPaths=/opt/emblazor-demo
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+LockPersonality=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target
